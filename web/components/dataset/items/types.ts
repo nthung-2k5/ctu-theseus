@@ -54,13 +54,13 @@ export interface ItemSelection {
 }
 
 /**
- * Free-text ground truth (captioning, ASR, text generation) has no shared value
+ * Free-text ground truth (text generation, summarization, ...) has no shared value
  * to bulk-assign across items the way a class does — every item needs its own
  * text — so it is edited per-item, from the detail drawer, rather than through
  * the bulk toolbar.
  */
 export interface CaptionEditing {
-  /** e.g. "Caption", "Transcript" or "Completion" — used as the field label and placeholder. */
+  /** e.g. "Completion", "Summary" or "Answer" — used as the field label and placeholder. */
   label: string
   onSave: (itemId: string, existingAnnotationId: string | null, text: string) => Promise<void>
 }

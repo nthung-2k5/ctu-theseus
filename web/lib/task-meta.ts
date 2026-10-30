@@ -6,13 +6,10 @@ import {
   ChartScatterIcon,
   FilmStripIcon,
   ImageSquareIcon,
-  ImagesIcon,
   ListChecksIcon,
-  MicrophoneIcon,
   QuestionIcon,
   ScissorsIcon,
   SelectionIcon,
-  SubtitlesIcon,
   TableIcon,
   TagIcon,
   TextAaIcon,
@@ -44,10 +41,6 @@ export const TASK_META: Record<ProjectTask, TaskMeta> = {
   image_segmentation: {
     icon: SelectionIcon,
     description: 'Label every pixel of an image to outline the exact shape of objects.',
-  },
-  image_captioning: {
-    icon: ImagesIcon,
-    description: 'Describe what an image shows in a sentence.',
   },
   text_classification: {
     icon: TagIcon,
@@ -96,14 +89,6 @@ export const TASK_META: Record<ProjectTask, TaskMeta> = {
   audio_classification: {
     icon: WaveformIcon,
     description: 'Assign an audio clip to a category, such as a sound or a speaker.',
-  },
-  audio_captioning: {
-    icon: SubtitlesIcon,
-    description: 'Describe the sounds in a clip in a sentence.',
-  },
-  automatic_speech_recognition: {
-    icon: MicrophoneIcon,
-    description: 'Transcribe spoken audio into text.',
   },
   audio_segmentation: {
     icon: ScissorsIcon,

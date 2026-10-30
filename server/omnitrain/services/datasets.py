@@ -84,8 +84,8 @@ NO_LABEL_CLASSES = "This task does not use label classes"
 
 
 def task_uses_label_classes(task: str) -> bool:
-    """Whether a project's task labels items with classes. Regression and free-text tasks (captioning,
-    ASR, generation) do not, so a class must never be attached to their items."""
+    """Whether a project's task labels items with classes. Regression and free-text tasks (generation,
+    summarization, ...) do not, so a class must never be attached to their items."""
     return get_task_descriptor(task).annotation.requires_label_classes
 
 

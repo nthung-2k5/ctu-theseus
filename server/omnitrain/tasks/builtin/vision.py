@@ -5,7 +5,6 @@ from omnitrain.tasks.builtin._common import (
     IMAGE_PATH,
     SPLIT,
     ClassificationTask,
-    FileCaptionTask,
     PlannedTask,
     col,
 )
@@ -19,16 +18,6 @@ class ImageClassification(ClassificationTask):
     order = 10
     item_spec = ItemSpec(payload="file", accept=IMAGE_MIME)
     source_column = col(IMAGE_PATH, "storage_uri")
-
-
-class ImageCaptioning(FileCaptionTask):
-    id = "image_captioning"
-    label = "Image Captioning"
-    modality = "vision"
-    order = 110
-    path_column = IMAGE_PATH
-    output_field = "caption"
-    accept = IMAGE_MIME
 
 
 class ObjectDetection(Task):

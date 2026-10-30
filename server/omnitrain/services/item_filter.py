@@ -42,7 +42,7 @@ def build_item_filters(
     labeled: bool | None = None,
 ) -> ItemFilters:
     """Clauses over `dataset_version_items`. `ground_truth` is the task's annotation type: "labeled" means
-    "carries that type", which is classification for most tasks but text_sequence for captioning and ASR.
+    "carries that type", which is classification for most tasks but text_sequence for the text-generation tasks.
     `class_type` is the annotation type whose rows carry the class: `classification` (one per item) or, for object
     detection, `bounding_box` (one per box, so "in class X" means "has a box of class X").
 

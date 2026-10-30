@@ -64,7 +64,7 @@ export function ItemsFilterBar({
   onSortChange: (sort: ItemSort) => void
   origin?: ItemOrigin | null
   onOriginChange?: (origin: ItemOrigin | null) => void
-  /** Pass for a task whose ground truth isn't a class (captioning, regression, ...); class tasks filter by class instead. */
+  /** Pass for a task whose ground truth isn't a class (regression, text generation, ...); class tasks filter by class instead. */
   labeled?: ItemLabeled | null
   onLabeledChange?: (labeled: ItemLabeled | null) => void
 }) {

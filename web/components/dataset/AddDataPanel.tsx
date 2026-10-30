@@ -169,7 +169,7 @@ export function AddDataPanel({ projectId }: { projectId: string }) {
   const labelsWithBoxes = descriptor.annotation.type === 'bounding_box'
   const taskUsesClasses = descriptor.annotation.requiresLabelClasses && !labelsWithBoxes
   const { data: classesData } = useLabelClasses(taskUsesClasses ? projectId : undefined)
-  // Tasks that don't label with classes (regression, captioning, ASR, generation) get no class controls at
+  // Tasks that don't label with classes (regression, text generation) get no class controls at
   // all, whatever classes the project happens to hold, so no class can be attached to their uploads.
   const classes = useMemo(
     () => (taskUsesClasses ? (classesData?.classes ?? []) : []),

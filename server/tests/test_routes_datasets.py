@@ -561,12 +561,33 @@ async def test_delete_reports_not_found_for_ids_outside_the_project_and_the_sing
 # -- Tasks that do not label with classes ----------------------------------------------------
 
 
-async def test_a_class_cannot_be_attached_to_uploads_of_a_task_without_label_classes(client, new_user, db):
+@pytest.fixture
+def file_caption_task():
+    """A throwaway file-in, text-out task: no built-in task uploads files without label classes, but the route's
+    guard is generic and a captioning or transcription task would reach it."""
+    from omnitrain.tasks.base import TASKS
+    from omnitrain.tasks.builtin._common import IMAGE_MIME, IMAGE_PATH, FileCaptionTask
+
+    class TestOnlyImageCaptioning(FileCaptionTask):
+        id = "test_only_image_captioning"
+        label = "Test-only image captioning"
+        modality = "vision"
+        path_column = IMAGE_PATH
+        output_field = "caption"
+        accept = IMAGE_MIME
+
+    yield TestOnlyImageCaptioning.id
+    TASKS.unregister(TestOnlyImageCaptioning.id)
+
+
+async def test_a_class_cannot_be_attached_to_uploads_of_a_task_without_label_classes(
+    client, new_user, db, file_caption_task
+):
     c = await new_user()
     p = await project(c, "image_classification")
-    # Nothing trains captioning now, so the API would refuse to create it: switch the project's task directly.
+    # The API only creates projects for trainable tasks, and nothing trains this one: switch the task directly.
     async with db() as s:
-        await s.execute(sa.update(Project).where(Project.id == uuid.UUID(p["id"])).values(task="image_captioning"))
+        await s.execute(sa.update(Project).where(Project.id == uuid.UUID(p["id"])).values(task=file_caption_task))
         await s.commit()
     stray = await make_class(c, p["id"])  # nothing stops a class from existing; it must not reach the items
     upload = f"/api/projects/{p['id']}/upload"

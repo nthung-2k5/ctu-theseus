@@ -17,8 +17,7 @@ from omnitrain.domain.task_registry import (
 BUILTIN_TASKS = [
     "image_classification", "text_classification", "tabular_classification", "tabular_regression",
     "audio_classification", "token_classification", "text_generation", "summarization",
-    "sequence_to_sequence", "question_answering", "image_captioning", "audio_captioning",
-    "automatic_speech_recognition", "video_classification", "object_detection",
+    "sequence_to_sequence", "question_answering", "video_classification", "object_detection",
     "image_segmentation", "audio_segmentation", "tabular_clustering", "tabular_anomaly_detection",
     "text_embedding",
 ]  # fmt: skip
@@ -36,8 +35,8 @@ def test_unknown_task_is_a_key_error_or_none():
     assert "no_such_task" not in TASK_REGISTRY
 
 
-def test_fifteen_selectable_tasks_and_five_planned():
-    assert len(list_selectable_tasks()) == 15
+def test_twelve_selectable_tasks_and_five_planned():
+    assert len(list_selectable_tasks()) == 12
     planned = [t for t in TASK_REGISTRY.values() if t.status == "planned"]
     assert len(planned) == 5
     assert all(t.output is None and t.columns == [] for t in planned)
@@ -87,7 +86,7 @@ class TestInferenceOutputKind:
         assert get_inference_output_kind("token_classification") == "tokens"
 
     def test_generated_text_outputs_are_text(self):
-        for t in ("text_generation", "summarization", "sequence_to_sequence", "question_answering", "image_captioning"):
+        for t in ("text_generation", "summarization", "sequence_to_sequence", "question_answering"):
             assert get_inference_output_kind(t) == "text"
 
     def test_unsupported_task_raises(self):
@@ -154,7 +153,7 @@ class TestObjectDetection:
         assert class_annotation_type("object_detection") == "bounding_box"
         assert class_annotation_type("token_classification") is None  # classes live in tag data
         assert class_annotation_type("tabular_regression") is None  # no classes at all
-        assert class_annotation_type("image_captioning") is None
+        assert class_annotation_type("text_generation") is None  # free text, no classes
         assert class_annotation_type(None) is None
 
 

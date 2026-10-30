@@ -328,10 +328,11 @@ for a leftover `pytest.exe` before re-running (Git Bash's `ps` cannot see native
   (`{height, width}` in `inputs[0]`, written by the image and video backends, read by all six generated clients) and the
   snapshot column `_ludwig_split_idx` is `_split_idx` (`SPLIT_INDEX_COLUMN_NAME` in `schema/constants.json`). Nothing reads
   that column back (backends use `split`), so a snapshot stored earlier keeps the old column name harmlessly. Three tasks
-  lost their only backend: `image_captioning`, `audio_captioning` and `automatic_speech_recognition`. They still exist
-  in the registry (data can be collected and labelled) but nothing trains them, like segmentation; `projects.task`
-  does not need a migration for that. Do not re-add a framework just to make a task trainable without deciding its
-  export contract first.
+  lost their only backend, `image_captioning`, `audio_captioning` and `automatic_speech_recognition`, and were then
+  removed from the registry (`POST /api/projects` refuses a task no backend trains, so they could not even collect
+  data). A project stored earlier with one of those ids still lists and deletes (nothing on those paths looks the task
+  up; the web falls back for an unknown task), but its other pages fail. The `FileCaptionTask` helper is kept for a
+  future file-in, text-out task. Do not re-add a task or a framework without deciding its export contract first.
 - **Class list correctness for exports.** Any code touching model export must source the label
   index order from the trained model itself — for the PyTorch and scikit-learn backends the `names.json`
   they write beside the model (`theseus-training/{runId}/results/`), for YOLO the `names.json`

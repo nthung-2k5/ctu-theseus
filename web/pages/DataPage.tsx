@@ -105,15 +105,9 @@ export function DataPage() {
     markEmpty,
   } = useItemMutations(projectId)
   const outputColumn = descriptor.output?.column ?? 'text'
+  // A free-text task labels with its output column ("completion", "summary", "answer", ...).
   const captionLabel =
-    descriptor.annotation.type !== 'text_sequence'
-      ? null
-      : activeProject.task === 'automatic_speech_recognition'
-        ? 'Transcript'
-        : descriptor.itemSpec.payload === 'file'
-          ? 'Caption'
-          : // An inline-text task labels with its output column ("completion", "summary", "answer", ...).
-            outputColumn.charAt(0).toUpperCase() + outputColumn.slice(1)
+    descriptor.annotation.type !== 'text_sequence' ? null : outputColumn.charAt(0).toUpperCase() + outputColumn.slice(1)
   const captionEditing = captionLabel
     ? {
         label: captionLabel,

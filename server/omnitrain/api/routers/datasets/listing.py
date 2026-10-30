@@ -79,7 +79,7 @@ async def list_items(
             raise HTTPException(404, "Version not found")
 
     # "Labeled" means "carries this task own ground-truth annotation type": classification for most
-    # tasks, but text_sequence for captioning and ASR.
+    # tasks, but text_sequence for the text-generation tasks.
     ground_truth = get_task_descriptor(project.task).annotation.type
     # The annotation type whose rows carry a class: one `classification` per item, or one `bounding_box` per box.
     class_type = class_annotation_type(project.task) or "classification"

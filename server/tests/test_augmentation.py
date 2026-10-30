@@ -74,7 +74,7 @@ def test_ops_are_offered_only_for_label_preserving_tasks_of_their_own_modality()
     assert {op.modality for op in list_augmentations(TABULAR_TASK)} == {"tabular"}
     assert list_augmentations(REGRESSION_TASK)  # regression keeps the target, so tabular ops apply
     # spatial / sequence / generative / planned tasks would need labels transformed in step: none offered
-    for task_id in ("token_classification", "text_generation", "image_captioning", "object_detection"):
+    for task_id in ("token_classification", "text_generation", "object_detection"):
         assert list_augmentations(get_task_descriptor(task_id)) == [], task_id
 
 

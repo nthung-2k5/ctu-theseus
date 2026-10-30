@@ -71,7 +71,7 @@ def test_ops_are_offered_only_for_label_preserving_tasks_of_their_own_modality()
     assert {op.modality for op in list_preprocessing(AUDIO_TASK)} == {"audio"}
     assert {op.modality for op in list_preprocessing(TABULAR_TASK)} == {"tabular"}
     assert list_preprocessing(REGRESSION_TASK)  # regression keeps the target, so tabular ops apply
-    for task_id in ("token_classification", "text_generation", "image_captioning", "object_detection"):
+    for task_id in ("token_classification", "text_generation", "object_detection"):
         assert list_preprocessing(get_task_descriptor(task_id)) == [], task_id
 
 
