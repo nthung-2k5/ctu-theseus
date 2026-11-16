@@ -3,8 +3,8 @@
 An AutoML platform for training, evaluating, and exporting models (PyTorch for images, sounds, texts and tables,
 scikit-learn for quick tabular and text baselines, LoRA fine-tuning of a language model, torchvision video classifiers,
 and Ultralytics YOLO for image classification and object detection) without writing config by hand. A user creates a **project** bound to one of a fixed set of **tasks** (e.g. image
-classification, text classification, tabular regression); each task is pinned to one of four
-**modalities** (vision / text / audio / tabular). From there the flow is: upload data into the
+classification, text classification, tabular regression); each task is pinned to one of five
+**modalities** (vision / text / audio / video / tabular). From there the flow is: upload data into the
 project's dataset pool → label it → cut an immutable **snapshot** → train a **run** with a trainer backend →
 watch live metrics → run **inference** → **export** the result as a raw model, a devkit,
 or a deployable app.
@@ -227,8 +227,20 @@ neither option: both are fixed once the snapshot is built.
 Preprocessed and augmented items are *not* pool items: their files live under
 `snapshots/{versionId}/preprocessed/` and `snapshots/{versionId}/augmented/`, pool dedup only considers
 originals (`source_item_id IS NULL`), and deleting the snapshot deletes them
-(`services/derived_items.delete_derived_items`). Augmented copies are seeded from (snapshot, item, copy
-index), so a rebuild reproduces them.
+(`services/derived_items.delete_derived_items`). Augmented copies are seeded from (augmentation config,
+pool item, copy index), deliberately NOT from the snapshot id (`plugins/augmentation/pipeline.seed_for`): two
+snapshots built from the same draft with the same config contain byte-identical copies.
+
+**Neither is replayed when a model is served.** In-app inference, the `/api/v1/predict` API and every export receive
+the input exactly as given. A model trained on a snapshot whose preprocessing changed values (tabular standardize or
+min-max) and then given raw values still answers, and can be badly wrong (thesis experiment E5: 97% accuracy fell to
+24-74%). The run's Try and Export pages show a warning whenever the snapshot has preprocessing ops
+(`web/components/training/PreprocessingSkewAlert.tsx`); replaying the ops at serving time is not built yet.
+
+**Evaluation split.** A run is evaluated on its snapshot's test split, else validation, else every row
+(`domain/evaluate.pick_eval_split`, recorded as the report's `split`). A score computed on every row includes the
+training rows, so it is shown with a "(train)" mark and never ranked as a project's best run
+(`services/evaluation_score.best_score`, `web/lib/runScore.ts`).
 
 **Adding a preprocessing op:** create a module in `server/omnitrain/plugins/preprocessing/ops/` with a
 subclass of `Preprocessing` that sets `id`, `label`, `modality`, a pydantic `Params` model and
@@ -404,8 +416,10 @@ do not apply. It is the only backend for these tasks.
 ## Local development
 
 Requires [Bun](https://bun.sh), [uv](https://docs.astral.sh/uv/), Docker, and the
-[Aspire CLI](https://aspire.dev) (`aspire`). The `api` container requests an NVIDIA GPU
-(`--gpus all`).
+[Aspire CLI](https://aspire.dev) (`aspire`). The `api` service runs directly on the host (`addPythonApp` in
+`apphost.mts`), so it uses whatever GPU the host's PyTorch build can see; a CPU-only machine works too, just slowly.
+On Windows, set `PYTHONUTF8=1` for anything that exports ONNX from PyTorch (its exporter prints characters the
+default console code page cannot encode).
 
 ```bash
 cp .env.example .env       # then set JWT_SECRET; the AppHost refuses to start without it
