@@ -12,7 +12,7 @@ from omnitrain.plugins.augmentation import media
 from omnitrain.plugins.augmentation.base import Augmentation, NoParams
 from omnitrain.plugins.augmentation.config import AugmentationConfig, AugmentationOpConfig
 from omnitrain.plugins.augmentation.media import AudioClip
-from omnitrain.plugins.augmentation.pipeline import augment, build_plan, seed_for
+from omnitrain.plugins.augmentation.pipeline import augment, build_plan, config_fingerprint, seed_for
 from omnitrain.plugins.augmentation.registry import (
     AugmentationConfigError,
     describe,
@@ -215,6 +215,15 @@ def test_the_same_seed_reproduces_the_same_copy_and_different_seeds_differ():
     assert a1 == b1
     assert len({run_op("image_rotate", seed=s)[1].tobytes() for s in range(5)}) > 1
     assert seed_for("v", "i", 0) == seed_for("v", "i", 0) != seed_for("v", "i", 1) != seed_for("w", "i", 1)
+
+
+def test_the_seed_depends_on_the_config_not_on_the_snapshot():
+    a = cfg(("text_word_swap", {"probability": 0.5}))
+    same = AugmentationConfig.model_validate(a.model_dump(mode="json"))
+    other = cfg(("text_word_swap", {"probability": 0.6}))
+    assert config_fingerprint(a) == config_fingerprint(same) != config_fingerprint(other)
+    # Two snapshots of the same draft with the same config: same fingerprint, same pool item, same seed.
+    assert seed_for(config_fingerprint(a), "item", 0) == seed_for(config_fingerprint(same), "item", 0)
 
 
 def test_when_no_op_fires_one_is_forced_so_a_copy_is_never_a_plain_duplicate():

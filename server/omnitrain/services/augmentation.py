@@ -14,8 +14,8 @@ content-addressed pool (see storage.augmented_prefix).
 
 The work per original (download, decode, augment, encode, upload) is blocking and CPU-heavy, so it
 runs in worker threads with bounded concurrency; database writes happen on the event loop, one
-transaction per batch. Copies are seeded from (snapshot, item, copy index), so a rebuild reproduces
-the same augmented items.
+transaction per batch. Copies are seeded from (augmentation config, pool item, copy index), NOT from the
+snapshot id, so a second snapshot built from the same draft with the same config reproduces the same copies.
 """
 
 import asyncio
@@ -35,7 +35,7 @@ from omnitrain.db.models import DatasetItem, DatasetVersion, DatasetVersionItem,
 from omnitrain.domain.task_registry import get_task_descriptor
 from omnitrain.plugins.augmentation import media
 from omnitrain.plugins.augmentation.config import AugmentationConfig
-from omnitrain.plugins.augmentation.pipeline import ConfiguredOp, augment, build_plan, seed_for
+from omnitrain.plugins.augmentation.pipeline import ConfiguredOp, augment, build_plan, config_fingerprint, seed_for
 from omnitrain.services import storage
 from omnitrain.services.datasets import canonical_json
 from omnitrain.services.derived_items import (
@@ -106,8 +106,10 @@ def _produce(
         else:
             sample = original.features_json
 
+        config_key = config_fingerprint(config)
+        ancestor = original.source_item_id or original.id
         for i in range(config.copies_per_item):
-            rng = random.Random(seed_for(version_id, original.id, i))
+            rng = random.Random(seed_for(config_key, ancestor, i))
             new, applied = augment(sample, plan, rng)
             number = i + 1
             if modality == "video" and new is sample:

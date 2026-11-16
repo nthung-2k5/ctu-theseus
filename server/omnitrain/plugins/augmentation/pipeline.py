@@ -1,6 +1,7 @@
 """Run a configured set of augmentation ops over samples, deterministically."""
 
 import hashlib
+import json
 import random
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -39,9 +40,20 @@ def build_plan(config: AugmentationConfig, originals: Sequence[Any]) -> list[Con
     return plan
 
 
-def seed_for(version_id: object, item_id: object, copy_index: int) -> int:
-    """Stable per (snapshot, item, copy): rebuilding a snapshot reproduces the same augmented items."""
-    digest = hashlib.sha256(f"{version_id}:{item_id}:{copy_index}".encode()).digest()
+def config_fingerprint(config: Any) -> str:
+    """A stable digest of an augmentation config (ops, params, probabilities, copies), whatever its key order."""
+    payload = config.model_dump(mode="json") if hasattr(config, "model_dump") else config
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def seed_for(config_key: object, item_id: object, copy_index: int) -> int:
+    """Stable per (augmentation config, pool item, copy).
+
+    The snapshot id is deliberately NOT part of the seed: two snapshots built from the same draft with the same
+    augmentation config get the same copies, which is what "the same data and the same settings give the same
+    dataset" means to a user. Pass `config_fingerprint(config)` and the POOL ancestor's id (not a preprocessed
+    replacement's, whose id is new in every snapshot)."""
+    digest = hashlib.sha256(f"{config_key}:{item_id}:{copy_index}".encode()).digest()
     return int.from_bytes(digest[:8], "big")
 
 
