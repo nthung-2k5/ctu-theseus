@@ -58,6 +58,9 @@ class EvaluationScore(ApiModel):
     label: str
     value: float
     higher_is_better: bool
+    # The split the report was computed on: "test", "validation", or "full" when the snapshot held out no rows and
+    # the training rows were scored too. A "full" score is not an estimate on unseen data, so no ranking uses it.
+    split: str | None = None
 
 
 class EvaluationBrief(ApiModel):

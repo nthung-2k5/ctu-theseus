@@ -35,7 +35,7 @@ import {
 import { deleteRun as deleteRunRequest, getListRunsQueryKey } from '@public/lib/api/generated/training/training'
 import { formatDate } from '@public/lib/format'
 import { projectDetailQueryOptions, useProjectSweeps, useTrainingRuns } from '@public/lib/queries'
-import { bestRun, goodness, headlineScore, scoreOf } from '@public/lib/runScore'
+import { bestRun, goodness, headlineScore, isHeldOutScore, scoreOf } from '@public/lib/runScore'
 import type { SweepSummary, TrainingRunSummary } from '@public/store/types'
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
@@ -205,8 +205,17 @@ export function TrainingPage() {
       render: (run) => {
         const score = scoreOf(run)
         return (
-          <Text size="sm" className="tnum" c={score ? undefined : 'dimmed'}>
-            {score ? score.value.toFixed(3) : '—'}
+          <Text
+            size="sm"
+            className="tnum"
+            c={score && isHeldOutScore(score) ? undefined : 'dimmed'}
+            title={
+              score && !isHeldOutScore(score)
+                ? 'Scored on the training data: the snapshot held no rows out, so this run is not ranked.'
+                : undefined
+            }
+          >
+            {score ? `${score.value.toFixed(3)}${isHeldOutScore(score) ? '' : ' (train)'}` : '—'}
           </Text>
         )
       },

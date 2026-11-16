@@ -7398,6 +7398,17 @@
           "higherIsBetter": {
             "type": "boolean",
             "title": "Higherisbetter"
+          },
+          "split": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Split"
           }
         },
         "type": "object",

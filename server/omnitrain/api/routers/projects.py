@@ -110,9 +110,14 @@ async def list_projects(user_id: UserId, session: SessionDep) -> ProjectListResp
     }
     # Only each succeeded run's `overall` block is read, not the whole report (per-class tables, error rows).
     scores_by_project: dict[uuid.UUID, list[EvaluationScore]] = {}
-    for project_id, accuracy, overall in (
+    for project_id, accuracy, overall, split in (
         await session.execute(
-            sa.select(TrainingRun.project_id, RunEvaluation.accuracy, RunEvaluation.report["overall"])
+            sa.select(
+                TrainingRun.project_id,
+                RunEvaluation.accuracy,
+                RunEvaluation.report["overall"],
+                RunEvaluation.report["split"].astext,
+            )
             .join(RunEvaluation, RunEvaluation.run_id == TrainingRun.id)
             .where(
                 TrainingRun.project_id.in_(ids),
@@ -122,7 +127,7 @@ async def list_projects(user_id: UserId, session: SessionDep) -> ProjectListResp
             .order_by(TrainingRun.created_at.desc())
         )
     ).all():
-        score = score_from_overall(overall, accuracy)
+        score = score_from_overall(overall, accuracy, split)
         if score is not None:
             scores_by_project.setdefault(project_id, []).append(score)
     return ProjectListResponse(

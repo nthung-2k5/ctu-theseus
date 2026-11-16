@@ -38,14 +38,19 @@ def test_no_recognised_metric_means_no_score():
     assert primary_score(_evaluation(report=None)) is None
 
 
+def test_the_score_records_the_split_it_was_computed_on():
+    score = primary_score(_evaluation(accuracy=0.9, report={"split": "full", "overall": {"accuracy": 0.9}}))
+    assert score is not None and score.split == "full"
+
+
 def test_a_failed_evaluation_carries_no_score():
     brief = evaluation_brief(_evaluation(status="failed", accuracy=0.9, report={"overall": {"accuracy": 0.9}}))
     assert brief is not None and brief.score is None
     assert evaluation_brief(None) is None
 
 
-def _score(metric="accuracy", value=0.5, higher=True) -> EvaluationScore:
-    return EvaluationScore(metric=metric, label=metric, value=value, higher_is_better=higher)
+def _score(metric="accuracy", value=0.5, higher=True, split="test") -> EvaluationScore:
+    return EvaluationScore(metric=metric, label=metric, value=value, higher_is_better=higher, split=split)
 
 
 class TestBestScore:
@@ -64,6 +69,12 @@ class TestBestScore:
 
     def test_no_scored_run_means_no_best(self):
         assert best_score([]) is None
+
+    def test_a_score_on_the_training_rows_is_never_the_best(self):
+        # The newest run was scored on "full" (nothing held out), so its 1.0 is memorisation, not a result.
+        best = best_score([_score(value=1.0, split="full"), _score(value=0.8, split="test")])
+        assert best is not None and best.value == 0.8
+        assert best_score([_score(value=1.0, split="full")]) is None
 
 
 class TestScorePlugins:
