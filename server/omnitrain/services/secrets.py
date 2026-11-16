@@ -18,7 +18,8 @@ from omnitrain.settings import get_settings
 
 logger = logging.getLogger(__name__)
 
-# Pre-rename value, kept on purpose: it is part of the derived key, so changing it would make every saved token undecryptable.
+# Pre-rename value, kept on purpose: it is part of the derived key, so changing it would make every saved token
+# undecryptable.
 _HKDF_INFO = b"theseus/secrets/v1"
 
 
