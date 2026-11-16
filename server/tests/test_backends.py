@@ -101,3 +101,17 @@ def test_param_specs_read_the_section_from_json_schema_extra():
     specs = {p.name: p for p in param_specs(Params)}
     assert specs["lr"].group == "Optimisation" and specs["lr"].step == 0.05
     assert specs["plain"].group is None  # ungrouped parameters stay ungrouped
+
+
+def test_early_stop_patience_is_off_or_at_least_one_epoch():
+    # Found by the thesis experiment E1b: 0 passed validation although the form declares a minimum of 1.
+    import pytest
+    from pydantic import ValidationError
+
+    from omnitrain.plugins.backends.base import HyperparamsBase
+
+    assert HyperparamsBase(early_stop_patience=-1).early_stop_patience == -1
+    assert HyperparamsBase(early_stop_patience=3).early_stop_patience == 3
+    for bad in (0, -2):
+        with pytest.raises(ValidationError):
+            HyperparamsBase(early_stop_patience=bad)

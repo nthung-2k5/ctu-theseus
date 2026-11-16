@@ -34,7 +34,7 @@ from dataclasses import dataclass
 from typing import Any, ClassVar, Literal
 
 import pandas as pd
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.alias_generators import to_camel
 
 from omnitrain.core.plugins import Registry
@@ -152,6 +152,15 @@ class HyperparamsBase(BaseModel):
     # Global gradient-norm ceiling.
     grad_clip_norm: float | None = Field(default=None, gt=0, le=100)
     mixed_precision: bool | None = None
+
+    @field_validator("early_stop_patience")
+    @classmethod
+    def _patience_is_off_or_positive(cls, value: int | None) -> int | None:
+        # -1 switches early stopping off; otherwise at least one epoch, which is what the form declares (min 1).
+        # 0 used to slip through and meant different things per backend (stop at the first flat epoch, or never).
+        if value is not None and value != -1 and value < 1:
+            raise ValueError("must be -1 (early stopping off) or at least 1")
+        return value
 
 
 class ModelChoice(BaseModel):
