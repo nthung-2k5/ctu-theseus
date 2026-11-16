@@ -451,6 +451,30 @@ bunx biome check .                          # lint/format for web/ and apphost.m
 
 From the repo root, `bun run ci` runs the same checks as `.github/workflows/ci.yml`.
 
+### Reproducing the thesis experiments
+
+The scripts behind the thesis's evaluation chapter are in `docs/thesis/experiments/` (the report itself is not in the
+repository). Each one calls the platform's own code and writes `results/<name>.json` with its provenance: the commit,
+whether the working tree was clean (outside `docs/`), and `scriptsSha256`, a digest of the scripts that produced it.
+Run them against a committed, clean tree so that the commit in the result identifies the code exactly.
+
+```bash
+cd docs/thesis/experiments
+export PYTHONUTF8=1                       # E5 exports ONNX from PyTorch
+PY=../../../server/.venv/Scripts/python   # ../../../server/.venv/bin/python on Linux/macOS
+$PY e1_config_effort.py && $PY e1b_invalid_config.py && $PY e2a_reproducibility.py
+$PY e2b_leakage.py && $PY e2c_label_order.py && $PY e4_extension_footprint.py && $PY e4b_plugin_registration.py
+$PY e5_end_to_end.py                      # trains four small models; a few minutes on a laptop CPU
+# E3a-E3d need Postgres 18. The database named here is DROPPED and recreated: never point it at real data, and never
+# at a database a pytest session is using.
+export EXPERIMENT_DATABASE_URI=postgres://theseus:theseus@127.0.0.1:55432/omnitrain_experiments
+$PY e3a_claim_race.py && $PY e3b_event_order.py && $PY e3c_recovery.py && $PY e3d_process_kill.py
+```
+
+The deterministic results (E1, E1b, E2a's seeded arms, E2b, E2c, E4, E4b, E5) reproduce exactly on the same platform
+and library versions; the timing-dependent counts (E2a's unseeded arm, E3a's seconds, E3b's missed events, E3d's lost
+events) move between runs, and only their direction is a result.
+
 ### Regenerating the API contract
 
 `schema/openapi.json` (consumed by Orval) and `schema/task_registry.json` are generated from the
