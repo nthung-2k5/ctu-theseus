@@ -1,0 +1,443 @@
+{
+  "experiment": "e2b_leakage",
+  "ranAt": "2026-10-30 16:17:09",
+  "python": "3.12.13",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "source": {
+    "commit": "19baeb4",
+    "workingTreeClean": true
+  },
+  "rows": [
+    {
+      "dataset": "breast_cancer",
+      "op": "standardize",
+      "trainSize": 20,
+      "trials": 200,
+      "meanStatGapPct": 25.800632632603442,
+      "logregGapPts": 0.1933333333333334,
+      "logregGapCi": 0.1736826877514489,
+      "knnGapPts": 0.008333333333333859,
+      "knnGapCi": 0.2502406558055241,
+      "leakLooksBetter": 96,
+      "leakLooksWorse": 65,
+      "logregVerdict": "equivalent_within_margin",
+      "logregAdjP": {
+        "different": 0.4544862765048776,
+        "equivalent": 9.312518001415796e-16
+      },
+      "knnVerdict": "equivalent_within_margin",
+      "knnAdjP": {
+        "different": 1.0,
+        "equivalent": 3.538738635218704e-12
+      }
+    },
+    {
+      "dataset": "breast_cancer",
+      "op": "standardize",
+      "trainSize": 50,
+      "trials": 200,
+      "meanStatGapPct": 14.553728742199922,
+      "logregGapPts": 0.0999999999999997,
+      "logregGapCi": 0.07694188457101919,
+      "knnGapPts": 0.06666666666666676,
+      "knnGapCi": 0.11182593956391468,
+      "leakLooksBetter": 81,
+      "leakLooksWorse": 63,
+      "logregVerdict": "equivalent_within_margin",
+      "logregAdjP": {
+        "different": 0.18574749293893072,
+        "equivalent": 1.6078753589275248e-56
+      },
+      "knnVerdict": "equivalent_within_margin",
+      "knnAdjP": {
+        "different": 1.0,
+        "equivalent": 1.6681961735607726e-37
+      }
+    },
+    {
+      "dataset": "breast_cancer",
+      "op": "standardize",
+      "trainSize": 100,
+      "trials": 200,
+      "meanStatGapPct": 10.096871090031577,
+      "logregGapPts": 0.026666666666666783,
+      "logregGapCi": 0.04522633544962621,
+      "knnGapPts": 0.028333333333332766,
+      "knnGapCi": 0.09340857352534726,
+      "leakLooksBetter": 53,
+      "leakLooksWorse": 46,
+      "logregVerdict": "equivalent_within_margin",
+      "logregAdjP": {
+        "different": 1.0,
+        "equivalent": 6.088803874311555e-100
+      },
+      "knnVerdict": "equivalent_within_margin",
+      "knnAdjP": {
+        "different": 1.0,
+        "equivalent": 2.0153387012505405e-49
+      }
+    },
+    {
+      "dataset": "breast_cancer",
+      "op": "min_max",
+      "trainSize": 20,
+      "trials": 200,
+      "meanStatGapPct": 109.91098704193088,
+      "logregGapPts": -3.3466666666666667,
+      "logregGapCi": 0.5968854644266137,
+      "knnGapPts": 1.0716666666666674,
+      "knnGapCi": 0.269450973155922,
+      "leakLooksBetter": 32,
+      "leakLooksWorse": 160,
+      "logregVerdict": "material",
+      "logregAdjP": {
+        "different": 9.910044566679146e-21,
+        "equivalent": 1.0
+      },
+      "knnVerdict": "material",
+      "knnAdjP": {
+        "different": 1.0880544078478306e-11,
+        "equivalent": 1.0
+      }
+    },
+    {
+      "dataset": "breast_cancer",
+      "op": "min_max",
+      "trainSize": 50,
+      "trials": 200,
+      "meanStatGapPct": 59.52868308506836,
+      "logregGapPts": -0.8366666666666667,
+      "logregGapCi": 0.17978914357492132,
+      "knnGapPts": 0.5266666666666666,
+      "knnGapCi": 0.13757235903279855,
+      "leakLooksBetter": 41,
+      "leakLooksWorse": 138,
+      "logregVerdict": "different_but_small",
+      "logregAdjP": {
+        "different": 2.653101607310486e-15,
+        "equivalent": 0.3442622069669165
+      },
+      "knnVerdict": "equivalent_within_margin",
+      "knnAdjP": {
+        "different": 6.082243050481506e-11,
+        "equivalent": 1.2291564687900404e-09
+      }
+    },
+    {
+      "dataset": "breast_cancer",
+      "op": "min_max",
+      "trainSize": 100,
+      "trials": 200,
+      "meanStatGapPct": 39.07637883850791,
+      "logregGapPts": -0.2833333333333333,
+      "logregGapCi": 0.09454663634063225,
+      "knnGapPts": 0.21666666666666662,
+      "knnGapCi": 0.13492678495242938,
+      "leakLooksBetter": 48,
+      "leakLooksWorse": 113,
+      "logregVerdict": "equivalent_within_margin",
+      "logregAdjP": {
+        "different": 4.5907748645106e-07,
+        "equivalent": 6.115825141800002e-33
+      },
+      "knnVerdict": "equivalent_within_margin",
+      "knnAdjP": {
+        "different": 0.036110053677053146,
+        "equivalent": 2.459027177478039e-22
+      }
+    },
+    {
+      "dataset": "wine",
+      "op": "standardize",
+      "trainSize": 20,
+      "trials": 200,
+      "meanStatGapPct": 13.968831321464883,
+      "logregGapPts": 0.09810126582278433,
+      "logregGapCi": 0.207743519390529,
+      "knnGapPts": 0.2531645569620254,
+      "knnGapCi": 0.28738101381762005,
+      "leakLooksBetter": 86,
+      "leakLooksWorse": 73,
+      "logregVerdict": "equivalent_within_margin",
+      "logregAdjP": {
+        "different": 1.0,
+        "equivalent": 3.7859820517196656e-14
+      },
+      "knnVerdict": "equivalent_within_margin",
+      "knnAdjP": {
+        "different": 1.0,
+        "equivalent": 5.691345464527319e-06
+      }
+    },
+    {
+      "dataset": "wine",
+      "op": "standardize",
+      "trainSize": 50,
+      "trials": 200,
+      "meanStatGapPct": 6.974482932431247,
+      "logregGapPts": 0.09375,
+      "logregGapCi": 0.09621001910602611,
+      "knnGapPts": 0.19921875,
+      "knnGapCi": 0.14603462898958355,
+      "leakLooksBetter": 50,
+      "leakLooksWorse": 37,
+      "logregVerdict": "equivalent_within_margin",
+      "logregAdjP": {
+        "different": 0.806206919033696,
+        "equivalent": 8.228852998195345e-44
+      },
+      "knnVerdict": "equivalent_within_margin",
+      "knnAdjP": {
+        "different": 0.1380831266815491,
+        "equivalent": 1.844776575876811e-20
+      }
+    },
+    {
+      "dataset": "wine",
+      "op": "standardize",
+      "trainSize": 100,
+      "trials": 200,
+      "meanStatGapPct": 3.607985026057471,
+      "logregGapPts": 0.012820512820512886,
+      "logregGapCi": 0.08540915321497417,
+      "knnGapPts": 0.057692307692307425,
+      "knnGapCi": 0.12120309239788885,
+      "leakLooksBetter": 18,
+      "leakLooksWorse": 16,
+      "logregVerdict": "equivalent_within_margin",
+      "logregAdjP": {
+        "different": 1.0,
+        "equivalent": 8.73214454930847e-56
+      },
+      "knnVerdict": "equivalent_within_margin",
+      "knnAdjP": {
+        "different": 1.0,
+        "equivalent": 4.2739205589561005e-34
+      }
+    },
+    {
+      "dataset": "wine",
+      "op": "min_max",
+      "trainSize": 20,
+      "trials": 200,
+      "meanStatGapPct": 49.495468718009555,
+      "logregGapPts": -3.7689873417721524,
+      "logregGapCi": 0.6391221582941672,
+      "knnGapPts": 0.7310126582278482,
+      "knnGapCi": 0.28685548442430886,
+      "leakLooksBetter": 27,
+      "leakLooksWorse": 156,
+      "logregVerdict": "material",
+      "logregAdjP": {
+        "different": 2.0337435747818943e-22,
+        "equivalent": 1.0
+      },
+      "knnVerdict": "different_but_small",
+      "knnAdjP": {
+        "different": 2.9558789195576454e-05,
+        "equivalent": 0.33783095400655494
+      }
+    },
+    {
+      "dataset": "wine",
+      "op": "min_max",
+      "trainSize": 50,
+      "trials": 200,
+      "meanStatGapPct": 23.049662706451088,
+      "logregGapPts": -0.296875,
+      "logregGapCi": 0.17953365027140142,
+      "knnGapPts": 0.09765625,
+      "knnGapCi": 0.17365469326209396,
+      "leakLooksBetter": 56,
+      "leakLooksWorse": 86,
+      "logregVerdict": "equivalent_within_margin",
+      "logregAdjP": {
+        "different": 0.02792284467864664,
+        "equivalent": 5.770960800938524e-12
+      },
+      "knnVerdict": "equivalent_within_margin",
+      "knnAdjP": {
+        "different": 1.0,
+        "equivalent": 7.824899726896412e-19
+      }
+    },
+    {
+      "dataset": "wine",
+      "op": "min_max",
+      "trainSize": 100,
+      "trials": 200,
+      "meanStatGapPct": 9.021639069914437,
+      "logregGapPts": 0.12820512820512814,
+      "logregGapCi": 0.14471278387528452,
+      "knnGapPts": -0.11538461538461549,
+      "knnGapCi": 0.16246899447189653,
+      "leakLooksBetter": 46,
+      "leakLooksWorse": 32,
+      "logregVerdict": "equivalent_within_margin",
+      "logregAdjP": {
+        "different": 1.0,
+        "equivalent": 1.2893598598909359e-23
+      },
+      "knnVerdict": "equivalent_within_margin",
+      "knnAdjP": {
+        "different": 1.0,
+        "equivalent": 2.9718670404022834e-20
+      }
+    },
+    {
+      "dataset": "digits",
+      "op": "standardize",
+      "trainSize": 20,
+      "trials": 50,
+      "meanStatGapPct": 23.37863576384268,
+      "logregGapPts": 1.6666666666666676,
+      "logregGapCi": 0.8543951726871536,
+      "knnGapPts": -0.06666666666666698,
+      "knnGapCi": 0.7806595502095217,
+      "leakLooksBetter": 34,
+      "leakLooksWorse": 13,
+      "logregVerdict": "material",
+      "logregAdjP": {
+        "different": 0.008192875480731936,
+        "equivalent": 1.0
+      },
+      "knnVerdict": "inconclusive",
+      "knnAdjP": {
+        "different": 1.0,
+        "equivalent": 0.12768537764740603
+      }
+    },
+    {
+      "dataset": "digits",
+      "op": "standardize",
+      "trainSize": 50,
+      "trials": 190,
+      "meanStatGapPct": 18.097499366514636,
+      "logregGapPts": 0.5859649122807016,
+      "logregGapCi": 0.18772816749252752,
+      "knnGapPts": 1.0807017543859647,
+      "knnGapCi": 0.3122553207520069,
+      "leakLooksBetter": 116,
+      "leakLooksWorse": 54,
+      "logregVerdict": "equivalent_within_margin",
+      "logregAdjP": {
+        "different": 1.443101295611977e-07,
+        "equivalent": 0.00014935703459280505
+      },
+      "knnVerdict": "material",
+      "knnAdjP": {
+        "different": 4.243858986829118e-09,
+        "equivalent": 1.0
+      }
+    },
+    {
+      "dataset": "digits",
+      "op": "standardize",
+      "trainSize": 100,
+      "trials": 200,
+      "meanStatGapPct": 12.37910651830045,
+      "logregGapPts": 0.29500000000000015,
+      "logregGapCi": 0.11232139327862423,
+      "knnGapPts": 0.523333333333333,
+      "knnGapCi": 0.19476550369449178,
+      "leakLooksBetter": 100,
+      "leakLooksWorse": 60,
+      "logregVerdict": "equivalent_within_margin",
+      "logregAdjP": {
+        "different": 1.5141258888129265e-05,
+        "equivalent": 4.172737911942725e-25
+      },
+      "knnVerdict": "equivalent_within_margin",
+      "knnAdjP": {
+        "different": 8.982567445080068e-06,
+        "equivalent": 2.0506420783152147e-05
+      }
+    },
+    {
+      "dataset": "digits",
+      "op": "min_max",
+      "trainSize": 20,
+      "trials": 50,
+      "meanStatGapPct": 44.68720499818554,
+      "logregGapPts": 1.126666666666668,
+      "logregGapCi": 0.6057009749960051,
+      "knnGapPts": 2.1066666666666665,
+      "knnGapCi": 0.5481901373307136,
+      "leakLooksBetter": 31,
+      "leakLooksWorse": 14,
+      "logregVerdict": "material",
+      "logregAdjP": {
+        "different": 0.013529426615765014,
+        "equivalent": 1.0
+      },
+      "knnVerdict": "material",
+      "knnAdjP": {
+        "different": 2.7955293268507114e-08,
+        "equivalent": 1.0
+      }
+    },
+    {
+      "dataset": "digits",
+      "op": "min_max",
+      "trainSize": 50,
+      "trials": 190,
+      "meanStatGapPct": 28.260369295590802,
+      "logregGapPts": 0.23508771929824523,
+      "logregGapCi": 0.15812401345022467,
+      "knnGapPts": 1.257894736842105,
+      "knnGapCi": 0.22218877474764884,
+      "leakLooksBetter": 99,
+      "leakLooksWorse": 64,
+      "logregVerdict": "equivalent_within_margin",
+      "logregAdjP": {
+        "different": 0.07198245705585919,
+        "equivalent": 1.1399385431332656e-16
+      },
+      "knnVerdict": "material",
+      "knnAdjP": {
+        "different": 8.259930205553173e-21,
+        "equivalent": 1.0
+      }
+    },
+    {
+      "dataset": "digits",
+      "op": "min_max",
+      "trainSize": 100,
+      "trials": 200,
+      "meanStatGapPct": 15.521447020801975,
+      "logregGapPts": 0.00999999999999951,
+      "logregGapCi": 0.06821000252488231,
+      "knnGapPts": 0.5216666666666665,
+      "knnGapCi": 0.10945862729258578,
+      "leakLooksBetter": 67,
+      "leakLooksWorse": 62,
+      "logregVerdict": "equivalent_within_margin",
+      "logregAdjP": {
+        "different": 1.0,
+        "equivalent": 8.370779551669628e-71
+      },
+      "knnVerdict": "equivalent_within_margin",
+      "knnAdjP": {
+        "different": 6.491884605712398e-16,
+        "equivalent": 2.802805843400344e-14
+      }
+    }
+  ],
+  "inference": {
+    "tests": 36,
+    "counts": {
+      "material": 8,
+      "different_but_small": 2,
+      "equivalent_within_margin": 25,
+      "inconclusive": 1
+    }
+  },
+  "marginPts": 1.0,
+  "alpha": 0.05,
+  "trialsPerCell": 200,
+  "testRows": 300,
+  "maxAbsLogregGapPts": 3.7689873417721524,
+  "maxAbsKnnGapPts": 2.1066666666666665,
+  "maxStatGapPct": 109.91098704193088,
+  "minStatGapPct": 3.607985026057471
+}

@@ -1,0 +1,114 @@
+{
+  "experiment": "e3c_recovery",
+  "ranAt": "2026-10-30 16:20:58",
+  "python": "3.12.13",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "source": {
+    "commit": "19baeb4",
+    "workingTreeClean": true
+  },
+  "rows": [
+    {
+      "group": "runs_running_local",
+      "seeded": 30,
+      "expected": {
+        "failed": 30
+      },
+      "observed": {
+        "failed": 30
+      },
+      "asExpected": true
+    },
+    {
+      "group": "runs_queued",
+      "seeded": 10,
+      "expected": {
+        "queued": 10
+      },
+      "observed": {
+        "queued": 10
+      },
+      "asExpected": true
+    },
+    {
+      "group": "runs_running_remote",
+      "seeded": 10,
+      "expected": {
+        "running": 10
+      },
+      "observed": {
+        "running": 10
+      },
+      "asExpected": true
+    },
+    {
+      "group": "exports_with_attempts_left",
+      "seeded": 20,
+      "expected": {
+        "pending": 20
+      },
+      "observed": {
+        "pending": 20
+      },
+      "asExpected": true
+    },
+    {
+      "group": "exports_exhausted",
+      "seeded": 10,
+      "expected": {
+        "failed": 10
+      },
+      "observed": {
+        "failed": 10
+      },
+      "asExpected": true
+    },
+    {
+      "group": "models_with_attempts_left",
+      "seeded": 6,
+      "expected": {
+        "uploaded": 6
+      },
+      "observed": {
+        "uploaded": 6
+      },
+      "asExpected": true
+    },
+    {
+      "group": "models_exhausted",
+      "seeded": 4,
+      "expected": {
+        "failed": 4
+      },
+      "observed": {
+        "failed": 4
+      },
+      "asExpected": true
+    },
+    {
+      "group": "snapshots_building",
+      "seeded": 10,
+      "expected": {
+        "failed": 10
+      },
+      "observed": {
+        "failed": 10
+      },
+      "asExpected": true
+    }
+  ],
+  "allAsExpected": true,
+  "orphansAfterRecovery": 0,
+  "lateEventsSent": 60,
+  "runsChangedByLateEvents": 0,
+  "eventsRecordedForLateEvents": 0,
+  "metricsWrittenForLateEvents": 0,
+  "recoveryReport": {
+    "runs_failed": 30,
+    "exports_requeued": 20,
+    "exports_failed": 10,
+    "snapshots_failed": 10,
+    "models_requeued": 6,
+    "models_failed": 4
+  }
+}

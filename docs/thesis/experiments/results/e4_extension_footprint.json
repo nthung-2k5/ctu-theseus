@@ -1,0 +1,232 @@
+{
+  "experiment": "e4_extension_footprint",
+  "ranAt": "2026-10-30 16:21:31",
+  "python": "3.12.13",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "source": {
+    "commit": "19baeb4",
+    "workingTreeClean": true
+  },
+  "rows": [
+    {
+      "commit": "397f3f3",
+      "label": "Backend YOLO cho tác vụ đã có (phân loại ảnh)",
+      "kind": "backend",
+      "subject": "feat(server): add Ultralytics YOLO trainer backend for image classification",
+      "plugin": 1035,
+      "core": 18,
+      "coreFiles": 1,
+      "coreFileNames": [
+        "storage.py"
+      ],
+      "coreNewLines": 0,
+      "coreNewFileCount": 0,
+      "coreNewFileNames": [],
+      "coreEditedLines": 18,
+      "coreEditedFileCount": 1,
+      "web": 4,
+      "migration": 0,
+      "tests": 1080,
+      "generated": 0
+    },
+    {
+      "commit": "37b476d",
+      "label": "Backend video cho tác vụ đã khai báo",
+      "kind": "backend",
+      "subject": "feat(server): add a video trainer backend built on torchvision",
+      "plugin": 1157,
+      "core": 102,
+      "coreFiles": 2,
+      "coreFileNames": [
+        "_kits.py",
+        "classification_report.py"
+      ],
+      "coreNewLines": 99,
+      "coreNewFileCount": 1,
+      "coreNewFileNames": [
+        "classification_report.py"
+      ],
+      "coreEditedLines": 3,
+      "coreEditedFileCount": 1,
+      "web": 0,
+      "migration": 0,
+      "tests": 541,
+      "generated": 0
+    },
+    {
+      "commit": "3c93486",
+      "label": "Backend scikit-learn cho tác vụ đã có (dạng bảng, văn bản)",
+      "kind": "backend",
+      "subject": "feat(server): scikit-learn trainer backend for tabular and text baselines",
+      "plugin": 1159,
+      "core": 0,
+      "coreFiles": 0,
+      "coreFileNames": [],
+      "coreNewLines": 0,
+      "coreNewFileCount": 0,
+      "coreNewFileNames": [],
+      "coreEditedLines": 0,
+      "coreEditedFileCount": 0,
+      "web": 0,
+      "migration": 0,
+      "tests": 643,
+      "generated": 0
+    },
+    {
+      "commit": "4fd6251",
+      "label": "Backend PyTorch cho ảnh, dạng bảng, âm thanh",
+      "kind": "backend",
+      "subject": "feat(server): PyTorch trainer backend for image, tabular and audio",
+      "plugin": 2565,
+      "core": 89,
+      "coreFiles": 3,
+      "coreFileNames": [
+        "artifacts.py",
+        "regression_report.py",
+        "schedule.py"
+      ],
+      "coreNewLines": 86,
+      "coreNewFileCount": 2,
+      "coreNewFileNames": [
+        "regression_report.py",
+        "schedule.py"
+      ],
+      "coreEditedLines": 3,
+      "coreEditedFileCount": 1,
+      "web": 0,
+      "migration": 0,
+      "tests": 666,
+      "generated": 0
+    },
+    {
+      "commit": "d77c6fa",
+      "label": "Phân loại văn bản bổ sung vào backend PyTorch",
+      "kind": "backend",
+      "subject": "feat(server): text classification in the PyTorch backend",
+      "plugin": 519,
+      "core": 0,
+      "coreFiles": 0,
+      "coreFileNames": [],
+      "coreNewLines": 0,
+      "coreNewFileCount": 0,
+      "coreNewFileNames": [],
+      "coreEditedLines": 0,
+      "coreEditedFileCount": 0,
+      "web": 0,
+      "migration": 0,
+      "tests": 222,
+      "generated": 0
+    },
+    {
+      "commit": "987ddef",
+      "label": "Backend mô hình ngôn ngữ (LoRA) kèm định dạng xuất và điểm đánh giá riêng",
+      "kind": "backend",
+      "subject": "feat(server): llm backend (LoRA/QLoRA on a brought causal LM) and its hf_model export",
+      "plugin": 1318,
+      "core": 298,
+      "coreFiles": 10,
+      "coreFileNames": [
+        "__init__.py",
+        "artifacts.py",
+        "base.py",
+        "bundle.py",
+        "example.py",
+        "export.py",
+        "hf_model.py",
+        "metrics.py",
+        "omnitrain_llm.py",
+        "verify.py"
+      ],
+      "coreNewLines": 277,
+      "coreNewFileCount": 4,
+      "coreNewFileNames": [
+        "example.py",
+        "hf_model.py",
+        "omnitrain_llm.py",
+        "verify.py"
+      ],
+      "coreEditedLines": 21,
+      "coreEditedFileCount": 6,
+      "web": 7,
+      "migration": 0,
+      "tests": 992,
+      "generated": 0
+    },
+    {
+      "commit": "cc2f46e",
+      "label": "Phát hiện đối tượng: kiểu nhãn mới (hộp bao) kèm backend",
+      "kind": "new_annotation",
+      "subject": "feat(server): object detection data contract and YOLO-detect backend",
+      "plugin": 501,
+      "core": 366,
+      "coreFiles": 12,
+      "coreFileNames": [
+        "_kits.py",
+        "base.py",
+        "boxes.py",
+        "classes.py",
+        "datasets.py",
+        "datasets.py",
+        "export.py",
+        "item_filter.py",
+        "predict.py",
+        "serving.py",
+        "snapshot.py",
+        "task_registry.py"
+      ],
+      "coreNewLines": 93,
+      "coreNewFileCount": 1,
+      "coreNewFileNames": [
+        "boxes.py"
+      ],
+      "coreEditedLines": 273,
+      "coreEditedFileCount": 11,
+      "web": 0,
+      "migration": 0,
+      "tests": 1445,
+      "generated": 46
+    },
+    {
+      "commit": "fcfb6b2+6efa8f9",
+      "label": "Phân loại token: kiểu nhãn mới (một thẻ cho mỗi từ) kèm backend",
+      "kind": "new_annotation",
+      "subject": "feat(server): token tags, one tag per word, as the ground truth of token classification + feat(server): token classification in the PyTorch backend",
+      "plugin": 465,
+      "core": 368,
+      "coreFiles": 19,
+      "coreFileNames": [
+        "annotations.py",
+        "base.py",
+        "bundle.py",
+        "csharp_devkit.py",
+        "datasets.py",
+        "example.py",
+        "export.py",
+        "flutter_app.py",
+        "java_devkit.py",
+        "metrics.py",
+        "omnitrain_client.py",
+        "pwa_app.py",
+        "python_devkit.py",
+        "readme.py",
+        "snapshot.py",
+        "token_report.py",
+        "token_tags.py",
+        "typescript_devkit.py",
+        "verify.py"
+      ],
+      "coreNewLines": 212,
+      "coreNewFileCount": 2,
+      "coreNewFileNames": [
+        "token_report.py",
+        "token_tags.py"
+      ],
+      "coreEditedLines": 156,
+      "coreEditedFileCount": 17,
+      "web": 0,
+      "migration": 0,
+      "tests": 698,
+      "generated": 0
+    }
+  ]
+}

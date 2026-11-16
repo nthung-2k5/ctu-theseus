@@ -1,0 +1,59 @@
+{
+  "experiment": "e4b_plugin_registration",
+  "ranAt": "2026-10-30 16:21:33",
+  "python": "3.12.13",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "source": {
+    "commit": "19baeb4",
+    "workingTreeClean": true
+  },
+  "rows": [
+    {
+      "family": "task",
+      "builtIn": 17,
+      "pluginLines": 6,
+      "filesEdited": 0,
+      "registryGrew": true,
+      "lookupByStoredId": true,
+      "inSchemaJson": true,
+      "inferenceContractDerived": true,
+      "snapshotColumns": [
+        "image_path",
+        "class",
+        "split"
+      ]
+    },
+    {
+      "family": "headline score",
+      "builtIn": 7,
+      "pluginLines": 4,
+      "filesEdited": 0,
+      "listGrew": true,
+      "chosenAsHeadline": true,
+      "labelCarriedToClient": true,
+      "directionCarriedToClient": true
+    },
+    {
+      "family": "sweep strategy",
+      "builtIn": 5,
+      "pluginLines": 7,
+      "filesEdited": 0,
+      "listGrew": true,
+      "listedByEndpointFunction": true,
+      "expandedTrials": [
+        {
+          "epochs": 20,
+          "learningRate": 0.001
+        }
+      ],
+      "expandedAsDefined": true
+    }
+  ],
+  "layering": {
+    "strictLayers": 14,
+    "looseLayers": 3,
+    "importSites": 502,
+    "layerTargetPairs": 144,
+    "violations": 0
+  }
+}

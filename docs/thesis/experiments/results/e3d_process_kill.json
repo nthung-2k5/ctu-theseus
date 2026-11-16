@@ -1,0 +1,112 @@
+{
+  "experiment": "e3d_process_kill",
+  "ranAt": "2026-10-30 16:21:30",
+  "python": "3.12.13",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "source": {
+    "commit": "19baeb4",
+    "workingTreeClean": true
+  },
+  "trialsPerRate": 5,
+  "rows": [
+    {
+      "rate": "steady",
+      "emitted": 550,
+      "committed": 277,
+      "lost": 273,
+      "committedIsPrefix": true,
+      "statusAfterRecovery": "failed"
+    },
+    {
+      "rate": "steady",
+      "emitted": 262,
+      "committed": 71,
+      "lost": 191,
+      "committedIsPrefix": true,
+      "statusAfterRecovery": "failed"
+    },
+    {
+      "rate": "steady",
+      "emitted": 584,
+      "committed": 253,
+      "lost": 331,
+      "committedIsPrefix": true,
+      "statusAfterRecovery": "failed"
+    },
+    {
+      "rate": "steady",
+      "emitted": 307,
+      "committed": 125,
+      "lost": 182,
+      "committedIsPrefix": true,
+      "statusAfterRecovery": "failed"
+    },
+    {
+      "rate": "steady",
+      "emitted": 307,
+      "committed": 223,
+      "lost": 84,
+      "committedIsPrefix": true,
+      "statusAfterRecovery": "failed"
+    },
+    {
+      "rate": "burst",
+      "emitted": 5406,
+      "committed": 488,
+      "lost": 4918,
+      "committedIsPrefix": true,
+      "statusAfterRecovery": "failed"
+    },
+    {
+      "rate": "burst",
+      "emitted": 2645,
+      "committed": 294,
+      "lost": 2351,
+      "committedIsPrefix": true,
+      "statusAfterRecovery": "failed"
+    },
+    {
+      "rate": "burst",
+      "emitted": 5920,
+      "committed": 672,
+      "lost": 5248,
+      "committedIsPrefix": true,
+      "statusAfterRecovery": "failed"
+    },
+    {
+      "rate": "burst",
+      "emitted": 3011,
+      "committed": 273,
+      "lost": 2738,
+      "committedIsPrefix": true,
+      "statusAfterRecovery": "failed"
+    },
+    {
+      "rate": "burst",
+      "emitted": 3013,
+      "committed": 277,
+      "lost": 2736,
+      "committedIsPrefix": true,
+      "statusAfterRecovery": "failed"
+    }
+  ],
+  "summary": {
+    "steady": {
+      "intervalSeconds": 0.005,
+      "meanEmitted": 402.0,
+      "meanLost": 212.2,
+      "maxLost": 331,
+      "meanLostSeconds": 1.061
+    },
+    "burst": {
+      "intervalSeconds": 0.0005,
+      "meanEmitted": 3999.0,
+      "meanLost": 3598.2,
+      "maxLost": 5248,
+      "meanLostSeconds": 1.7991
+    }
+  },
+  "allCommittedArePrefixes": true,
+  "allRunsFailedAfterRecovery": true,
+  "batchWindowSeconds": 0.05
+}

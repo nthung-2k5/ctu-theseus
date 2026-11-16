@@ -1,0 +1,92 @@
+{
+  "experiment": "e6_deployment_latency",
+  "ranAt": "2026-11-14 21:05:56",
+  "python": "3.12.13",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "source": {
+    "commit": "19baeb4",
+    "workingTreeClean": false,
+    "scriptsSha256": "f8e19ef88c22b0a0"
+  },
+  "rows": [
+    {
+      "dataset": "wine",
+      "classes": 3,
+      "features": 13,
+      "backends": {
+        "sklearn": {
+          "model": "hist_gradient_boosting",
+          "coldLoadModelMs": 185.23429999186192,
+          "coldOnnxSessionMs": 39.93040000204928,
+          "platformOneRow": {
+            "p50Ms": 10.640250009601004,
+            "p95Ms": 21.17660001385957
+          },
+          "onnxOneRow": {
+            "p50Ms": 0.08059999527176842,
+            "p95Ms": 0.19919998885598034
+          },
+          "platformBatchRowsPerSecond": 16519.059838578294,
+          "onnxBatchRowsPerSecond": 160536.7950208678
+        },
+        "pytorch": {
+          "model": "mlp_medium",
+          "coldLoadModelMs": 7.7557999902637675,
+          "coldOnnxSessionMs": 9.71919999574311,
+          "platformOneRow": {
+            "p50Ms": 4.319899999245536,
+            "p95Ms": 6.889500000397675
+          },
+          "onnxOneRow": {
+            "p50Ms": 0.08480000542476773,
+            "p95Ms": 0.10970000585075468
+          },
+          "platformBatchRowsPerSecond": 46128.61963055203,
+          "onnxBatchRowsPerSecond": 664158.7831773289
+        }
+      }
+    },
+    {
+      "dataset": "digits",
+      "classes": 10,
+      "features": 64,
+      "backends": {
+        "sklearn": {
+          "model": "hist_gradient_boosting",
+          "coldLoadModelMs": 585.533999998006,
+          "coldOnnxSessionMs": 56.064099990180694,
+          "platformOneRow": {
+            "p50Ms": 32.899099998758174,
+            "p95Ms": 65.78049999370705
+          },
+          "onnxOneRow": {
+            "p50Ms": 0.2897500016842969,
+            "p95Ms": 0.3792000061366707
+          },
+          "platformBatchRowsPerSecond": 5692.399201988886,
+          "onnxBatchRowsPerSecond": 41913.61865237324
+        },
+        "pytorch": {
+          "model": "mlp_medium",
+          "coldLoadModelMs": 19.41560000705067,
+          "coldOnnxSessionMs": 16.654299994115718,
+          "platformOneRow": {
+            "p50Ms": 11.39310000144178,
+            "p95Ms": 19.20379999501165
+          },
+          "onnxOneRow": {
+            "p50Ms": 0.3681500020320527,
+            "p95Ms": 0.7519999926444143
+          },
+          "platformBatchRowsPerSecond": 14835.247614286225,
+          "onnxBatchRowsPerSecond": 256718.81342900707
+        }
+      }
+    }
+  ],
+  "warmup": 20,
+  "repeats": 300,
+  "batch": 256,
+  "cpu": "Intel64 Family 6 Model 165 Stepping 2, GenuineIntel",
+  "cpuCount": 8
+}

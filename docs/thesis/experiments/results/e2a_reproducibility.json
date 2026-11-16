@@ -1,0 +1,243 @@
+{
+  "experiment": "e2a_reproducibility",
+  "ranAt": "2026-11-14 21:03:08",
+  "python": "3.12.13",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "source": {
+    "commit": "19baeb4",
+    "workingTreeClean": false,
+    "scriptsSha256": "8f19a4cc0335c623"
+  },
+  "ops": [
+    {
+      "op": "image_horizontal_flip",
+      "modality": "vision",
+      "trials": 36,
+      "identicalWithPlatformSeed": 36,
+      "identicalWithoutSeed": 36,
+      "itemsWhoseCopiesDiffer": 0,
+      "identicalAcrossSnapshots": 36,
+      "identicalAcrossSnapshotsOldScheme": 36,
+      "items": 12
+    },
+    {
+      "op": "image_vertical_flip",
+      "modality": "vision",
+      "trials": 36,
+      "identicalWithPlatformSeed": 36,
+      "identicalWithoutSeed": 36,
+      "itemsWhoseCopiesDiffer": 0,
+      "identicalAcrossSnapshots": 36,
+      "identicalAcrossSnapshotsOldScheme": 36,
+      "items": 12
+    },
+    {
+      "op": "image_rotate",
+      "modality": "vision",
+      "trials": 36,
+      "identicalWithPlatformSeed": 36,
+      "identicalWithoutSeed": 0,
+      "itemsWhoseCopiesDiffer": 12,
+      "identicalAcrossSnapshots": 36,
+      "identicalAcrossSnapshotsOldScheme": 0,
+      "items": 12
+    },
+    {
+      "op": "image_brightness",
+      "modality": "vision",
+      "trials": 36,
+      "identicalWithPlatformSeed": 36,
+      "identicalWithoutSeed": 0,
+      "itemsWhoseCopiesDiffer": 12,
+      "identicalAcrossSnapshots": 36,
+      "identicalAcrossSnapshotsOldScheme": 0,
+      "items": 12
+    },
+    {
+      "op": "image_contrast",
+      "modality": "vision",
+      "trials": 36,
+      "identicalWithPlatformSeed": 36,
+      "identicalWithoutSeed": 0,
+      "itemsWhoseCopiesDiffer": 12,
+      "identicalAcrossSnapshots": 36,
+      "identicalAcrossSnapshotsOldScheme": 0,
+      "items": 12
+    },
+    {
+      "op": "image_saturation",
+      "modality": "vision",
+      "trials": 36,
+      "identicalWithPlatformSeed": 36,
+      "identicalWithoutSeed": 0,
+      "itemsWhoseCopiesDiffer": 12,
+      "identicalAcrossSnapshots": 36,
+      "identicalAcrossSnapshotsOldScheme": 0,
+      "items": 12
+    },
+    {
+      "op": "image_gaussian_blur",
+      "modality": "vision",
+      "trials": 36,
+      "identicalWithPlatformSeed": 36,
+      "identicalWithoutSeed": 0,
+      "itemsWhoseCopiesDiffer": 12,
+      "identicalAcrossSnapshots": 36,
+      "identicalAcrossSnapshotsOldScheme": 0,
+      "items": 12
+    },
+    {
+      "op": "image_random_crop",
+      "modality": "vision",
+      "trials": 36,
+      "identicalWithPlatformSeed": 36,
+      "identicalWithoutSeed": 0,
+      "itemsWhoseCopiesDiffer": 12,
+      "identicalAcrossSnapshots": 36,
+      "identicalAcrossSnapshotsOldScheme": 0,
+      "items": 12
+    },
+    {
+      "op": "image_gaussian_noise",
+      "modality": "vision",
+      "trials": 36,
+      "identicalWithPlatformSeed": 36,
+      "identicalWithoutSeed": 0,
+      "itemsWhoseCopiesDiffer": 12,
+      "identicalAcrossSnapshots": 36,
+      "identicalAcrossSnapshotsOldScheme": 0,
+      "items": 12
+    },
+    {
+      "op": "text_word_deletion",
+      "modality": "text",
+      "trials": 36,
+      "identicalWithPlatformSeed": 36,
+      "identicalWithoutSeed": 2,
+      "itemsWhoseCopiesDiffer": 12,
+      "identicalAcrossSnapshots": 36,
+      "identicalAcrossSnapshotsOldScheme": 5,
+      "items": 12
+    },
+    {
+      "op": "text_word_swap",
+      "modality": "text",
+      "trials": 36,
+      "identicalWithPlatformSeed": 36,
+      "identicalWithoutSeed": 0,
+      "itemsWhoseCopiesDiffer": 12,
+      "identicalAcrossSnapshots": 36,
+      "identicalAcrossSnapshotsOldScheme": 0,
+      "items": 12
+    },
+    {
+      "op": "text_word_duplication",
+      "modality": "text",
+      "trials": 36,
+      "identicalWithPlatformSeed": 36,
+      "identicalWithoutSeed": 4,
+      "itemsWhoseCopiesDiffer": 12,
+      "identicalAcrossSnapshots": 36,
+      "identicalAcrossSnapshotsOldScheme": 6,
+      "items": 12
+    },
+    {
+      "op": "text_typos",
+      "modality": "text",
+      "trials": 36,
+      "identicalWithPlatformSeed": 36,
+      "identicalWithoutSeed": 3,
+      "itemsWhoseCopiesDiffer": 11,
+      "identicalAcrossSnapshots": 36,
+      "identicalAcrossSnapshotsOldScheme": 6,
+      "items": 12
+    },
+    {
+      "op": "audio_gain",
+      "modality": "audio",
+      "trials": 36,
+      "identicalWithPlatformSeed": 36,
+      "identicalWithoutSeed": 0,
+      "itemsWhoseCopiesDiffer": 12,
+      "identicalAcrossSnapshots": 36,
+      "identicalAcrossSnapshotsOldScheme": 0,
+      "items": 12
+    },
+    {
+      "op": "audio_noise",
+      "modality": "audio",
+      "trials": 36,
+      "identicalWithPlatformSeed": 36,
+      "identicalWithoutSeed": 0,
+      "itemsWhoseCopiesDiffer": 12,
+      "identicalAcrossSnapshots": 36,
+      "identicalAcrossSnapshotsOldScheme": 0,
+      "items": 12
+    },
+    {
+      "op": "audio_time_shift",
+      "modality": "audio",
+      "trials": 36,
+      "identicalWithPlatformSeed": 36,
+      "identicalWithoutSeed": 0,
+      "itemsWhoseCopiesDiffer": 12,
+      "identicalAcrossSnapshots": 36,
+      "identicalAcrossSnapshotsOldScheme": 0,
+      "items": 12
+    },
+    {
+      "op": "audio_speed",
+      "modality": "audio",
+      "trials": 36,
+      "identicalWithPlatformSeed": 36,
+      "identicalWithoutSeed": 0,
+      "itemsWhoseCopiesDiffer": 12,
+      "identicalAcrossSnapshots": 36,
+      "identicalAcrossSnapshotsOldScheme": 0,
+      "items": 12
+    },
+    {
+      "op": "tabular_gaussian_noise",
+      "modality": "tabular",
+      "trials": 36,
+      "identicalWithPlatformSeed": 36,
+      "identicalWithoutSeed": 0,
+      "itemsWhoseCopiesDiffer": 12,
+      "identicalAcrossSnapshots": 36,
+      "identicalAcrossSnapshotsOldScheme": 0,
+      "items": 12
+    },
+    {
+      "op": "tabular_scale_jitter",
+      "modality": "tabular",
+      "trials": 36,
+      "identicalWithPlatformSeed": 36,
+      "identicalWithoutSeed": 0,
+      "itemsWhoseCopiesDiffer": 12,
+      "identicalAcrossSnapshots": 36,
+      "identicalAcrossSnapshotsOldScheme": 0,
+      "items": 12
+    },
+    {
+      "op": "tabular_feature_dropout",
+      "modality": "tabular",
+      "trials": 36,
+      "identicalWithPlatformSeed": 36,
+      "identicalWithoutSeed": 12,
+      "itemsWhoseCopiesDiffer": 8,
+      "identicalAcrossSnapshots": 36,
+      "identicalAcrossSnapshotsOldScheme": 16,
+      "items": 12
+    }
+  ],
+  "opCount": 20,
+  "trials": 720,
+  "identicalWithPlatformSeed": 720,
+  "identicalWithoutSeed": 93,
+  "identicalAcrossSnapshots": 720,
+  "identicalAcrossSnapshotsOldScheme": 105,
+  "crossProcessCompared": 720,
+  "crossProcessIdentical": 720,
+  "originalsPerModality": 12,
+  "copiesPerOriginal": 3
+}

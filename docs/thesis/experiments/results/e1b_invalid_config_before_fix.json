@@ -1,0 +1,179 @@
+{
+  "experiment": "e1b_invalid_config",
+  "ranAt": "2026-11-14 21:01:21",
+  "python": "3.12.13",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "source": {
+    "commit": "19baeb4",
+    "workingTreeClean": false,
+    "scriptsSha256": "d51e7a1a5f7bdbb9"
+  },
+  "rows": [
+    {
+      "task": "image_classification",
+      "backend": "pytorch",
+      "attempts": 18,
+      "refusedAtValidation": 17,
+      "refusedAtCompile": 0,
+      "accepted": 1
+    },
+    {
+      "task": "image_classification",
+      "backend": "yolo",
+      "attempts": 18,
+      "refusedAtValidation": 17,
+      "refusedAtCompile": 0,
+      "accepted": 1
+    },
+    {
+      "task": "text_classification",
+      "backend": "pytorch",
+      "attempts": 25,
+      "refusedAtValidation": 24,
+      "refusedAtCompile": 0,
+      "accepted": 1
+    },
+    {
+      "task": "text_classification",
+      "backend": "sklearn",
+      "attempts": 13,
+      "refusedAtValidation": 13,
+      "refusedAtCompile": 0,
+      "accepted": 0
+    },
+    {
+      "task": "tabular_classification",
+      "backend": "sklearn",
+      "attempts": 11,
+      "refusedAtValidation": 11,
+      "refusedAtCompile": 0,
+      "accepted": 0
+    },
+    {
+      "task": "tabular_classification",
+      "backend": "pytorch",
+      "attempts": 19,
+      "refusedAtValidation": 18,
+      "refusedAtCompile": 0,
+      "accepted": 1
+    },
+    {
+      "task": "tabular_regression",
+      "backend": "sklearn",
+      "attempts": 11,
+      "refusedAtValidation": 11,
+      "refusedAtCompile": 0,
+      "accepted": 0
+    },
+    {
+      "task": "tabular_regression",
+      "backend": "pytorch",
+      "attempts": 19,
+      "refusedAtValidation": 18,
+      "refusedAtCompile": 0,
+      "accepted": 1
+    },
+    {
+      "task": "audio_classification",
+      "backend": "pytorch",
+      "attempts": 23,
+      "refusedAtValidation": 22,
+      "refusedAtCompile": 0,
+      "accepted": 1
+    },
+    {
+      "task": "token_classification",
+      "backend": "pytorch",
+      "attempts": 25,
+      "refusedAtValidation": 24,
+      "refusedAtCompile": 0,
+      "accepted": 1
+    },
+    {
+      "task": "video_classification",
+      "backend": "video",
+      "attempts": 23,
+      "refusedAtValidation": 22,
+      "refusedAtCompile": 0,
+      "accepted": 1
+    },
+    {
+      "task": "object_detection",
+      "backend": "yolo",
+      "attempts": 18,
+      "refusedAtValidation": 17,
+      "refusedAtCompile": 0,
+      "accepted": 1
+    }
+  ],
+  "pairs": 12,
+  "attempts": 223,
+  "refused": 214,
+  "refusedAtValidation": 214,
+  "refusedAtCompile": 0,
+  "accepted": [
+    {
+      "task": "image_classification",
+      "backend": "pytorch",
+      "kind": "below",
+      "knob": "earlyStopPatience",
+      "value": 0
+    },
+    {
+      "task": "image_classification",
+      "backend": "yolo",
+      "kind": "below",
+      "knob": "earlyStopPatience",
+      "value": 0
+    },
+    {
+      "task": "text_classification",
+      "backend": "pytorch",
+      "kind": "below",
+      "knob": "earlyStopPatience",
+      "value": 0
+    },
+    {
+      "task": "tabular_classification",
+      "backend": "pytorch",
+      "kind": "below",
+      "knob": "earlyStopPatience",
+      "value": 0
+    },
+    {
+      "task": "tabular_regression",
+      "backend": "pytorch",
+      "kind": "below",
+      "knob": "earlyStopPatience",
+      "value": 0
+    },
+    {
+      "task": "audio_classification",
+      "backend": "pytorch",
+      "kind": "below",
+      "knob": "earlyStopPatience",
+      "value": 0
+    },
+    {
+      "task": "token_classification",
+      "backend": "pytorch",
+      "kind": "below",
+      "knob": "earlyStopPatience",
+      "value": 0
+    },
+    {
+      "task": "video_classification",
+      "backend": "video",
+      "kind": "below",
+      "knob": "earlyStopPatience",
+      "value": 0
+    },
+    {
+      "task": "object_detection",
+      "backend": "yolo",
+      "kind": "below",
+      "knob": "earlyStopPatience",
+      "value": 0
+    }
+  ]
+}

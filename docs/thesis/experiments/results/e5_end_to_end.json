@@ -1,0 +1,193 @@
+{
+  "experiment": "e5_end_to_end",
+  "ranAt": "2026-10-30 16:22:25",
+  "python": "3.12.13",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "source": {
+    "commit": "19baeb4",
+    "workingTreeClean": true
+  },
+  "rows": [
+    {
+      "dataset": "wine",
+      "classes": 3,
+      "rows": 178,
+      "testRows": 36,
+      "creationOrder": [
+        "cultivar_zeta",
+        "cultivar_alpha",
+        "cultivar_mid"
+      ],
+      "backends": {
+        "sklearn": {
+          "model": "hist_gradient_boosting",
+          "epochsRun": 1,
+          "manifestAsksForNormalisation": false,
+          "modelOrder": [
+            "cultivar_alpha",
+            "cultivar_mid",
+            "cultivar_zeta"
+          ],
+          "modelOrderIsCreationOrder": false,
+          "platformNameAccuracy": 0.9722222222222222,
+          "backendOwnNameAccuracy": 0.9722222222222222,
+          "onnxAgreesWithBackend": 1.0,
+          "databaseOrderNameAccuracy": {
+            "creation": 0.027777777777777776,
+            "alphabetical": 0.9722222222222222,
+            "random": 0.2777777777777778
+          },
+          "databaseOrderIdentical": {
+            "creation": false,
+            "alphabetical": true,
+            "random": false
+          },
+          "statistics": {
+            "features": 13,
+            "storedMeanVsTrainOnly": 0.0,
+            "storedMeanVsAllRows": 0.04135316191107856
+          },
+          "skew": {
+            "servedWithPreprocessing": 0.9722222222222222,
+            "servedRaw": 0.3333333333333333
+          }
+        },
+        "pytorch": {
+          "model": "mlp_medium",
+          "epochsRun": 25,
+          "manifestAsksForNormalisation": false,
+          "modelOrder": [
+            "cultivar_zeta",
+            "cultivar_alpha",
+            "cultivar_mid"
+          ],
+          "modelOrderIsCreationOrder": true,
+          "platformNameAccuracy": 0.9722222222222222,
+          "backendOwnNameAccuracy": 0.9722222222222222,
+          "onnxAgreesWithBackend": 1.0,
+          "databaseOrderNameAccuracy": {
+            "creation": 0.9722222222222222,
+            "alphabetical": 0.0,
+            "random": 0.3055555555555556
+          },
+          "databaseOrderIdentical": {
+            "creation": true,
+            "alphabetical": false,
+            "random": false
+          },
+          "statistics": {
+            "features": 13,
+            "storedMeanVsTrainOnly": 4.880802000445503e-09,
+            "storedMeanVsAllRows": 0.041353162927503635
+          },
+          "skew": {
+            "servedWithPreprocessing": 0.9722222222222222,
+            "servedRaw": 0.3333333333333333
+          }
+        }
+      }
+    },
+    {
+      "dataset": "digits",
+      "classes": 10,
+      "rows": 1797,
+      "testRows": 360,
+      "creationOrder": [
+        "zero",
+        "one",
+        "two",
+        "three",
+        "four",
+        "five",
+        "six",
+        "seven",
+        "eight",
+        "nine"
+      ],
+      "backends": {
+        "sklearn": {
+          "model": "hist_gradient_boosting",
+          "epochsRun": 1,
+          "manifestAsksForNormalisation": false,
+          "modelOrder": [
+            "eight",
+            "five",
+            "four",
+            "nine",
+            "one",
+            "seven",
+            "six",
+            "three",
+            "two",
+            "zero"
+          ],
+          "modelOrderIsCreationOrder": false,
+          "platformNameAccuracy": 0.975,
+          "backendOwnNameAccuracy": 0.975,
+          "onnxAgreesWithBackend": 1.0,
+          "databaseOrderNameAccuracy": {
+            "creation": 0.10277777777777777,
+            "alphabetical": 0.975,
+            "random": 0.09722222222222222
+          },
+          "databaseOrderIdentical": {
+            "creation": false,
+            "alphabetical": true,
+            "random": false
+          },
+          "statistics": {
+            "features": 64,
+            "storedMeanVsTrainOnly": 0.0,
+            "storedMeanVsAllRows": 0.01501511489575374
+          },
+          "skew": {
+            "servedWithPreprocessing": 0.975,
+            "servedRaw": 0.24166666666666667
+          }
+        },
+        "pytorch": {
+          "model": "mlp_medium",
+          "epochsRun": 25,
+          "manifestAsksForNormalisation": false,
+          "modelOrder": [
+            "zero",
+            "one",
+            "two",
+            "three",
+            "four",
+            "five",
+            "six",
+            "seven",
+            "eight",
+            "nine"
+          ],
+          "modelOrderIsCreationOrder": true,
+          "platformNameAccuracy": 0.9722222222222222,
+          "backendOwnNameAccuracy": 0.9722222222222222,
+          "onnxAgreesWithBackend": 1.0,
+          "databaseOrderNameAccuracy": {
+            "creation": 0.9722222222222222,
+            "alphabetical": 0.09722222222222222,
+            "random": 0.09722222222222222
+          },
+          "databaseOrderIdentical": {
+            "creation": true,
+            "alphabetical": false,
+            "random": false
+          },
+          "statistics": {
+            "features": 64,
+            "storedMeanVsTrainOnly": 0.0,
+            "storedMeanVsAllRows": 0.01501511489575374
+          },
+          "skew": {
+            "servedWithPreprocessing": 0.9722222222222222,
+            "servedRaw": 0.7444444444444445
+          }
+        }
+      }
+    }
+  ],
+  "epochs": 25,
+  "seed": 7
+}

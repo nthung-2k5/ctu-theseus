@@ -1,0 +1,212 @@
+{
+  "experiment": "e1_config_effort",
+  "ranAt": "2026-10-30 16:14:51",
+  "python": "3.12.13",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "source": {
+    "commit": "19baeb4",
+    "workingTreeClean": true
+  },
+  "rows": [
+    {
+      "task": "image_classification",
+      "status": "stable",
+      "modality": "vision",
+      "backend": "pytorch",
+      "yamlLines": 36,
+      "leafSettings": 31,
+      "derivedFromData": 3,
+      "defaultDecisions": 28,
+      "optionalKnobs": 15,
+      "builtinModels": 6,
+      "requiredInputs": 2,
+      "requiredHyperparameters": 0
+    },
+    {
+      "task": "image_classification",
+      "status": "stable",
+      "modality": "vision",
+      "backend": "yolo",
+      "yamlLines": 18,
+      "leafSettings": 16,
+      "derivedFromData": 3,
+      "defaultDecisions": 13,
+      "optionalKnobs": 13,
+      "builtinModels": 5,
+      "requiredInputs": 2,
+      "requiredHyperparameters": 0
+    },
+    {
+      "task": "text_classification",
+      "status": "stable",
+      "modality": "text",
+      "backend": "pytorch",
+      "yamlLines": 29,
+      "leafSettings": 25,
+      "derivedFromData": 3,
+      "defaultDecisions": 22,
+      "optionalKnobs": 17,
+      "builtinModels": 2,
+      "requiredInputs": 2,
+      "requiredHyperparameters": 0
+    },
+    {
+      "task": "text_classification",
+      "status": "stable",
+      "modality": "text",
+      "backend": "sklearn",
+      "yamlLines": 17,
+      "leafSettings": 13,
+      "derivedFromData": 3,
+      "defaultDecisions": 10,
+      "optionalKnobs": 9,
+      "builtinModels": 2,
+      "requiredInputs": 2,
+      "requiredHyperparameters": 0
+    },
+    {
+      "task": "tabular_classification",
+      "status": "stable",
+      "modality": "tabular",
+      "backend": "sklearn",
+      "yamlLines": 14,
+      "leafSettings": 11,
+      "derivedFromData": 7,
+      "defaultDecisions": 4,
+      "optionalKnobs": 6,
+      "builtinModels": 3,
+      "requiredInputs": 2,
+      "requiredHyperparameters": 0
+    },
+    {
+      "task": "tabular_classification",
+      "status": "stable",
+      "modality": "tabular",
+      "backend": "pytorch",
+      "yamlLines": 33,
+      "leafSettings": 28,
+      "derivedFromData": 7,
+      "defaultDecisions": 21,
+      "optionalKnobs": 13,
+      "builtinModels": 3,
+      "requiredInputs": 2,
+      "requiredHyperparameters": 0
+    },
+    {
+      "task": "tabular_regression",
+      "status": "stable",
+      "modality": "tabular",
+      "backend": "sklearn",
+      "yamlLines": 11,
+      "leafSettings": 8,
+      "derivedFromData": 4,
+      "defaultDecisions": 4,
+      "optionalKnobs": 5,
+      "builtinModels": 3,
+      "requiredInputs": 2,
+      "requiredHyperparameters": 0
+    },
+    {
+      "task": "tabular_regression",
+      "status": "stable",
+      "modality": "tabular",
+      "backend": "pytorch",
+      "yamlLines": 30,
+      "leafSettings": 25,
+      "derivedFromData": 4,
+      "defaultDecisions": 21,
+      "optionalKnobs": 12,
+      "builtinModels": 3,
+      "requiredInputs": 2,
+      "requiredHyperparameters": 0
+    },
+    {
+      "task": "audio_classification",
+      "status": "stable",
+      "modality": "audio",
+      "backend": "pytorch",
+      "yamlLines": 36,
+      "leafSettings": 33,
+      "derivedFromData": 3,
+      "defaultDecisions": 30,
+      "optionalKnobs": 18,
+      "builtinModels": 2,
+      "requiredInputs": 2,
+      "requiredHyperparameters": 0
+    },
+    {
+      "task": "token_classification",
+      "status": "experimental",
+      "modality": "text",
+      "backend": "pytorch",
+      "yamlLines": 26,
+      "leafSettings": 22,
+      "derivedFromData": 0,
+      "defaultDecisions": 22,
+      "optionalKnobs": 17,
+      "builtinModels": 1,
+      "requiredInputs": 2,
+      "requiredHyperparameters": 0
+    },
+    {
+      "task": "video_classification",
+      "status": "experimental",
+      "modality": "video",
+      "backend": "video",
+      "yamlLines": 37,
+      "leafSettings": 32,
+      "derivedFromData": 3,
+      "defaultDecisions": 29,
+      "optionalKnobs": 18,
+      "builtinModels": 5,
+      "requiredInputs": 2,
+      "requiredHyperparameters": 0
+    },
+    {
+      "task": "object_detection",
+      "status": "experimental",
+      "modality": "vision",
+      "backend": "yolo",
+      "yamlLines": 18,
+      "leafSettings": 16,
+      "derivedFromData": 3,
+      "defaultDecisions": 13,
+      "optionalKnobs": 13,
+      "builtinModels": 5,
+      "requiredInputs": 2,
+      "requiredHyperparameters": 0
+    }
+  ],
+  "skipped": [
+    {
+      "task": "text_generation",
+      "backend": "llm",
+      "reason": "ConfigError: This backend has no built-in models: add a Hugging Face causal language model first, then choose it"
+    },
+    {
+      "task": "summarization",
+      "backend": "llm",
+      "reason": "ConfigError: This backend has no built-in models: add a Hugging Face causal language model first, then choose it"
+    },
+    {
+      "task": "sequence_to_sequence",
+      "backend": "llm",
+      "reason": "ConfigError: This backend has no built-in models: add a Hugging Face causal language model first, then choose it"
+    },
+    {
+      "task": "question_answering",
+      "backend": "llm",
+      "reason": "ConfigError: This backend has no built-in models: add a Hugging Face causal language model first, then choose it"
+    }
+  ],
+  "pairs": 12,
+  "meanYamlLines": 25.416666666666668,
+  "meanLeafSettings": 21.666666666666668,
+  "minLeafSettings": 8,
+  "maxLeafSettings": 33,
+  "meanDerivedFromData": 3.5833333333333335,
+  "meanDefaultDecisions": 18.083333333333332,
+  "minDefaultDecisions": 4,
+  "maxDefaultDecisions": 30,
+  "meanOptionalKnobs": 13.0
+}

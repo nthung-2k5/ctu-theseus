@@ -1,0 +1,378 @@
+{
+  "experiment": "e2c_label_order",
+  "ranAt": "2026-10-30 16:17:39",
+  "python": "3.12.13",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "source": {
+    "commit": "19baeb4",
+    "workingTreeClean": true
+  },
+  "rows": [
+    {
+      "backend": "sklearn",
+      "classes": 2,
+      "scenario": "as_created",
+      "trials": 500,
+      "identicalOrderPct": 48.2,
+      "meanMislabeledPct": 51.800000000000004,
+      "mislabeledCi": 4.384238763008023,
+      "randomExpectedMislabeledPct": 50.0
+    },
+    {
+      "backend": "sklearn",
+      "classes": 2,
+      "scenario": "alphabetical",
+      "trials": 500,
+      "identicalOrderPct": 100.0,
+      "meanMislabeledPct": 0.0,
+      "mislabeledCi": 0.0,
+      "randomExpectedMislabeledPct": 50.0
+    },
+    {
+      "backend": "sklearn",
+      "classes": 2,
+      "scenario": "reordered_after_snapshot",
+      "trials": 500,
+      "identicalOrderPct": 48.0,
+      "meanMislabeledPct": 52.0,
+      "mislabeledCi": 4.38357144314934,
+      "randomExpectedMislabeledPct": 50.0
+    },
+    {
+      "backend": "pytorch",
+      "classes": 2,
+      "scenario": "as_created",
+      "trials": 500,
+      "identicalOrderPct": 100.0,
+      "meanMislabeledPct": 0.0,
+      "mislabeledCi": 0.0,
+      "randomExpectedMislabeledPct": 50.0
+    },
+    {
+      "backend": "pytorch",
+      "classes": 2,
+      "scenario": "alphabetical",
+      "trials": 500,
+      "identicalOrderPct": 48.2,
+      "meanMislabeledPct": 51.800000000000004,
+      "mislabeledCi": 4.384238763008023,
+      "randomExpectedMislabeledPct": 50.0
+    },
+    {
+      "backend": "pytorch",
+      "classes": 2,
+      "scenario": "reordered_after_snapshot",
+      "trials": 500,
+      "identicalOrderPct": 51.4,
+      "meanMislabeledPct": 48.6,
+      "mislabeledCi": 4.385362440605216,
+      "randomExpectedMislabeledPct": 50.0
+    },
+    {
+      "backend": "sklearn",
+      "classes": 3,
+      "scenario": "as_created",
+      "trials": 500,
+      "identicalOrderPct": 19.8,
+      "meanMislabeledPct": 62.3559,
+      "mislabeledCi": 3.387373485241455,
+      "randomExpectedMislabeledPct": 66.66666666666667
+    },
+    {
+      "backend": "sklearn",
+      "classes": 3,
+      "scenario": "alphabetical",
+      "trials": 500,
+      "identicalOrderPct": 100.0,
+      "meanMislabeledPct": 0.0,
+      "mislabeledCi": 0.0,
+      "randomExpectedMislabeledPct": 66.66666666666667
+    },
+    {
+      "backend": "sklearn",
+      "classes": 3,
+      "scenario": "reordered_after_snapshot",
+      "trials": 500,
+      "identicalOrderPct": 16.6,
+      "meanMislabeledPct": 65.46015177411294,
+      "mislabeledCi": 3.2449701855949935,
+      "randomExpectedMislabeledPct": 66.66666666666667
+    },
+    {
+      "backend": "pytorch",
+      "classes": 3,
+      "scenario": "as_created",
+      "trials": 500,
+      "identicalOrderPct": 100.0,
+      "meanMislabeledPct": 0.0,
+      "mislabeledCi": 0.0,
+      "randomExpectedMislabeledPct": 66.66666666666667
+    },
+    {
+      "backend": "pytorch",
+      "classes": 3,
+      "scenario": "alphabetical",
+      "trials": 500,
+      "identicalOrderPct": 19.8,
+      "meanMislabeledPct": 62.3559,
+      "mislabeledCi": 3.387373485241455,
+      "randomExpectedMislabeledPct": 66.66666666666667
+    },
+    {
+      "backend": "pytorch",
+      "classes": 3,
+      "scenario": "reordered_after_snapshot",
+      "trials": 500,
+      "identicalOrderPct": 18.4,
+      "meanMislabeledPct": 67.27215177411294,
+      "mislabeledCi": 3.3150562723224413,
+      "randomExpectedMislabeledPct": 66.66666666666667
+    },
+    {
+      "backend": "sklearn",
+      "classes": 5,
+      "scenario": "as_created",
+      "trials": 500,
+      "identicalOrderPct": 0.8,
+      "meanMislabeledPct": 79.30658545727137,
+      "mislabeledCi": 2.133541838517788,
+      "randomExpectedMislabeledPct": 80.0
+    },
+    {
+      "backend": "sklearn",
+      "classes": 5,
+      "scenario": "alphabetical",
+      "trials": 500,
+      "identicalOrderPct": 100.0,
+      "meanMislabeledPct": 0.0,
+      "mislabeledCi": 0.0,
+      "randomExpectedMislabeledPct": 80.0
+    },
+    {
+      "backend": "sklearn",
+      "classes": 5,
+      "scenario": "reordered_after_snapshot",
+      "trials": 500,
+      "identicalOrderPct": 1.0,
+      "meanMislabeledPct": 77.36490049975012,
+      "mislabeledCi": 2.3047003347459425,
+      "randomExpectedMislabeledPct": 80.0
+    },
+    {
+      "backend": "pytorch",
+      "classes": 5,
+      "scenario": "as_created",
+      "trials": 500,
+      "identicalOrderPct": 100.0,
+      "meanMislabeledPct": 0.0,
+      "mislabeledCi": 0.0,
+      "randomExpectedMislabeledPct": 80.0
+    },
+    {
+      "backend": "pytorch",
+      "classes": 5,
+      "scenario": "alphabetical",
+      "trials": 500,
+      "identicalOrderPct": 0.8,
+      "meanMislabeledPct": 79.30658545727137,
+      "mislabeledCi": 2.133541838517788,
+      "randomExpectedMislabeledPct": 80.0
+    },
+    {
+      "backend": "pytorch",
+      "classes": 5,
+      "scenario": "reordered_after_snapshot",
+      "trials": 500,
+      "identicalOrderPct": 0.8,
+      "meanMislabeledPct": 81.05082578710643,
+      "mislabeledCi": 2.1601906246548634,
+      "randomExpectedMislabeledPct": 80.0
+    },
+    {
+      "backend": "sklearn",
+      "classes": 10,
+      "scenario": "as_created",
+      "trials": 500,
+      "identicalOrderPct": 0.0,
+      "meanMislabeledPct": 89.24662958520739,
+      "mislabeledCi": 1.1990355624605034,
+      "randomExpectedMislabeledPct": 90.0
+    },
+    {
+      "backend": "sklearn",
+      "classes": 10,
+      "scenario": "alphabetical",
+      "trials": 500,
+      "identicalOrderPct": 100.0,
+      "meanMislabeledPct": 0.0,
+      "mislabeledCi": 0.0,
+      "randomExpectedMislabeledPct": 90.0
+    },
+    {
+      "backend": "sklearn",
+      "classes": 10,
+      "scenario": "reordered_after_snapshot",
+      "trials": 500,
+      "identicalOrderPct": 0.0,
+      "meanMislabeledPct": 90.16419080459771,
+      "mislabeledCi": 1.2434322962866269,
+      "randomExpectedMislabeledPct": 90.0
+    },
+    {
+      "backend": "pytorch",
+      "classes": 10,
+      "scenario": "as_created",
+      "trials": 500,
+      "identicalOrderPct": 100.0,
+      "meanMislabeledPct": 0.0,
+      "mislabeledCi": 0.0,
+      "randomExpectedMislabeledPct": 90.0
+    },
+    {
+      "backend": "pytorch",
+      "classes": 10,
+      "scenario": "alphabetical",
+      "trials": 500,
+      "identicalOrderPct": 0.0,
+      "meanMislabeledPct": 89.24662958520739,
+      "mislabeledCi": 1.1990355624605034,
+      "randomExpectedMislabeledPct": 90.0
+    },
+    {
+      "backend": "pytorch",
+      "classes": 10,
+      "scenario": "reordered_after_snapshot",
+      "trials": 500,
+      "identicalOrderPct": 0.0,
+      "meanMislabeledPct": 90.37647696151924,
+      "mislabeledCi": 1.086007831201595,
+      "randomExpectedMislabeledPct": 90.0
+    },
+    {
+      "backend": "sklearn",
+      "classes": 20,
+      "scenario": "as_created",
+      "trials": 500,
+      "identicalOrderPct": 0.0,
+      "meanMislabeledPct": 94.87582635750064,
+      "mislabeledCi": 0.6211653681425992,
+      "randomExpectedMislabeledPct": 95.0
+    },
+    {
+      "backend": "sklearn",
+      "classes": 20,
+      "scenario": "alphabetical",
+      "trials": 500,
+      "identicalOrderPct": 100.0,
+      "meanMislabeledPct": 0.0,
+      "mislabeledCi": 0.0,
+      "randomExpectedMislabeledPct": 95.0
+    },
+    {
+      "backend": "sklearn",
+      "classes": 20,
+      "scenario": "reordered_after_snapshot",
+      "trials": 500,
+      "identicalOrderPct": 0.0,
+      "meanMislabeledPct": 95.07756944671685,
+      "mislabeledCi": 0.6041574932163735,
+      "randomExpectedMislabeledPct": 95.0
+    },
+    {
+      "backend": "pytorch",
+      "classes": 20,
+      "scenario": "as_created",
+      "trials": 500,
+      "identicalOrderPct": 100.0,
+      "meanMislabeledPct": 0.0,
+      "mislabeledCi": 0.0,
+      "randomExpectedMislabeledPct": 95.0
+    },
+    {
+      "backend": "pytorch",
+      "classes": 20,
+      "scenario": "alphabetical",
+      "trials": 500,
+      "identicalOrderPct": 0.0,
+      "meanMislabeledPct": 94.87582635750064,
+      "mislabeledCi": 0.6211653681425992,
+      "randomExpectedMislabeledPct": 95.0
+    },
+    {
+      "backend": "pytorch",
+      "classes": 20,
+      "scenario": "reordered_after_snapshot",
+      "trials": 500,
+      "identicalOrderPct": 0.0,
+      "meanMislabeledPct": 94.96127245942463,
+      "mislabeledCi": 0.6405176865666472,
+      "randomExpectedMislabeledPct": 95.0
+    },
+    {
+      "backend": "sklearn",
+      "classes": 50,
+      "scenario": "as_created",
+      "trials": 500,
+      "identicalOrderPct": 0.0,
+      "meanMislabeledPct": 97.95720256592676,
+      "mislabeledCi": 0.24927945982241023,
+      "randomExpectedMislabeledPct": 98.0
+    },
+    {
+      "backend": "sklearn",
+      "classes": 50,
+      "scenario": "alphabetical",
+      "trials": 500,
+      "identicalOrderPct": 100.0,
+      "meanMislabeledPct": 0.0,
+      "mislabeledCi": 0.0,
+      "randomExpectedMislabeledPct": 98.0
+    },
+    {
+      "backend": "sklearn",
+      "classes": 50,
+      "scenario": "reordered_after_snapshot",
+      "trials": 500,
+      "identicalOrderPct": 0.0,
+      "meanMislabeledPct": 98.1427120087032,
+      "mislabeledCi": 0.233012783425729,
+      "randomExpectedMislabeledPct": 98.0
+    },
+    {
+      "backend": "pytorch",
+      "classes": 50,
+      "scenario": "as_created",
+      "trials": 500,
+      "identicalOrderPct": 100.0,
+      "meanMislabeledPct": 0.0,
+      "mislabeledCi": 0.0,
+      "randomExpectedMislabeledPct": 98.0
+    },
+    {
+      "backend": "pytorch",
+      "classes": 50,
+      "scenario": "alphabetical",
+      "trials": 500,
+      "identicalOrderPct": 0.0,
+      "meanMislabeledPct": 97.95720256592676,
+      "mislabeledCi": 0.24927945982241023,
+      "randomExpectedMislabeledPct": 98.0
+    },
+    {
+      "backend": "pytorch",
+      "classes": 50,
+      "scenario": "reordered_after_snapshot",
+      "trials": 500,
+      "identicalOrderPct": 0.0,
+      "meanMislabeledPct": 98.04921925173679,
+      "mislabeledCi": 0.24448871668530542,
+      "randomExpectedMislabeledPct": 98.0
+    }
+  ],
+  "rowsPerTrial": 2000,
+  "scenarios": [
+    "as_created",
+    "alphabetical",
+    "reordered_after_snapshot"
+  ]
+}
