@@ -3,7 +3,7 @@
 import json
 import uuid
 from collections.abc import AsyncIterator
-from typing import Annotated
+from typing import Annotated, Any
 
 import sqlalchemy as sa
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -173,12 +173,20 @@ async def get_run(run: RunDep, session: SessionDep) -> RunDetailResponse:
         completed_at=run.completed_at,
         created_at=run.created_at,
         dataset_version=RunVersion(
-            **{c: getattr(version, c) for c in RunVersion.model_fields if c != "dataset"},
+            **{c: getattr(version, c) for c in RunVersion.model_fields if c not in ("dataset", "preprocessing_ops")},
             dataset=RunVersionDataset(project_id=version.dataset_id, modality=dataset.modality),
+            preprocessing_ops=_preprocessing_op_ids(version.preprocessing_config),
         ),
         metrics=[MetricRow.model_validate(m) for m in metrics],
     )
     return RunDetailResponse(run=detail)
+
+
+def _preprocessing_op_ids(config: Any) -> list[str]:
+    """The op ids of a stored PreprocessingConfig, in order and without repeats; [] for a snapshot without one."""
+    ops = config.get("ops") if isinstance(config, dict) else None
+    ids = [op["id"] for op in ops or [] if isinstance(op, dict) and isinstance(op.get("id"), str)]
+    return list(dict.fromkeys(ids))
 
 
 @router.post("/projects/{project_id}/train", response_model=RunCreatedResponse)

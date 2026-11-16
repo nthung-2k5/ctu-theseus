@@ -1,5 +1,6 @@
 import { ActionIcon, Code, CopyButton, Paper, Stack, Tabs, Text, Tooltip } from '@mantine/core'
 import { CheckIcon, CopyIcon, ExportIcon } from '@phosphor-icons/react'
+import { PreprocessingSkewAlert } from '@public/components/training/PreprocessingSkewAlert'
 import { useRunContext } from '@public/components/training/RunContext'
 import { RunExportPanel } from '@public/components/training/RunExportPanel'
 import { EmptyState, SectionLabel } from '@public/components/ui'
@@ -50,6 +51,7 @@ export function RunExportPage() {
 
   return (
     <div className="flex flex-col gap-3">
+      <PreprocessingSkewAlert where="export" />
       <div>
         <SectionLabel mb={6}>Formats</SectionLabel>
         <RunExportPanel run={run} />

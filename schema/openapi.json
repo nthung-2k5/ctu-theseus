@@ -9998,6 +9998,14 @@
           },
           "dataset": {
             "$ref": "#/components/schemas/RunVersionDataset"
+          },
+          "preprocessingOps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Preprocessingops",
+            "default": []
           }
         },
         "type": "object",

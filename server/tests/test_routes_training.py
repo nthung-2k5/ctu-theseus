@@ -565,3 +565,13 @@ async def test_metrics_table_is_untouched_by_enqueueing(client, new_user, db, fa
     await c.post(f"/api/projects/{p['id']}/train", json={"name": "r", "datasetVersionId": vid})
     async with db() as s:
         assert (await s.execute(sa.select(sa.func.count()).select_from(TrainingMetric))).scalar_one() == 0
+
+
+def test_a_run_lists_the_preprocessing_ops_its_snapshot_was_built_with():
+    # Neither in-app inference nor an export re-applies them; the web uses this list to warn before serving.
+    from omnitrain.api.routers.training import _preprocessing_op_ids
+
+    config = {"ops": [{"id": "tabular_standardize", "splits": ["train", "test"]}, {"id": "image_resize"}]}
+    assert _preprocessing_op_ids(config) == ["tabular_standardize", "image_resize"]
+    assert _preprocessing_op_ids({"ops": [{"id": "a"}, {"id": "a"}]}) == ["a"]
+    assert _preprocessing_op_ids(None) == []

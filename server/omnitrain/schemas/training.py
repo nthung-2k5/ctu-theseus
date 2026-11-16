@@ -135,6 +135,9 @@ class RunVersion(ApiModel):
     built_at: datetime | None
     created_at: datetime
     dataset: RunVersionDataset
+    # The ids of the preprocessing ops the snapshot was built with. Neither in-app inference nor an export
+    # re-applies them, so the web warns before a user serves raw inputs to a model trained on transformed ones.
+    preprocessing_ops: list[str] = []
 
 
 class RunDetail(ApiModel):
