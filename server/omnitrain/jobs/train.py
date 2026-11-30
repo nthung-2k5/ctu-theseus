@@ -21,6 +21,7 @@ from omnitrain.core.executors import run_in_executor, train_executor
 from omnitrain.db.base import get_sessionmaker
 from omnitrain.db.models import TrainingRun
 from omnitrain.events import get_event_writer
+from omnitrain.events.writer import StatusNotCommitted
 from omnitrain.jobs import abort, run_core
 from omnitrain.services.run_evaluation_store import record_evaluation
 from omnitrain.services.run_models import ensure_run_custom_model
@@ -77,7 +78,7 @@ async def run_train(run_id: uuid.UUID) -> None:
             abort_event.set()
         if abort_event.is_set():
             logger.info("Run %s was canceled before training started", rid)
-            writer.status(rid, "canceled")
+            await end_run(rid, "canceled")
             return
 
         writer.status(rid, "running")
@@ -91,15 +92,15 @@ async def run_train(run_id: uuid.UUID) -> None:
 
         if evaluation is not None:
             await record_evaluation(run_id, evaluation)
-        writer.status(rid, "succeeded")
+        await end_run(rid, "succeeded")
         logger.info("Training completed for run %s", rid)
 
     except abort.TrainingAborted:
         logger.info("Training aborted for run %s", rid)
-        writer.status(rid, "canceled")
+        await end_run(rid, "canceled")
     except Exception as e:
         logger.exception("Training failed for run %s", rid)
-        writer.status(rid, "failed", f"{type(e).__name__}: {e}")
+        await end_run(rid, "failed", f"{type(e).__name__}: {e}")
     finally:
         abort.unregister(rid)
 
@@ -112,4 +113,14 @@ def _check_abort(run_id: str, abort_event) -> None:
 async def handle_failure(job_id: uuid.UUID, exc: BaseException) -> None:
     """Backstop for a bug that escaped run_train (which normally never raises). Training is never retried."""
     logger.error("Training job %s escaped its handler: %s", job_id, exc)
-    get_event_writer().status(job_id, "failed", f"{type(exc).__name__}: {exc}")
+    await end_run(str(job_id), "failed", f"{type(exc).__name__}: {exc}")
+
+
+async def end_run(run_id: str, status: str, message: str | None = None) -> None:
+    """Write a run's final status durably. Never raises: `run_train` must not, and an outcome that could not be
+    written must not be replaced by another one (a trained run must never turn into a failed one here). The
+    heartbeat reaper is what ends such a run."""
+    try:
+        await get_event_writer().status_committed(run_id, status, message)
+    except StatusNotCommitted:
+        logger.exception("Run %s ended as %s but that could not be recorded", run_id, status)

@@ -328,3 +328,36 @@ async def test_completing_twice_keeps_the_first_outcome(client, db, make_run, ma
     again = await client.post(f"/api/worker/runs/{rid}/complete", json={"status": "succeeded"}, headers=auth())
     assert first.json() == {"status": "failed"} and again.json() == {"status": "failed"}
     assert (await run_row(db, rid)).status == "failed"
+
+
+async def test_an_outcome_that_cannot_be_committed_is_a_503_the_worker_retries(
+    client, db, make_run, make_worker, monkeypatch
+):
+    from omnitrain.events import writer as writer_module
+
+    _, rid = await claimed_run(client, db, make_run, make_worker, backend="pytorch")
+    await get_event_writer().flush()
+    writer = get_event_writer()
+    commit = writer._commit
+    down = [True]
+
+    async def flaky(items):
+        if down[0]:
+            raise OSError("database is down")
+        return await commit(items)
+
+    monkeypatch.setattr(writer, "_commit", flaky)
+    monkeypatch.setattr(writer_module, "STATUS_RETRY_INITIAL_SECONDS", 0.001)
+    monkeypatch.setattr(writer_module, "STATUS_RETRY_MAX_SECONDS", 0.001)
+    body = {"status": "failed", "message": "out of memory"}
+
+    first = await client.post(f"/api/worker/runs/{rid}/complete", json=body, headers=auth())
+
+    assert first.status_code == 503
+    assert (await run_row(db, rid)).status == "running"
+
+    down[0] = False
+    second = await client.post(f"/api/worker/runs/{rid}/complete", json=body, headers=auth())
+
+    assert second.status_code == 200 and second.json() == {"status": "failed"}
+    assert (await run_row(db, rid)).failed_message == "out of memory"

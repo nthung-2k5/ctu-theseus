@@ -269,3 +269,71 @@ async def test_a_subscriber_that_falls_behind_is_closed_not_fed_lossy_data(bus, 
         bus.publish("r", {"seq": i})
     assert sub.closed and bus.subscriber_count("r") == 0
     assert (await sub.queue.get()) is bus_module.CLOSED
+
+
+# -- Committed statuses ------------------------------------------------------------------------
+
+
+def flaky_commit(monkeypatch, writer, failures: int) -> list[int]:
+    """Make the next `failures` transactions of the writer fail, as a database blip would."""
+    from omnitrain.events import writer as writer_module
+
+    monkeypatch.setattr(writer_module, "STATUS_RETRY_INITIAL_SECONDS", 0.01)
+    calls = [0]
+    commit = writer._commit
+
+    async def failing(items):
+        calls[0] += 1
+        if calls[0] <= failures:
+            raise OSError("connection reset")
+        return await commit(items)
+
+    monkeypatch.setattr(writer, "_commit", failing)
+    return calls
+
+
+async def test_a_committed_status_survives_failed_transactions(db, writer, make_run, monkeypatch):
+    rid = await make_run(status="running")
+    # The batch and its one-by-one retry both fail, twice over: an ordinary emit would be dropped.
+    calls = flaky_commit(monkeypatch, writer, failures=4)
+
+    await writer.status_committed(rid, "succeeded")
+
+    assert (await run_row(db, rid)).status == "succeeded"
+    assert [e.payload["status"] for e in await events(db, rid, "status")] == ["succeeded"]
+    assert calls[0] == 5
+
+
+async def test_a_committed_status_that_never_lands_raises_and_leaves_the_writer_working(
+    db, writer, make_run, monkeypatch
+):
+    from omnitrain.events.writer import StatusNotCommitted
+
+    rid, other = await make_run(status="running"), await make_run(status="running")
+    calls = flaky_commit(monkeypatch, writer, failures=6)
+
+    with pytest.raises(StatusNotCommitted):
+        await writer.status_committed(rid, "succeeded", attempts=3)
+
+    assert (await run_row(db, rid)).status == "running" and calls[0] == 6
+    await writer.status_committed(other, "failed", "boom")
+    assert (await run_row(db, other)).failed_message == "boom"
+
+
+async def test_a_committed_status_for_a_finished_run_returns_and_changes_nothing(db, writer, make_run):
+    rid = await make_run(status="canceled")
+
+    await writer.status_committed(rid, "succeeded")
+
+    assert (await run_row(db, rid)).status == "canceled"
+
+
+async def test_a_committed_status_on_a_stopped_writer_fails_instead_of_hanging(db, bus, make_run):
+    from omnitrain.events.writer import StatusNotCommitted
+
+    stopped = EventWriter(bus)
+    await stopped.start()
+    await stopped.stop()
+
+    with pytest.raises(StatusNotCommitted, match="not running"):
+        await asyncio.wait_for(stopped.status_committed(await make_run(), "succeeded"), 5)

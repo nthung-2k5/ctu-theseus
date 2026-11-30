@@ -10,6 +10,8 @@ late events after a terminal status are dropped, and a status change is a guarde
   POST /worker/runs/{id}/complete      succeeded / failed / canceled, with the evaluation on success
 """
 
+import logging
+import uuid
 from typing import Any
 
 import sqlalchemy as sa
@@ -22,7 +24,9 @@ from omnitrain.core.executors import run_in_executor
 from omnitrain.db.enums import TERMINAL_RUN_STATUSES
 from omnitrain.db.models import CustomModel, TrainingRun, TrainingWorker
 from omnitrain.events import get_event_writer
+from omnitrain.events.writer import StatusNotCommitted
 from omnitrain.jobs import queue
+from omnitrain.jobs.train import end_run
 from omnitrain.schemas.worker import (
     PROTOCOL_VERSION,
     WorkerClaimBody,
@@ -39,6 +43,7 @@ from omnitrain.services.run_evaluation_store import record_evaluation
 from omnitrain.settings import get_settings
 
 router = APIRouter(prefix="/worker", tags=["worker"])
+logger = logging.getLogger(__name__)
 
 
 async def _custom_model(session: SessionDep, run: TrainingRun) -> WorkerCustomModel | None:
@@ -47,7 +52,8 @@ async def _custom_model(session: SessionDep, run: TrainingRun) -> WorkerCustomMo
     if run.custom_model_id is None:
         return None
     row = await session.get(CustomModel, run.custom_model_id)
-    assert row is not None  # training_runs.custom_model_id is ON DELETE RESTRICT
+    if row is None:  # impossible while training_runs.custom_model_id is ON DELETE RESTRICT
+        raise HTTPException(500, "The run's model no longer exists")
     return WorkerCustomModel(
         id=row.id,
         kind=row.kind,
@@ -111,10 +117,11 @@ async def worker_claim(body: WorkerClaimBody, worker: WorkerDep, session: Sessio
 
     writer = get_event_writer()
     run = await session.get(TrainingRun, run_id)
-    assert run is not None
+    if run is None:
+        return Response(status_code=204)  # deleted between the claim and this read
     if run.cancel_requested_at is not None:
         # Canceled between being queued and being claimed: the same early exit run_train takes locally.
-        writer.status(run_id, "canceled")
+        await end_run(str(run_id), "canceled")
         return Response(status_code=204)
     writer.status(run_id, "running")
     return WorkerRunSpec(
@@ -141,12 +148,15 @@ async def worker_events(body: WorkerEventsBody, run: WorkerRunDep) -> WorkerEven
 
 
 @router.post("/runs/{run_id}/complete", response_model=WorkerCompleteResponse)
-async def worker_complete(body: WorkerCompleteBody, run: WorkerRunDep) -> WorkerCompleteResponse:
-    """The worker's last word on a run. Idempotent: a run that already ended keeps the status it has."""
+async def worker_complete(body: WorkerCompleteBody, run: WorkerRunDep, session: SessionDep) -> WorkerCompleteResponse:
+    """The worker's last word on a run. Idempotent: a run that already ended keeps the status it has.
+
+    It answers only once the final status is committed, and with a 503 when it cannot be, which the worker
+    retries: a 200 therefore means the outcome survives a restart of this server.
+    """
     if run.status in TERMINAL_RUN_STATUSES:
         return WorkerCompleteResponse(status=run.status)
 
-    writer = get_event_writer()
     run_id = str(run.id)
     if body.status == "succeeded":
         results = await run_in_executor(
@@ -155,13 +165,23 @@ async def worker_complete(body: WorkerCompleteBody, run: WorkerRunDep) -> Worker
         if not results:
             # Success with nothing to serve would leave a "succeeded" run nobody can export or predict with.
             message = "The worker reported success, but no results were found in storage"
-            writer.status(run.id, "failed", message)
+            await _commit_outcome(run_id, "failed", message)
             raise HTTPException(409, message)
         if body.evaluation is not None:
             await record_evaluation(run.id, _evaluation_values(run_id, body.evaluation))
-        writer.status(run.id, "succeeded")
+        await _commit_outcome(run_id, "succeeded")
     elif body.status == "failed":
-        writer.status(run.id, "failed", body.message or "The worker reported a failure")
+        await _commit_outcome(run_id, "failed", body.message or "The worker reported a failure")
     else:
-        writer.status(run.id, "canceled")
-    return WorkerCompleteResponse(status=body.status)
+        await _commit_outcome(run_id, "canceled")
+    # What the run really ended as: a cancel that got there first wins over the worker's report.
+    committed = await session.scalar(sa.select(TrainingRun.status).where(TrainingRun.id == uuid.UUID(run_id)))
+    return WorkerCompleteResponse(status=committed or body.status)
+
+
+async def _commit_outcome(run_id: str, status: str, message: str | None = None) -> None:
+    try:
+        await get_event_writer().status_committed(run_id, status, message)
+    except StatusNotCommitted as e:
+        logger.exception("Could not record the outcome a worker reported for run %s", run_id)
+        raise HTTPException(503, "The outcome could not be recorded; send it again") from e

@@ -274,3 +274,24 @@ async def test_cancel_mid_training_stops_at_the_next_epoch_boundary_and_ends_can
     assert [p["status"] for _, p in await events(db, rid, "status")] == ["running", "canceled"]  # exactly one terminal
     async with db() as s:
         assert (await s.execute(sa.select(sa.func.count()).select_from(RunEvaluation))).scalar_one() == 0
+
+
+async def test_an_outcome_that_cannot_be_recorded_never_becomes_a_different_outcome(monkeypatch):
+    """`run_train` writes "succeeded" inside the try whose handler writes "failed"."""
+    from omnitrain.events.writer import StatusNotCommitted
+
+    written = []
+
+    class DeadWriter:
+        def status(self, run_id, status, message=None):
+            pass
+
+        async def status_committed(self, run_id, status, message=None):
+            written.append(status)
+            raise StatusNotCommitted("down")
+
+    monkeypatch.setattr(train_job, "get_event_writer", lambda: DeadWriter())
+
+    await train_job.end_run("run-1", "succeeded")  # does not raise
+
+    assert written == ["succeeded"]

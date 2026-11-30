@@ -18,6 +18,11 @@ same transaction as its run_events row, so the event log and the tables cannot d
 
 Emitters (the training thread, request handlers, reapers) call the thread-safe methods below,
 which enqueue onto one asyncio.Queue drained by one task.
+
+Those methods are fire-and-forget: an event that cannot be written is logged and dropped, which is
+right for a metric point. A run's FINAL status must not be lost that way (the run would sit in
+`running` until the heartbeat reaper failed it, however well it trained), so whoever ends a run uses
+`status_committed`, which waits for the commit and retries.
 """
 
 import asyncio
@@ -45,6 +50,14 @@ HEARTBEAT_MIN_INTERVAL_SECONDS = 15.0
 BATCH_MAX = 200
 # Events are coalesced into one transaction for up to this long.
 BATCH_WINDOW_SECONDS = 0.05
+# `status_committed`: how often it tries, and the doubling pause between tries (about 8 s in all).
+STATUS_ATTEMPTS = 5
+STATUS_RETRY_INITIAL_SECONDS = 0.5
+STATUS_RETRY_MAX_SECONDS = 8.0
+
+
+class StatusNotCommitted(RuntimeError):
+    """A run status could not be written to the database, even after retrying."""
 
 
 @dataclass
@@ -52,6 +65,19 @@ class _Event:
     run_id: str
     kind: str
     body: dict[str, Any]
+    # Resolved once the event's transaction commits, or given the exception that made it be dropped. Only set
+    # when somebody is waiting for it.
+    done: asyncio.Future | None = None
+
+
+def _settle(items: list[Any], error: BaseException | None = None) -> None:
+    """Tell whoever waits on these queued items how their write went."""
+    for item in items:
+        if isinstance(item, _Event) and item.done is not None and not item.done.done():
+            if error is None:
+                item.done.set_result(None)
+            else:
+                item.done.set_exception(error)
 
 
 @dataclass
@@ -62,6 +88,10 @@ class _Touch:
 @dataclass
 class _Flush:
     fut: asyncio.Future
+
+
+def _status_body(status: str, message: str | None) -> dict[str, Any]:
+    return {"status": status, "message": message} if message else {"status": status}
 
 
 def _finite(metrics: dict[str, float]) -> dict[str, float]:
@@ -106,10 +136,33 @@ class EventWriter:
     # -- Emit API (thread-safe: callable from the training thread or the event loop) ---------
 
     def status(self, run_id: uuid.UUID | str, status: str, message: str | None = None) -> None:
-        body: dict[str, Any] = {"status": status}
-        if message:
-            body["message"] = message
-        self._put(_Event(str(run_id), "status", body))
+        self._put(_Event(str(run_id), "status", _status_body(status, message)))
+
+    async def status_committed(
+        self, run_id: uuid.UUID | str, status: str, message: str | None = None, *, attempts: int = STATUS_ATTEMPTS
+    ) -> None:
+        """Apply a status change and return once it is committed, retrying with backoff. Event loop only.
+
+        Returns normally when the run had already finished (the change is then rightly dropped by the terminal
+        guard). Raises `StatusNotCommitted` when the database refused every attempt.
+        """
+        delay = STATUS_RETRY_INITIAL_SECONDS
+        for attempt in range(1, attempts + 1):
+            if self._loop is None or self._task is None or self._task.done():
+                raise StatusNotCommitted(f"The event writer is not running; run {run_id} was not marked {status}")
+            done = self._loop.create_future()
+            self._put(_Event(str(run_id), "status", _status_body(status, message), done=done))
+            try:
+                await done
+                return
+            except Exception as e:
+                if attempt == attempts:
+                    raise StatusNotCommitted(
+                        f"Could not mark run {run_id} {status} after {attempts} attempts: {e}"
+                    ) from e
+                logger.warning("Could not mark run %s %s (attempt %d): %s", run_id, status, attempt, e)
+                await asyncio.sleep(delay)
+                delay = min(delay * 2, STATUS_RETRY_MAX_SECONDS)
 
     def metric(self, run_id: uuid.UUID | str, epoch: int, split: str, metrics: dict[str, float]) -> None:
         self._put(_Event(str(run_id), "metric", {"epoch": epoch, "split": split, "metrics": metrics}))
@@ -149,8 +202,9 @@ class EventWriter:
                 batch.append(nxt)
             try:
                 await self._process(batch)
-            except Exception:
+            except Exception as e:
                 logger.exception("Run event writer failed to process a batch")
+                _settle(batch, e)
                 for item in batch:
                     if isinstance(item, _Flush) and not item.fut.done():
                         item.fut.set_result(None)
@@ -160,13 +214,17 @@ class EventWriter:
         published: list[tuple[str, dict[str, Any]]] = []
         try:
             published = await self._commit(items)
+            _settle(items)
         except Exception:
             logger.exception("Run event batch failed; retrying event by event")
             for item in items:
                 try:
                     published += await self._commit([item])
-                except Exception:
+                    _settle([item])
+                except Exception as e:
+                    # An awaited status is retried by whoever waits for it; anything else is gone.
                     logger.exception("Dropping run event that could not be written: %r", item)
+                    _settle([item], e)
 
         # Publish only after commit, in seq order.
         for run_id, event in published:
