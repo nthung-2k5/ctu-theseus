@@ -18,7 +18,7 @@ class CSharpDevkit(DevkitFormat):
     handles = frozenset({STANDARD, DETECTION, AUDIO})
     readme_info = {
         "label": "C#",
-        "files": "`OmniTrainClient.cs`, `Program.cs`",
+        "files": "`OmniTrainClient.cs`, `DatasetOps.cs`, `Program.cs`",
         "dependencies": (
             "dotnet add package Microsoft.ML.OnnxRuntime --version 1.19.2\n"
             "dotnet add package SixLabors.ImageSharp --version 3.2.0"
@@ -44,5 +44,6 @@ class CSharpDevkit(DevkitFormat):
     }
     client_files = (
         ("OmniTrainClient.cs", "csharp/OmniTrainClient.cs"),
+        ("DatasetOps.cs", "csharp/DatasetOps.cs"),
         ("Program.cs", "csharp/Program.cs"),
     )

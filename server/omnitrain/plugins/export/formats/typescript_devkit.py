@@ -18,7 +18,7 @@ class TypeScriptDevkit(DevkitFormat):
     handles = frozenset({STANDARD, DETECTION, AUDIO})
     readme_info = {
         "label": "TypeScript (Bun)",
-        "files": "`client.ts`, `example.ts`",
+        "files": "`client.ts`, `dataset_ops.ts`, `example.ts`",
         "dependencies": "bun add onnxruntime-node sharp",
         "run_cmd": "bun example.ts <path-to-image>\nbun example.ts '{\"column\": value, ...}'   # tabular models",
         "verify_cmd": "bun verify.ts",
@@ -40,6 +40,7 @@ class TypeScriptDevkit(DevkitFormat):
     }
     client_files = (
         ("client.ts", "typescript/client.ts.tmpl"),
+        ("dataset_ops.ts", "typescript/dataset_ops.ts.tmpl"),
         ("example.ts", "typescript/example.ts.tmpl"),
     )
     verify_files = (("verify.ts", "typescript/verify.ts.tmpl"),)

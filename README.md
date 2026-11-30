@@ -241,8 +241,10 @@ needed). In-app inference and `/api/v1/predict` apply them to every input (the r
 and a batch answers with `X-Preprocessing`), so callers send raw files and values. An export carries them in
 `preprocessing.json` as `datasetPreprocessing`, which the generated clients apply before the model's own recipe, and
 its golden sample is a raw input. An op that ran only on validation or test is not replayed. A file is decoded,
-transformed and re-encoded exactly as the build did it. Augmentation only ever adds random copies of training items,
-so there is nothing to replay.
+transformed and re-encoded exactly as the build did it. All six generated clients implement the ops their inputs
+need (video: Python only; tables: Python and TypeScript) and refuse one they do not know. Only Python repeats the JPEG
+re-encode, so for a JPEG input the other clients see slightly different pixels. Augmentation only ever adds random
+copies of training items, so there is nothing to replay.
 
 **Evaluation split.** A run is evaluated on its snapshot's test split, else validation, else every row
 (`domain/evaluate.pick_eval_split`, recorded as the report's `split`). A score computed on every row includes the

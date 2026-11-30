@@ -388,8 +388,18 @@ for a leftover `pytest.exe` before re-running (Git Bash's `ps` cannot see native
     re-encode); `services/inference.py` and the export golden sample both go through it, `preprocessing.json` carries
     it as `datasetPreprocessing`, and a golden sample is marked with the recipe so one made from a preprocessed
     input is rebuilt or left out. An op whose state is not plain JSON overrides `state_to_json` /
-    `state_from_json`. **A new op, or a change to what an op does, must also be made in every generated client**
-    (`export/templates/*`); change the recipe name if an old client would get it wrong.
+    `state_from_json`. **A new op, or a change to what an op does, must also be made in every generated client**;
+    change the recipe name if an old client would get it wrong. The Python client carries its ops inside
+    `omnitrain_client.py`; the others each have one dependency-free file (`typescript/dataset_ops.ts.tmpl`,
+    `pwa/dataset_ops.js`, `csharp/DatasetOps.cs`, `java/DatasetOps.java`, `flutter/lib/dataset_ops.dart`), with a
+    harness per language in `server/tests/client_harness/` that `tests/test_export_dataset_ops_clients.py` runs
+    with bun, dotnet, javac and dart (a missing toolchain is skipped, so CI may run fewer than six). Only the ops a
+    client's modalities need are in its supported set: video ops are Python only, tabular ops Python and
+    TypeScript. Pillow's bicubic resize is ported in fixed-point arithmetic and must stay bit exact. Only Python
+    repeats the JPEG re-encode of a preprocessed JPEG, and the Java client does not apply an EXIF orientation. Run
+    end to end: TypeScript (real onnxruntime-node and sharp), C#, Java and the PWA (in the Browser pane) with an
+    image bundle, TypeScript also with a table; Flutter passes `flutter analyze` and its ops pass in plain Dart,
+    but its app was never run.
 - **Admin switches are a filter, not a registry change.** `services/plugin_settings.is_enabled(kind, id, task)`
   is how a disabled backend, built-in model, export format, preprocessing/augmentation op or task is hidden and
   refused. Apply it in **listings** and in **validation of new work**, never in a lookup that runs work that

@@ -23,11 +23,17 @@
  * A `text` input that carries a `tagWords` recipe and a `tags` output (token classification) is
  * supported too: `predict()` takes the text and returns `[{token, tag, confidence}]`, one per word;
  * the page shows a text box and a line per word.
+ *
+ * When preprocessing.json has `datasetPreprocessing`, the training snapshot was preprocessed, and every input goes
+ * through the same steps first (dataset_ops.js).
  */
+
+import { datasetOps, replayAudio, replayImage, replayText } from './dataset_ops.js'
 
 const HERE = new URL('.', import.meta.url)
 
 let session = null
+let ops = [] // the snapshot's preprocessing, applied to every input first
 let inputSpec = null
 let outputSpec = null
 let onnxInputName = null
@@ -298,7 +304,7 @@ async function audioSpectrograms(source) {
       throw wavError // neither a WAV file nor something the browser can decode: say what is wrong with the WAV
     }
   }
-  const { channels, rate } = decoded
+  const { channels, rate } = ops.length > 0 ? replayAudio(decoded, ops) : decoded
   const frames = channels[0].length
   // The channels' mean, at double precision as the platform does it.
   const mono = new Float64Array(frames)
@@ -451,8 +457,8 @@ function textTokens(text) {
 
 /** Class probabilities of a text: the logits of its one row through a softmax. */
 async function classifyText(source, topK) {
-  const text = typeof source === 'string' ? source : await source.text()
-  const outputs = await session.run({ [onnxInputName]: textTokens(text) })
+  const raw = typeof source === 'string' ? source : await source.text()
+  const outputs = await session.run({ [onnxInputName]: textTokens(replayText(raw, ops)) })
   const probs = softmax(Array.from(outputs[onnxOutputName].data))
   const classes = outputSpec.classes ?? []
   return Object.fromEntries(
@@ -476,6 +482,7 @@ async function load() {
   const manifest = await res.json()
   inputSpec = manifest.inputs[0]
   outputSpec = manifest.outputs[0]
+  ops = datasetOps(manifest)
   if (isAudio() && inputSpec.audioSpectrogram.recipe !== 'log_mel_v1') {
     throw new Error(
       `Unknown audio recipe '${inputSpec.audioSpectrogram.recipe}'. ` +
@@ -533,6 +540,30 @@ function shorterEdgeGeometry(width, height, size) {
     left: roundHalfEven((newWidth - size) / 2),
     top: roundHalfEven((newHeight - size) / 2),
   }
+}
+
+/**
+ * The picture the model's own recipe starts from: the File/Blob as it is, or, when the snapshot preprocessed its
+ * images, the upright pixels after those steps.
+ */
+async function openImage(source) {
+  const bitmap = await createImageBitmap(source)
+  if (!ops.some((op) => op.id.startsWith('image_'))) return bitmap
+  const canvas = document.createElement('canvas')
+  canvas.width = bitmap.width
+  canvas.height = bitmap.height
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  ctx.drawImage(bitmap, 0, 0)
+  const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data
+  const rgb = new Uint8Array(canvas.width * canvas.height * 3)
+  for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) rgb.set(rgba.subarray(i, i + 3), j)
+  const image = replayImage({ width: canvas.width, height: canvas.height, data: rgb }, ops)
+  const out = new ImageData(image.width, image.height)
+  for (let i = 0, j = 0; i < out.data.length; i += 4, j += 3) {
+    out.data.set(image.data.subarray(j, j + 3), i)
+    out.data[i + 3] = 255
+  }
+  return createImageBitmap(out)
 }
 
 /** Decode an ImageBitmap into a CHW float32 tensor. */
@@ -632,7 +663,7 @@ export async function detect(imageSource, { confidence, iou, maxDetections = 300
   const maxOverlap = iou ?? info.iouThreshold ?? 0.7
   const classes = outputSpec.classes ?? []
 
-  const imageBitmap = await createImageBitmap(imageSource)
+  const imageBitmap = await openImage(imageSource)
   const { tensor, scale, left, top, originalWidth, originalHeight } = letterbox(imageBitmap)
   const outputs = await session.run({ [onnxInputName]: tensor })
   const raw = outputs[onnxOutputName]
@@ -704,7 +735,7 @@ export async function predict(imageSource, topK = 5) {
     )
   }
 
-  const imageBitmap = await createImageBitmap(imageSource)
+  const imageBitmap = await openImage(imageSource)
   const { chw, width, height } = preprocessImage(imageBitmap)
   const tensor = new ort.Tensor('float32', chw, [1, 3, height, width])
   const outputs = await session.run({ [onnxInputName]: tensor })

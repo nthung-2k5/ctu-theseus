@@ -3,8 +3,10 @@
 // app.js) on first load so the app keeps working — and stays installable —
 // without a network connection afterward.
 
-const CACHE_NAME = 'omnitrain-app-v1'
-const CORE_ASSETS = ['./', './index.html', './app.js', './style.css', './manifest.webmanifest', './icon.svg']
+const CACHE_NAME = 'omnitrain-app-v2'
+const CORE_ASSETS = [
+  './', './index.html', './app.js', './dataset_ops.js', './style.css', './manifest.webmanifest', './icon.svg',
+]
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)))

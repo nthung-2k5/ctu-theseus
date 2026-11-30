@@ -47,4 +47,5 @@ class FlutterApp(AppFormat):
         )
         ctx.add("lib/main.dart", render(template("flutter/lib/main.dart.tmpl"), variables))
         ctx.add("lib/omnitrain_client.dart", template("flutter/lib/omnitrain_client.dart"))
+        ctx.add("lib/dataset_ops.dart", template("flutter/lib/dataset_ops.dart"))
         ctx.add("README.md", cls.readme(ctx))

@@ -41,6 +41,8 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:image/image.dart' as img;
 import 'package:onnxruntime/onnxruntime.dart';
 
+import 'dataset_ops.dart';
+
 /// `inputs[0].audioSpectrogram` (recipe "log_mel_v1"): every number the spectrogram needs.
 class AudioRecipe {
   AudioRecipe({
@@ -800,6 +802,8 @@ List<double> _softmax(List<double> logits) {
 
 class OmniTrainClient {
   late OrtSession _session;
+  /// The snapshot's preprocessing (dataset_ops.dart), applied to every input before the model's own recipe.
+  List<DatasetOp> _ops = const [];
   late PreprocessingInput _inputSpec;
   late PreprocessingOutput _outputSpec;
   late String _onnxInputName;
@@ -824,6 +828,8 @@ class OmniTrainClient {
     final manifestJson = jsonDecode(await rootBundle.loadString(preprocessingAssetPath)) as Map<String, dynamic>;
     _inputSpec = PreprocessingInput.fromJson((manifestJson['inputs'] as List).first as Map<String, dynamic>);
     _outputSpec = PreprocessingOutput.fromJson((manifestJson['outputs'] as List).first as Map<String, dynamic>);
+
+    _ops = datasetOps(manifestJson);
 
     final modelBytes = (await rootBundle.load(modelAssetPath)).buffer.asUint8List();
     _session = OrtSession.fromBuffer(modelBytes, OrtSessionOptions());
@@ -874,7 +880,8 @@ class OmniTrainClient {
       throw UnsupportedError('This model does not take text: call predict() with the bytes of a file.');
     }
     final recipe = _inputSpec.text!;
-    final inputTensor = OrtValueTensor.createTensorWithDataList(textTokenIds(text, recipe), [1, recipe.maxTokens]);
+    final ids = textTokenIds(replayText(text, _ops), recipe);
+    final inputTensor = OrtValueTensor.createTensorWithDataList(ids, [1, recipe.maxTokens]);
     final runOptions = OrtRunOptions();
     final outputs = await _session.runAsync(runOptions, {_onnxInputName: inputTensor}, [_onnxOutputName]);
     final raw = outputs?.first?.value;
@@ -892,7 +899,12 @@ class OmniTrainClient {
   /// The recording as a batch of spectrograms, `[windows, 1, bands, frames]` flattened, by `audioSpectrogram`.
   (Float32List, int) _audioSpectrograms(Uint8List bytes) {
     final recipe = _inputSpec.audio!;
-    final (:channels, :rate) = readWav(bytes);
+    var (:channels, :rate) = readWav(bytes);
+    if (_ops.isNotEmpty) {
+      final replayed = replayAudio(channels, rate, _ops);
+      channels = replayed.channels;
+      rate = replayed.rate;
+    }
     final frames = channels.first.length;
     // The channels' mean, at double precision as the platform does it.
     final mono = Float64List(frames);
@@ -962,9 +974,29 @@ class OmniTrainClient {
     return floor.isEven ? floor : floor + 1;
   }
 
-  Float32List _preprocessImage(Uint8List bytes) {
+  /// The image the model's own recipe starts from: the file as it is, or, when the snapshot preprocessed its images,
+  /// the file's upright pixels after those steps.
+  img.Image _decodeImage(Uint8List bytes) {
     final decoded = img.decodeImage(bytes);
     if (decoded == null) throw const FormatException('Could not decode image bytes');
+    if (!_ops.any((op) => op.id.startsWith('image_'))) return decoded;
+    final source = img.bakeOrientation(decoded).convert(format: img.Format.uint8, numChannels: 3);
+    final pixels = Uint8List(source.width * source.height * 3);
+    var at = 0;
+    for (var y = 0; y < source.height; y++) {
+      for (var x = 0; x < source.width; x++) {
+        final px = source.getPixel(x, y);
+        pixels[at++] = px.r.toInt();
+        pixels[at++] = px.g.toInt();
+        pixels[at++] = px.b.toInt();
+      }
+    }
+    final done = replayImage(RgbImage(source.width, source.height, pixels), _ops);
+    return img.Image.fromBytes(width: done.width, height: done.height, bytes: done.data.buffer, numChannels: 3);
+  }
+
+  Float32List _preprocessImage(Uint8List bytes) {
+    final decoded = _decodeImage(bytes);
     final (width, height) = _imageDims;
     final mode = _inputSpec.imageResizeMode;
     final img.Image resized;
@@ -1034,8 +1066,7 @@ class OmniTrainClient {
         "See preprocessing.json inputs[0].imageResize and adapt this client.",
       );
     }
-    final decoded = img.decodeImage(imageBytes);
-    if (decoded == null) throw const FormatException('Could not decode image bytes');
+    final decoded = _decodeImage(imageBytes);
     final input = letterboxImage(decoded, height: size[0], width: size[1], pad: _inputSpec.padValue);
 
     final inputTensor = OrtValueTensor.createTensorWithDataList(input.chw, [1, 3, input.height, input.width]);

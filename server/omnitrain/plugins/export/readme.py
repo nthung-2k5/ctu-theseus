@@ -135,6 +135,12 @@ class ReadmeVars:
     dataset_ops: tuple[str, ...] = ()
 
 
+_JPEG_NOTE = (
+    "\nThe platform stored a preprocessed JPEG image as a JPEG again, and only the Python client repeats that last "
+    "step, so with a JPEG input another client's pixels, and therefore its scores, can differ slightly.\n"
+)
+
+
 def _dataset_section(v: ReadmeVars, *, bare: bool = False) -> str:
     if not v.dataset_ops:
         return ""
@@ -149,7 +155,7 @@ def _dataset_section(v: ReadmeVars, *, bare: bool = False) -> str:
         "\n## Dataset preprocessing\n\nThe training snapshot was built with preprocessing "
         f"({', '.join(f'`{op}`' for op in v.dataset_ops)}). `preprocessing.json` lists the steps, with the values "
         f"fitted on the training split, under `datasetPreprocessing`. {who}\n"
-    )
+    ) + (_JPEG_NOTE if any(op.startswith("image_") for op in v.dataset_ops) else "")
 
 
 def _header(v: ReadmeVars) -> str:

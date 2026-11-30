@@ -35,6 +35,9 @@
  *     the text itself; `predict()` returns `[{token, tag, confidence}]`, one per word, the
  *     words being what the whitespace ranges in preprocessing.json cut the text into.
  *
+ * When preprocessing.json has `datasetPreprocessing`, the training snapshot was preprocessed, and every input goes
+ * through the same steps first (`dataset_ops.ts`): give this client raw files and values.
+ *
  * Every other input type (video, a scikit-learn text model) throws
  * with a pointer to preprocessing.json so you can adapt preprocessing yourself — text
  * tokenization in particular depends on the chosen encoder's own
@@ -47,6 +50,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as ort from 'onnxruntime-node'
 import sharp from 'sharp'
+import { type DatasetOp, datasetOps, replayAudio, replayImage, replayRecord, replayText } from './dataset_ops'
 
 /** `inputs[0].audioSpectrogram` (recipe "log_mel_v1"): every number the spectrogram needs. */
 interface AudioRecipe {
@@ -135,6 +139,7 @@ interface PreprocessingManifest {
   schemaVersion: 1
   inputs: PreprocessingInput[]
   outputs: PreprocessingOutput[]
+  datasetPreprocessing?: { recipe: string; ops: DatasetOp[] }
 }
 
 function matchTensorName(candidates: string[], preferred: string): string {
@@ -506,12 +511,15 @@ export class OmniTrainClient {
   private textIds = new Map<string, number>()
   private tagWhitespace = new Uint8Array(0)
   private tagIds = new Map<string, number>()
+  /** The snapshot's preprocessing, applied to every input before the model's own recipe. */
+  private ops: DatasetOp[]
 
   constructor(
     private modelPath = join(import.meta.dirname, 'model.onnx'),
     preprocessingPath = join(import.meta.dirname, 'preprocessing.json'),
   ) {
     this.manifest = JSON.parse(readFileSync(preprocessingPath, 'utf-8'))
+    this.ops = datasetOps(this.manifest)
     this.inputSpecs = this.manifest.inputs
     this.inputSpec = this.inputSpecs[0]
     this.outputSpec = this.manifest.outputs[0]
@@ -558,19 +566,39 @@ export class OmniTrainClient {
     this.onnxOutputName = matchTensorName(this.session.outputNames, this.outputSpec.column)
   }
 
+  /**
+   * The image the model's own recipe starts from, and its size: the file as it is, or, when the snapshot preprocessed
+   * its images, the file's upright RGB pixels after those steps. `pipeline()` starts a new sharp pipeline on it.
+   */
+  private async openImage(path: string) {
+    if (!this.ops.some((op) => op.id.startsWith('image_'))) {
+      const { width, height } = await sharp(path).metadata()
+      if (!width || !height) throw new Error(`Could not read the size of image: ${path}`)
+      return { pipeline: () => sharp(path), width, height }
+    }
+    const { data, info } = await sharp(path)
+      .rotate() // the EXIF orientation
+      .toColourspace('srgb')
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true })
+    const image = replayImage({ width: info.width, height: info.height, data: new Uint8Array(data) }, this.ops)
+    const raw = { width: image.width, height: image.height, channels: 3 as const }
+    return { pipeline: () => sharp(Buffer.from(image.data), { raw }), width: image.width, height: image.height }
+  }
+
   private async preprocessImage(path: string): Promise<Float32Array> {
     const pp = (this.inputSpec.imageSize ?? {}) as { height?: number; width?: number }
     const height = pp.height ?? 224
     const width = pp.width ?? 224
 
     const mode = this.inputSpec.imageResize?.mode
-    let pipeline = sharp(path)
+    const source = await this.openImage(path)
+    let pipeline = source.pipeline()
     if (mode === undefined) {
       pipeline = pipeline.resize(width, height) // the whole image squashed to the target size
     } else if (mode === 'shorter_edge_center_crop') {
-      const { width: sourceWidth, height: sourceHeight } = await sharp(path).metadata()
-      if (!sourceWidth || !sourceHeight) throw new Error(`Could not read the size of image: ${path}`)
-      const g = shorterEdgeGeometry(sourceWidth, sourceHeight, Math.min(width, height))
+      const g = shorterEdgeGeometry(source.width, source.height, Math.min(width, height))
       // `extract` after `resize` crops the resized image, not the source.
       pipeline = pipeline.resize(g.width, g.height).extract({ left: g.left, top: g.top, width, height })
     } else {
@@ -612,8 +640,8 @@ export class OmniTrainClient {
     }
     const [height, width] = resize.size
     const pad = resize.padValue ?? 114
-    const { width: originalWidth, height: originalHeight } = await sharp(path).metadata()
-    if (!originalWidth || !originalHeight) throw new Error(`Could not read the size of image: ${path}`)
+    const source = await this.openImage(path)
+    const { width: originalWidth, height: originalHeight } = source
 
     const scale = Math.min(height / originalHeight, width / originalWidth)
     const newWidth = Math.round(originalWidth * scale)
@@ -621,7 +649,8 @@ export class OmniTrainClient {
     const left = Math.round((width - newWidth) / 2 - 0.1)
     const top = Math.round((height - newHeight) / 2 - 0.1)
 
-    const { data } = await sharp(path)
+    const { data } = await source
+      .pipeline()
       .removeAlpha()
       .resize(newWidth, newHeight, { kernel: 'linear' })
       .extend({
@@ -710,7 +739,8 @@ export class OmniTrainClient {
   /** The recording as a batch of spectrograms, `[windows, 1, bands, frames]`, by `audioSpectrogram`. */
   private audioSpectrograms(path: string): ort.Tensor {
     const recipe = this.inputSpec.audioSpectrogram as AudioRecipe
-    const { channels, rate } = readWav(readFileSync(path))
+    let { channels, rate } = readWav(readFileSync(path))
+    if (this.ops.length > 0) ({ channels, rate } = replayAudio({ channels, rate }, this.ops))
     const frames = channels[0].length
     // The channels' mean, at double precision as the platform does it.
     const mono = new Float64Array(frames)
@@ -825,6 +855,11 @@ export class OmniTrainClient {
     topK = 5,
   ): Promise<Record<string, number> | Detection[] | TaggedWord[]> {
     await this.ready
+    if (this.ops.length > 0) {
+      // Images and audio are preprocessed where they are read; text and rows right here.
+      if (typeof input !== 'string') input = replayRecord(input, this.ops) as Record<string, number>
+      else if (this.isText || this.isTagger) input = replayText(input, this.ops)
+    }
     if (this.isTagger) {
       if (typeof input !== 'string') throw new Error('This model takes a text input — pass the text as a string.')
       return this.tagWords(input)

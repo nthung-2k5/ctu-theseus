@@ -432,6 +432,8 @@ public final class OmniTrainClient implements AutoCloseable {
     private final AudioFrontEnd.Recipe audioRecipe;
     private final TextFrontEnd.Recipe textRecipe;
     private final TagFrontEnd.Recipe tagRecipe;
+    /** The snapshot's preprocessing (DatasetOps.java), applied to every input before the model's own recipe. */
+    private final java.util.List<DatasetOps.Op> datasetOps = new java.util.ArrayList<>();
 
     public OmniTrainClient() throws OrtException, IOException {
         this(Path.of("model.onnx"), Path.of("preprocessing.json"));
@@ -443,6 +445,16 @@ public final class OmniTrainClient implements AutoCloseable {
         JsonNode manifest = mapper.readTree(preprocessingPath.toFile());
         this.inputSpec = manifest.get("inputs").get(0);
         this.outputSpec = manifest.get("outputs").get(0);
+        JsonNode dataset = manifest.path("datasetPreprocessing");
+        if (dataset.isObject()) {
+            DatasetOps.checkRecipe(dataset.path("recipe").asText());
+            for (JsonNode op : dataset.path("ops")) {
+                JsonNode params = op.path("params");
+                datasetOps.add(DatasetOps.op(op.path("id").asText(), params.path("width").asInt(),
+                        params.path("height").asInt(), "fit".equals(params.path("mode").asText()),
+                        params.path("sampleRateHz").asInt()));
+            }
+        }
 
         this.env = OrtEnvironment.getEnvironment();
         this.session = env.createSession(modelPath.toString(), new OrtSession.SessionOptions());
@@ -504,9 +516,46 @@ public final class OmniTrainClient implements AutoCloseable {
             "Inspect preprocessing.json and adapt this client if the model uses an unrecognized naming scheme.");
     }
 
-    private float[] preprocessImage(Path path, int width, int height) throws IOException {
+    /**
+     * The image the model's own recipe starts from: the file as it is, or, when the snapshot preprocessed its images,
+     * its pixels after those steps. An EXIF orientation is not applied (ImageIO does not read it).
+     */
+    private BufferedImage readImage(Path path) throws IOException {
         BufferedImage original = ImageIO.read(path.toFile());
         if (original == null) throw new IOException("Could not decode image: " + path);
+        if (datasetOps.stream().noneMatch(op -> op.id().startsWith("image_"))) return original;
+        int width = original.getWidth(), height = original.getHeight();
+        byte[] pixels = new byte[width * height * 3];
+        // A grey image is read from its raw samples: getRGB would gamma-correct them as linear light.
+        boolean grey = original.getColorModel().getNumColorComponents() == 1
+                && original.getColorModel().getComponentSize(0) == 8;
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int at = (y * width + x) * 3;
+                if (grey) {
+                    pixels[at] = pixels[at + 1] = pixels[at + 2] = (byte) original.getRaster().getSample(x, y, 0);
+                } else {
+                    int rgb = original.getRGB(x, y);
+                    pixels[at] = (byte) (rgb >> 16);
+                    pixels[at + 1] = (byte) (rgb >> 8);
+                    pixels[at + 2] = (byte) rgb;
+                }
+            }
+        }
+        DatasetOps.RgbImage done = DatasetOps.replayImage(new DatasetOps.RgbImage(width, height, pixels), datasetOps);
+        BufferedImage out = new BufferedImage(done.width(), done.height(), BufferedImage.TYPE_INT_RGB);
+        for (int y = 0; y < done.height(); y++) {
+            for (int x = 0; x < done.width(); x++) {
+                int at = (y * done.width() + x) * 3;
+                out.setRGB(x, y, (done.data()[at] & 0xFF) << 16 | (done.data()[at + 1] & 0xFF) << 8
+                        | (done.data()[at + 2] & 0xFF));
+            }
+        }
+        return out;
+    }
+
+    private float[] preprocessImage(Path path, int width, int height) throws IOException {
+        BufferedImage original = readImage(path);
         // Absent: squash the whole image to width x height.
         String mode = inputSpec.path("imageResize").path("mode").asText(null);
         BufferedImage resized = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
@@ -583,8 +632,7 @@ public final class OmniTrainClient implements AutoCloseable {
         int width = sizeNode.get(1).asInt();
         int pad = resize.path("padValue").asInt(114);
 
-        BufferedImage original = ImageIO.read(path.toFile());
-        if (original == null) throw new IOException("Could not decode image: " + path);
+        BufferedImage original = readImage(path);
         int originalWidth = original.getWidth(), originalHeight = original.getHeight();
         double scale = Math.min((double) height / originalHeight, (double) width / originalWidth);
         // rint rounds .5 to the nearest even integer, as Python's round() does.
@@ -798,7 +846,7 @@ public final class OmniTrainClient implements AutoCloseable {
         if (textRecipe == null) {
             throw new UnsupportedOperationException("This model does not take text: call predict() with a file path.");
         }
-        long[] ids = TextFrontEnd.tokenIds(text, textRecipe);
+        long[] ids = TextFrontEnd.tokenIds(DatasetOps.replayText(text, datasetOps), textRecipe);
         float[] logits;
         try (OnnxTensor tensor = OnnxTensor.createTensor(env, java.nio.LongBuffer.wrap(ids), new long[] {1, ids.length});
              OrtSession.Result result = session.run(Collections.singletonMap(onnxInputName, tensor))) {
@@ -852,6 +900,11 @@ public final class OmniTrainClient implements AutoCloseable {
         AudioFrontEnd.Recipe r = audioRecipe;
         int[] rate = new int[1];
         float[][] channels = AudioFrontEnd.readWav(Files.readAllBytes(path), rate);
+        if (!datasetOps.isEmpty()) {
+            DatasetOps.Waveform replayed = DatasetOps.replayAudio(channels, rate[0], datasetOps);
+            channels = replayed.channels();
+            rate[0] = replayed.rate();
+        }
         int frames = channels[0].length;
         // The channels' mean, at double precision as the platform does it.
         double[] mono = new double[frames];

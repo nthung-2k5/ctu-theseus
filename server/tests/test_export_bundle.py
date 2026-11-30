@@ -103,9 +103,9 @@ def test_labels_txt_is_written_in_the_models_index_order_and_only_for_classifica
     ("fmt", "client_files", "verify"),
     [
         ("python_devkit", {"omnitrain_client.py", "example.py"}, "verify.py"),
-        ("typescript_devkit", {"client.ts", "example.ts"}, "verify.ts"),
-        ("csharp_devkit", {"OmniTrainClient.cs", "Program.cs"}, None),
-        ("java_devkit", {"OmniTrainClient.java", "Main.java"}, None),
+        ("typescript_devkit", {"client.ts", "dataset_ops.ts", "example.ts"}, "verify.ts"),
+        ("csharp_devkit", {"OmniTrainClient.cs", "DatasetOps.cs", "Program.cs"}, None),
+        ("java_devkit", {"OmniTrainClient.java", "DatasetOps.java", "Main.java"}, None),
     ],
 )
 def test_devkits_ship_source_only_with_verify_where_supported(fmt, client_files, verify):
@@ -123,7 +123,7 @@ def test_devkits_ship_source_only_with_verify_where_supported(fmt, client_files,
 def test_pwa_places_everything_at_the_root_and_renders_its_templates():
     out = files("pwa_app", golden=GOLDEN)
     assert set(out) == {
-        "index.html", "app.js", "sw.js", "manifest.webmanifest", "icon.svg", "style.css",
+        "index.html", "app.js", "dataset_ops.js", "sw.js", "manifest.webmanifest", "icon.svg", "style.css",
         "model.onnx", "preprocessing.json", "labels.txt", "expected.json", "sample/input.png", "README.md",
     }  # fmt: skip
     assert b"Cats vs Dogs" in out["index.html"].data and b"{{" not in out["index.html"].data
@@ -135,6 +135,7 @@ def test_flutter_puts_model_files_under_assets_and_uses_a_valid_package_name():
     out = files("flutter_app", name="Cats vs Dogs")
     assert {"assets/model.onnx", "assets/preprocessing.json", "assets/labels.txt", "assets/expected.json",
             "assets/sample/input.png", "pubspec.yaml", "lib/main.dart", "lib/omnitrain_client.dart",
+            "lib/dataset_ops.dart",
             "README.md"} == set(out)  # fmt: skip
     assert "model.onnx" not in out  # only reachable if declared as a pubspec asset
     pubspec = out["pubspec.yaml"].data.decode()

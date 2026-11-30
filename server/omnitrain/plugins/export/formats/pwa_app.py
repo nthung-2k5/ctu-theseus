@@ -40,6 +40,7 @@ class PwaApp(AppFormat):
         ctx.place_golden()
         ctx.add("index.html", render(template("pwa/index.html.tmpl"), variables))
         ctx.add("app.js", template("pwa/app.js"))
+        ctx.add("dataset_ops.js", template("pwa/dataset_ops.js"))
         ctx.add("sw.js", template("pwa/sw.js"))
         ctx.add("manifest.webmanifest", render(template("pwa/manifest.webmanifest.tmpl"), variables))
         ctx.add("icon.svg", template("pwa/icon.svg"))

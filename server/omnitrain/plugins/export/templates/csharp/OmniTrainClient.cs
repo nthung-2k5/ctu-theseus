@@ -144,6 +144,7 @@ internal sealed class PreprocessingManifest
 {
     public List<PreprocessingInput> Inputs { get; set; } = [];
     public List<PreprocessingOutput> Outputs { get; set; } = [];
+    public JsonElement? DatasetPreprocessing { get; set; }
 }
 
 /// <summary>
@@ -377,6 +378,8 @@ public sealed class OmniTrainClient : IDisposable
     private readonly PreprocessingOutput _outputSpec;
     private readonly string _onnxInputName;
     private readonly string _onnxOutputName;
+    // The snapshot's preprocessing (DatasetOps.cs), applied to every input before the model's own recipe.
+    private readonly List<DatasetOp> _ops;
 
     /// <summary>An object detector: use <see cref="Detect"/>; <see cref="Predict"/> is for classifiers and regressors.</summary>
     public bool IsDetector => _outputSpec.Type == "detections";
@@ -405,6 +408,7 @@ public sealed class OmniTrainClient : IDisposable
             ?? throw new InvalidDataException("preprocessing.json is empty or invalid");
         _inputSpec = manifest.Inputs[0];
         _outputSpec = manifest.Outputs[0];
+        _ops = DatasetOps.Parse(manifest.DatasetPreprocessing);
 
         _session = new InferenceSession(modelPath);
         _onnxInputName = MatchTensorName(_session.InputMetadata.Keys, _inputSpec.Column);
@@ -472,10 +476,28 @@ public sealed class OmniTrainClient : IDisposable
         return (width, height);
     }
 
+    /// <summary>
+    /// The image the model's own recipe starts from: the file as it is, or, when the snapshot preprocessed its images,
+    /// the file's upright pixels after those steps.
+    /// </summary>
+    private Image<Rgb24> LoadImage(string path)
+    {
+        var image = Image.Load<Rgb24>(path);
+        if (!_ops.Any(op => op.Id.StartsWith("image_", StringComparison.Ordinal))) return image;
+        using (image)
+        {
+            image.Mutate(x => x.AutoOrient());
+            var pixels = new byte[image.Width * image.Height * 3];
+            image.CopyPixelDataTo(pixels);
+            var done = DatasetOps.ReplayImage(new RgbImage(image.Width, image.Height, pixels), _ops);
+            return Image.LoadPixelData<Rgb24>(done.Data, done.Width, done.Height);
+        }
+    }
+
     private DenseTensor<float> PreprocessImage(string path)
     {
         var (width, height) = GetImageDims();
-        using var image = Image.Load<Rgb24>(path);
+        using var image = LoadImage(path);
         string? mode = null;
         if (_inputSpec.ImageResize is { } resize && resize.TryGetValue("mode", out var m) && m.ValueKind == JsonValueKind.String)
             mode = m.GetString();
@@ -559,7 +581,7 @@ public sealed class OmniTrainClient : IDisposable
                 $"Unsupported imageResize mode '{mode}' for a detector. See preprocessing.json's inputs[0].imageResize and adapt this client.");
         }
 
-        using var image = Image.Load<Rgb24>(path);
+        using var image = LoadImage(path);
         int originalWidth = image.Width, originalHeight = image.Height;
         var scale = Math.Min((double)height / originalHeight, (double)width / originalWidth);
         // ToEven rounds .5 to the nearest even integer, as Python's round() does.
@@ -687,6 +709,7 @@ public sealed class OmniTrainClient : IDisposable
     {
         var recipe = _inputSpec.AudioSpectrogram!;
         var (channels, rate) = AudioFrontEnd.ReadWav(File.ReadAllBytes(path));
+        if (_ops.Count > 0) (channels, rate) = DatasetOps.ReplayAudio(channels, rate, _ops);
         var frames = channels[0].Length;
         // The channels' mean, at double precision as the platform does it.
         var mono = new double[frames];
@@ -872,7 +895,7 @@ public sealed class OmniTrainClient : IDisposable
             throw new NotSupportedException("This model tags every word of a text: call Tag(), which returns a tag for each.");
         }
         if (IsAudio) return ClassifyAudio(imagePath, topK);
-        if (IsText) return ClassifyText(imagePath, topK);
+        if (IsText) return ClassifyText(DatasetOps.ReplayText(imagePath, _ops), topK);
         if (_inputSpec.Type != "image")
         {
             throw new NotSupportedException(

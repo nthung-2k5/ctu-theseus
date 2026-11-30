@@ -18,7 +18,7 @@ class JavaDevkit(DevkitFormat):
     handles = frozenset({STANDARD, DETECTION, AUDIO})
     readme_info = {
         "label": "Java / Kotlin",
-        "files": "`OmniTrainClient.java`, `Main.java`",
+        "files": "`OmniTrainClient.java`, `DatasetOps.java`, `Main.java`",
         "dependencies": (
             "// Gradle (Kotlin DSL)\n"
             'implementation("com.microsoft.onnxruntime:onnxruntime:1.29.0")\n'
@@ -42,5 +42,6 @@ class JavaDevkit(DevkitFormat):
     }
     client_files = (
         ("OmniTrainClient.java", "java/OmniTrainClient.java"),
+        ("DatasetOps.java", "java/DatasetOps.java"),
         ("Main.java", "java/Main.java"),
     )
