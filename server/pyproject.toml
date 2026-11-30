@@ -1,7 +1,7 @@
 [project]
 name = "ctu-omnitrain-ai"
 version = "0.1.0"
-description = "Add your description here"
+description = "CTU OmniTrain backend: the web API, the job queue, and model training, serving and export"
 readme = "README.md"
 requires-python = "==3.12.*"
 dependencies = [

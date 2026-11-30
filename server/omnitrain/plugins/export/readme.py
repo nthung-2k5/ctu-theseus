@@ -1,4 +1,4 @@
-"""README generation for export bundles (ported from server/lib/export/readme.ts).
+"""README generation for export bundles.
 
 Plain string building rather than a file template: the content genuinely branches on the kind of
 bundle, and this is interpolation, not a templating language. Per-format facts (dependencies, run

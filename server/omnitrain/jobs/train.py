@@ -3,14 +3,12 @@
 Framework-neutral since trainer backends became a plugin system: everything here is common to any
 backend — the run lifecycle and abort registration. Training and evaluation themselves are
 `run_core.execute`, which knows nothing about Postgres or the event writer, so a remote worker can run the same
-code; this module is the local half that wires it to both. What changed relative to the pre-plugin worker
-still applies:
+code; this module is the local half that wires it to both:
 
-  * Progress goes straight to the event writer (a thread-safe queue put) instead of a
-    run_coroutine_threadsafe(...).result(timeout=5) round trip per publish.
-  * Abort is a threading.Event check (see abort.py), not a JetStream KV read with a 5 s timeout.
-  * There is no redelivery, so no on_permanent_failure callback and no "do not publish failed on
-    every retry" dance: the run either finishes here or fails here, exactly once.
+  * Progress goes straight to the event writer (a thread-safe queue put), and the final status is
+    written with `end_run`, which waits for the commit.
+  * Abort is a threading.Event check (see abort.py).
+  * A training run is never retried: it either finishes here or fails here, exactly once.
 """
 
 import logging

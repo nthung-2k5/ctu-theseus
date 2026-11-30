@@ -1,4 +1,4 @@
-"""String-literal enums shared by the DB models and the API schemas (ported from server/lib/enums.ts)."""
+"""String-literal enums shared by the DB models and the API schemas."""
 
 from typing import Literal
 

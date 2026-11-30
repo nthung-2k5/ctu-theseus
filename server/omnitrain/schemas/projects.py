@@ -1,6 +1,6 @@
 """Request/response models for projects, dataset versions and label classes.
 
-Shapes mirror what the web app consumed from the Elysia gateway (web/store/types.ts), so the
+Shapes mirror what the web app consumes (web/store/types.ts), so the
 frontend migration is a type swap rather than a behavior change.
 """
 

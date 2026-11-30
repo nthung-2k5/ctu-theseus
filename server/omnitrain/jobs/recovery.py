@@ -14,9 +14,6 @@ is marked in-flight in the database is definitely not running any more.
   snapshot   building -> failed (the parquet build is in-process and cannot resume).
   custom model  validating -> uploaded (validation is idempotent: it re-downloads and re-checks), or failed
              once attempts are exhausted.
-
-This also retires the old heartbeat/ack_wait drift bug: the reaper and JetStream used to disagree
-about when a silent run was dead, letting a run flip failed -> running -> succeeded.
 """
 
 import logging

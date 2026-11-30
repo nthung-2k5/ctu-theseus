@@ -1,7 +1,7 @@
-"""Process startup/shutdown. Job dispatchers, the event writer and reapers are added here as they land.
+"""Process startup/shutdown: the event writer, startup recovery, the job dispatchers and the reapers.
 
-Schema migrations are NOT run here: `alembic upgrade head` runs in the container entrypoint
-before uvicorn starts, because a slow migration inside lifespan would fail the health check.
+Schema migrations are NOT run here: `main.py` applies them (`alembic upgrade head`) before uvicorn
+starts, because a slow migration inside lifespan would fail the health check.
 """
 
 import asyncio

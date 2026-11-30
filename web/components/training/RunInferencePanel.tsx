@@ -109,8 +109,8 @@ export function RunInferencePanel({ projectId, run }: { projectId: string; run: 
   const isRecordTask = inputSpec.kind === 'record'
 
   // Batch mode: score every row of an uploaded CSV in one request instead of
-  // one row at a time — only meaningful for text/tabular tasks (see
-  // server/routes/inference.ts's POST /inference/:runId/batch).
+  // one row at a time — only meaningful for text/tabular tasks
+  // (POST /api/inference/{runId}/batch).
   const [batchMode, setBatchMode] = useState(false)
   const [batchFile, setBatchFile] = useState<File | null>(null)
 

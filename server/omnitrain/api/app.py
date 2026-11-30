@@ -8,6 +8,7 @@ touches infrastructure lives in lifespan.py and only runs when the server actual
 from fastapi import APIRouter, Depends, FastAPI
 from fastapi.routing import APIRoute
 
+from omnitrain import __version__
 from omnitrain.api.deps import verify_origin
 from omnitrain.api.errors import install_error_handlers
 from omnitrain.api.lifespan import lifespan
@@ -42,7 +43,7 @@ def _operation_id(route: APIRoute) -> str:
 def create_app() -> FastAPI:
     app = FastAPI(
         title="CTU OmniTrain API",
-        version="1.0.0",
+        version=__version__,
         lifespan=lifespan,
         generate_unique_id_function=_operation_id,
         dependencies=[Depends(verify_origin)],

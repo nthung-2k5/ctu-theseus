@@ -1,6 +1,6 @@
 """Build a version dataset.parquet and manifest from its pool-item membership.
 
-Ported from server/lib/snapshot.ts (hyparquet-writer replaced by pyarrow). The parquet holds S3
+The parquet holds S3
 URIs and label/scalar values, not raw bytes: files stay in the content-addressed pool and
 a backend reads them through s3fs or downloads them, so a snapshot is metadata-sized and cheap to build inline.
 """

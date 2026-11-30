@@ -1,4 +1,4 @@
-"""Uniform error envelope: {"error": {"code": ..., "message": ...}} (same shape the Elysia gateway used)."""
+"""Uniform error envelope: {"error": {"code": ..., "message": ...}}."""
 
 import logging
 

@@ -2,8 +2,8 @@
  * EvaluationPanel – confusion matrix, per-class stats, and regression
  * metrics for a finished run, plus an entry point into the misclassified-
  * item grid (ErrorAnalysisGrid). This is what closes the loop from "the
- * model is 87% accurate" back to "here are the items it got wrong" — see
- * server/routes/training.ts's GET /runs/:runId/evaluation(/errors).
+ * model is 87% accurate" back to "here are the items it got wrong"
+ * (GET /api/runs/{runId}/evaluation and .../evaluation/errors).
  *
  * Axis/class labels always come from `report.idx2str` (the trained model's own
  * class-index order, read off its saved metadata server-side) —

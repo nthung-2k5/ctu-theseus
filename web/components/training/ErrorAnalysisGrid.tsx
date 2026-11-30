@@ -4,8 +4,7 @@
  * informative one — see server/omnitrain/domain/evaluate.py's `_top_errors`).
  * Each row renders the item's own content (image/audio/text) alongside
  * actual vs. predicted label, so a suspected mislabel can be spotted without
- * leaving this tab — see server/routes/training.ts's
- * GET /runs/:runId/evaluation/errors.
+ * leaving this tab (GET /api/runs/{runId}/evaluation/errors).
  */
 
 import { Badge, Button, Card, Group, Image, Pagination, Select, Stack, Text, Title } from '@mantine/core'

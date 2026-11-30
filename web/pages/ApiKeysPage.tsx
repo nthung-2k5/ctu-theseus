@@ -1,8 +1,7 @@
 /**
  * API Keys page – issue/list/revoke the bearer credentials the hosted
- * prediction API accepts (POST /api/v1/predict/:runId — see
- * server/routes/api-v1.ts). Only a hash of a key is ever stored server-side
- * (server/db/schema.ts's apiKeys.keyHash), so the raw value is shown
+ * prediction API accepts (POST /api/v1/predict/{runId}). Only a hash of a key
+ * is ever stored server-side (api_keys.key_hash), so the raw value is shown
  * exactly once, right after creation — losing it means generating a new one.
  */
 

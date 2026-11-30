@@ -1,6 +1,6 @@
 """S3 teardown for project / version / run deletes.
 
-Ported from server/lib/cleanup.ts. Cleanup is best-effort by design: a failed object delete is
+Cleanup is best-effort by design: a failed object delete is
 logged and skipped, never allowed to block deleting the database row the user asked for.
 
 Callers delete the S3 objects BEFORE the database rows (the object keys live in those rows).

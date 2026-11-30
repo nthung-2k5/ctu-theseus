@@ -10,7 +10,9 @@ events, auth) and the S3 key layout. This file covers just this package.
 
 ## Running
 
-Managed by the Aspire AppHost (`../apphost.mts`, `addDockerfileBuilder('api', './server', ...)`).
+Managed by the Aspire AppHost (`../apphost.mts`, `addPythonApp('api', './server', 'main.py')`), which runs the API on
+the host with `uv`, so it uses the host's Python and GPU. There is no API Dockerfile (only the remote training
+worker has one, `Dockerfile.worker`).
 Normally you don't run this directly: `aspire run` from the repo root starts it alongside
 Postgres and RustFS. To run it standalone (needs Postgres 18 and an S3-compatible store):
 
@@ -111,7 +113,7 @@ tests/                  pytest; DB tests need Postgres 18 and skip when it is un
   `services/model_cache.py` (LRU, `INFERENCE_MODEL_CACHE_SIZE`), and `POST /api/inference/{runId}/warm`
   preloads one.
 - **Templates are package data** (`omnitrain/plugins/export/templates/`), read from the installed package,
-  and must be present in the Docker image (the Dockerfile copies the whole project).
+  so whatever packages the server must ship that folder with it.
 - **Postgres generic plans.** After a prepared statement has run five times, Postgres may switch to
   a generic plan in which a bind parameter in an `ON CONFLICT ... WHERE` cannot match a partial
   unique index. The classify path therefore writes that predicate as a literal; keep it that way.

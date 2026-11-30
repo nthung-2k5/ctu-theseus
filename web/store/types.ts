@@ -53,8 +53,8 @@ export type SweepStatusValue = 'running' | 'completed' | 'canceled'
 
 /* ── Evaluation ── */
 /* Mirrors server/omnitrain/domain/evaluate.py's report.json shape (ingested */
-/* verbatim into runEvaluations.report — see server/lib/microservice.ts) */
-/* and the runEvaluations row GET /runs/:runId/evaluation returns.       */
+/* verbatim into run_evaluations.report) and the row that                */
+/* GET /api/runs/{runId}/evaluation returns.                             */
 
 export type EvaluationStatus = 'success' | 'failed'
 export type EvaluationSplitUsed = SplitType | 'full'

@@ -1,7 +1,7 @@
 /**
  * SweepDetailPanel – trial leaderboard for one sweep, plus a
  * hyperparameter-vs-score scatter for whichever swept knob is numeric.
- * Every trial is an ordinary training run (see server/lib/sweep.ts), so
+ * Every trial is an ordinary training run (see server/omnitrain/services/sweep.py), so
  * this is the Phase 1 evaluation data (the task's headline score and macroF1,
  * already denormalized onto the run) filtered down to one sweep's runs — no
  * separate metrics pipeline for sweeps.

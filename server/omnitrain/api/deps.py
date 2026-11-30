@@ -1,4 +1,4 @@
-"""FastAPI dependencies: the equivalent of the Elysia .macro() guards in server/routes/auth.ts.
+"""FastAPI dependencies: authentication, ownership checks, rate limiting and the CSRF origin check.
 
 Three auth surfaces stay distinct:
   * current_user_id  - browser session (JWT access cookie), for everything under /api

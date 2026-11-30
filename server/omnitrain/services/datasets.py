@@ -1,7 +1,4 @@
-"""Dataset pool logic: dedup hashing, item creation, deletion, and split planning.
-
-Ported from the helpers and inline logic of server/routes/datasets.ts.
-"""
+"""Dataset pool logic: dedup hashing, item creation, deletion, and split planning."""
 
 import asyncio
 import hashlib

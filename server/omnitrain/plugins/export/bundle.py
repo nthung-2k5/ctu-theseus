@@ -1,4 +1,4 @@
-"""Assemble an export bundle zip and upload it (ported from server/lib/export/bundle.ts).
+"""Assemble an export bundle zip and upload it.
 
 assemble_files() is pure (bytes in, file list out) and delegates the layout to the export format
 class (omnitrain/plugins/export/formats/), so each format's layout can be tested on its own. build_bundle() is

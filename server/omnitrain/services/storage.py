@@ -1,4 +1,4 @@
-"""S3 access and the canonical key layout, merged from server/lib/storage.ts and server/services/storage.py.
+"""S3 access and the canonical key layout.
 
 Every function here is synchronous (boto3). Call them from async code via an executor, never
 directly on the event loop.
@@ -16,7 +16,7 @@ theseus-training/
   {runId}/evaluation/report.json             bounded evaluation report
   {runId}/evaluation/predictions.parquet     full per-row predictions
 theseus-models/
-  {runId}/model.{onnx|pt2}                   converted export artifacts (shared by formats)
+  {runId}/model.{onnx|zip}                   converted export artifacts (shared by formats)
   {runId}/bundles/{exportId}.zip             assembled devkit/app bundles
   {runId}/expected.json                      golden sample for verify scripts
   custom/{modelId}/bundle.zip                a bring-your-own model upload, see custom_models.py
