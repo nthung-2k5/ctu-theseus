@@ -14,6 +14,7 @@ explicitly ask you to.
 
 ```bash
 cd web    && bun run generate                  # Orval -> web/lib/api/generated (gitignored); needed before tsc on a fresh clone
+cd web    && bun run test                    # bun test over lib/ and components/ (CI runs it)
 cd web    && bunx tsc --noEmit -p tsconfig.app.json
 cd web    && bun run build                   # tsc -b && vite build — the strongest single signal for web
 cd server && uv run pytest               # pytest, server/tests/** (needs a Postgres 18 test DB; DB tests skip cleanly without one)

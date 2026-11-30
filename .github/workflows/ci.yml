@@ -61,7 +61,7 @@ jobs:
         run: uv run python scripts/export_schema.py --check
 
   web:
-    name: Frontend (build)
+    name: Frontend (tests + build)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -70,6 +70,9 @@ jobs:
           bun-version: latest
       - name: Install web deps
         run: bun install --frozen-lockfile
+        working-directory: web
+      - name: Unit tests
+        run: bun run test
         working-directory: web
       # `bun run build` regenerates the Orval client from schema/openapi.json first (prebuild).
       - name: Build

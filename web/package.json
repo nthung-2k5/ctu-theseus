@@ -7,6 +7,7 @@
     "generate": "orval",
     "predev": "orval",
     "dev": "vite",
+    "test": "bun test lib components",
     "prebuild": "orval",
     "build": "tsc -b tsconfig.json && vite build",
     "preview": "vite preview"

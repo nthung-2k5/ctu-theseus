@@ -454,6 +454,7 @@ fresh Alembic baseline, not a migration from the old Drizzle one.
 cd server && uv run pytest              # needs Postgres 18 (TEST_DATABASE_URI); DB tests skip otherwise
 cd server && uv run ruff check . && uv run ruff format --check .
 cd web && bun run generate                  # Orval client from schema/openapi.json (output is gitignored)
+cd web && bun run test
 cd web && bunx tsc --noEmit -p tsconfig.app.json
 cd web && bun run build                     # regenerates the client, then tsc -b && vite build
 bunx biome check .                          # lint/format for web/ and apphost.mts
