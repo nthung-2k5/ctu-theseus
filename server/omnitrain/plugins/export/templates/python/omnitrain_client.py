@@ -38,6 +38,9 @@ Implements preprocessing for:
     Hugging Face token classifier) — the same call and result; the model's own tokenizer reads the
     words, and a word is tagged by the first token that covers it.
 
+When preprocessing.json has `datasetPreprocessing`, the training snapshot was preprocessed, and every input is
+put through the same steps first: give this client raw files and values.
+
 Every other input type (a scikit-learn text model) raises
 NotImplementedError with a pointer to preprocessing.json so you can adapt preprocessing yourself —
 text tokenization in particular depends on the chosen encoder's own vocabulary (a scikit-learn TF-IDF
@@ -47,10 +50,12 @@ reconstructed from preprocessing.json alone. See README.md.
 
 from __future__ import annotations
 
+import io
 import json
 import math
 import re
 import struct
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -243,7 +248,182 @@ def _non_max_suppression(
     return kept
 
 
+# -- Dataset preprocessing -----------------------------------------------------------------------------------------
+# `datasetPreprocessing` (recipe "dataset_ops_v1") is the preprocessing the training SNAPSHOT was built with. The model
+# learned from its output, so every raw input goes through it before the model's own recipe above. Each function does
+# exactly what the platform did, including re-encoding a changed file.
+
+_DATASET_OPS = {
+    "image_resize", "image_grayscale", "text_lowercase", "text_normalize_whitespace", "audio_resample",
+    "audio_to_mono", "video_resize", "video_resample_fps", "video_trim", "tabular_standardize", "tabular_min_max",
+}  # fmt: skip
+
+
+def _dataset_ops(manifest: dict) -> list[dict]:
+    """The manifest's dataset preprocessing ops in order, or none. Refuses what this client does not implement: a
+    skipped step would give confident, wrong predictions."""
+    recipe = manifest.get("datasetPreprocessing")
+    if not recipe:
+        return []
+    if recipe.get("recipe") != "dataset_ops_v1":
+        raise NotImplementedError(f"Unknown dataset preprocessing recipe {recipe.get('recipe')!r}. Adapt this client.")
+    unknown = sorted({op["id"] for op in recipe["ops"]} - _DATASET_OPS)
+    if unknown:
+        raise NotImplementedError(f"This client does not implement the preprocessing op(s) {', '.join(unknown)}")
+    return recipe["ops"]
+
+
+def _replay_image(path: str | Path, ops: list[dict]):
+    """The image as the model's own recipe should read it, after the dataset ops (a PIL image)."""
+    from PIL import Image, ImageOps
+
+    img = ImageOps.exif_transpose(Image.open(path))
+    if img.mode not in ("RGB", "L"):
+        img = img.convert("RGB")
+    for op in ops:
+        if op["id"] == "image_grayscale":
+            img = img.convert("L")
+            continue
+        width, height = op["params"]["width"], op["params"]["height"]
+        if op["params"]["mode"] == "stretch":
+            img = img.resize((width, height), Image.Resampling.BICUBIC)
+            continue
+        scale = min(width / img.width, height / img.height)
+        new_width, new_height = max(1, round(img.width * scale)), max(1, round(img.height * scale))
+        resized = img.resize((new_width, new_height), Image.Resampling.BICUBIC)
+        canvas = Image.new(img.mode, (width, height))
+        canvas.paste(resized, ((width - new_width) // 2, (height - new_height) // 2))
+        img = canvas
+    if Path(path).suffix.lower() in (".jpg", ".jpeg"):
+        # The platform stored the result of a JPEG as a JPEG again, so the model saw that compression too.
+        buffer = io.BytesIO()
+        img.save(buffer, format="JPEG", quality=92)
+        img = Image.open(io.BytesIO(buffer.getvalue()))
+    return img
+
+
+def _replay_audio(samples: np.ndarray, rate: int, ops: list[dict]) -> tuple[np.ndarray, int]:
+    """`(channels, frames)` float32 after the dataset ops, as read back from the 16-bit WAV the platform stored."""
+    for op in ops:
+        if op["id"] == "audio_to_mono":
+            if samples.shape[0] > 1:
+                samples = np.mean(samples, axis=0, keepdims=True).astype(np.float32)
+            continue
+        target = op["params"]["sampleRateHz"]
+        if rate == target:
+            continue
+        frames = samples.shape[1]
+        new_frames = max(1, round(frames * target / rate))
+        positions = np.linspace(0, frames - 1, new_frames)
+        source = np.arange(frames)
+        samples = np.stack([np.interp(positions, source, channel) for channel in samples]).astype(np.float32)
+        rate = target
+    pcm = (np.clip(samples, -1.0, 1.0) * 32767.0).astype(np.int16)
+    return pcm.astype(np.float32) / 32767.0, rate
+
+
+def _replay_video(path: str | Path, ops: list[dict], directory: str) -> str | Path:
+    """The path of the video to sample: `path` itself when no op changes it, else a WebM in `directory` written the
+    way the platform wrote its copy."""
+    import cv2
+
+    capture = cv2.VideoCapture(str(path))
+    try:
+        if not capture.isOpened():
+            raise ValueError(f"Could not open the video {path}")
+        fps = float(capture.get(cv2.CAP_PROP_FPS))
+        decoded = []
+        while True:
+            ok, bgr = capture.read()
+            if not ok:
+                break
+            decoded.append(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
+    finally:
+        capture.release()
+    if not decoded:
+        raise ValueError("The video has no decodable frames")
+    frames = np.stack(decoded)
+
+    changed = False
+    for op in ops:
+        params = op["params"]
+        count, height, width = frames.shape[:3]
+        if op["id"] == "video_resize":
+            scale = params["shortEdge"] / min(height, width)
+            new_width, new_height = (max(2, 2 * round(v * scale / 2)) for v in (width, height))
+            if (new_width, new_height) == (width, height):
+                continue
+            how = cv2.INTER_AREA if scale < 1 else cv2.INTER_LINEAR
+            frames = np.stack([cv2.resize(f, (new_width, new_height), interpolation=how) for f in frames])
+        elif op["id"] == "video_resample_fps":
+            target = params["targetFps"]
+            if fps <= target:
+                continue
+            new_count = max(1, round(count * target / fps))
+            picks = np.minimum((np.arange(new_count) * fps / target).astype(int), count - 1)
+            frames, fps = frames[picks], float(target)
+        else:  # video_trim
+            keep = max(1, round(params["maxSeconds"] * fps))
+            if count <= keep:
+                continue
+            start = 0 if params["keep"] == "start" else (count - keep) // 2
+            frames = frames[start : start + keep]
+        changed = True
+    if not changed:
+        return path
+
+    out = str(Path(directory) / "preprocessed.webm")
+    writer = cv2.VideoWriter(out, cv2.VideoWriter_fourcc(*"VP80"), fps, (frames.shape[2], frames.shape[1]))
+    if not writer.isOpened():
+        raise ValueError("This OpenCV build cannot write the WebM the preprocessing needs")
+    try:
+        for frame in frames:
+            writer.write(cv2.cvtColor(frame, cv2.COLOR_RGB2BGR))
+    finally:
+        writer.release()
+    return out
+
+
+def _replay_text(text: str, ops: list[dict]) -> str:
+    for op in ops:
+        text = text.lower() if op["id"] == "text_lowercase" else re.sub(r"\s+", " ", text).strip()
+    return text
+
+
+def _replay_record(record: dict, ops: list[dict]) -> dict:
+    """One row after the dataset ops. A number given as text is read as a number for the columns an op was fitted
+    on, so it cannot reach the model unscaled."""
+    fitted = {column for op in ops for column in (op.get("state") or {})}
+    out = dict(record)
+    for key, value in out.items():
+        if hasattr(value, "item"):
+            value = out[key] = value.item()
+        if key in fitted and isinstance(value, str):
+            try:
+                number = float(value)
+            except ValueError:
+                continue
+            if math.isfinite(number):
+                out[key] = number
+    for op in ops:
+        state = op.get("state") or {}
+        for key, value in out.items():
+            number = isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+            if not number or key not in state:
+                continue
+            first, second = state[key]
+            if op["id"] == "tabular_standardize":  # (mean, standard deviation)
+                if second > 0:
+                    out[key] = (value - first) / second
+            elif second > first:  # tabular_min_max: (minimum, maximum)
+                out[key] = (value - first) / (second - first)
+    return out
+
+
 class OmniTrainClient:
+    # The dataset preprocessing ops from the manifest, applied to every input first.
+    _ops: list[dict] = []
+
     def __init__(
         self,
         model_path: str | Path = _HERE / "model.onnx",
@@ -255,6 +435,7 @@ class OmniTrainClient:
         self.input_specs: list[dict] = self.manifest["inputs"]
         self.input_spec = self.input_specs[0]
         self.output_spec = self.manifest["outputs"][0]
+        self._ops = _dataset_ops(self.manifest)
 
         onnx_input_names = [i.name for i in self.session.get_inputs()]
         self._onnx_input_names = {
@@ -337,6 +518,12 @@ class OmniTrainClient:
             "uses a naming scheme this client doesn't recognize."
         )
 
+    def _open_image(self, path: str | Path):
+        """The RGB image the model's own recipe starts from: the file, after any dataset preprocessing."""
+        from PIL import Image
+
+        return (_replay_image(path, self._ops) if self._ops else Image.open(path)).convert("RGB")
+
     def _preprocess_image(self, path: str | Path) -> np.ndarray:
         from PIL import Image
 
@@ -344,7 +531,7 @@ class OmniTrainClient:
         height = pp.get("height", 224)
         width = pp.get("width", 224)
 
-        img = Image.open(path).convert("RGB")
+        img = self._open_image(path)
         mode = (self.input_spec.get("imageResize") or {}).get("mode")
         if mode is None:
             img = img.resize((width, height))  # the whole image squashed to the target size
@@ -419,6 +606,12 @@ class OmniTrainClient:
         itself (a `str`) for a `text` input, or a `{column: value}` dict — one entry per
         input feature — for a tabular (`number`-only) model.
         """
+        if self._ops:
+            # Images and audio are preprocessed where they are read; text and rows right here.
+            if isinstance(value, dict):
+                value = _replay_record(value, self._ops)
+            elif self._kind in ("text", "tags"):
+                value = _replay_text(str(value), self._ops)
         if self._kind == "detection":
             return self.detect(value)
         if self._kind == "video":
@@ -473,7 +666,7 @@ class OmniTrainClient:
         height, width = resize["size"]
         pad_value = resize.get("padValue", 114)
 
-        img = Image.open(path).convert("RGB")
+        img = self._open_image(path)
         original_width, original_height = img.size
         scale = min(height / original_height, width / original_width)
         new_width, new_height = round(original_width * scale), round(original_height * scale)
@@ -610,7 +803,11 @@ class OmniTrainClient:
 
     def _classify_video(self, path: str | Path, top_k: int) -> dict[str, float]:
         """Class probabilities of a video: each clip's logits through a softmax, averaged over the clips."""
-        clips = self._video_clips(path)
+        if self._ops:
+            with tempfile.TemporaryDirectory() as directory:
+                clips = self._video_clips(_replay_video(path, self._ops, directory))
+        else:
+            clips = self._video_clips(path)
         raw = self.session.run([self._onnx_output_name], {self._onnx_input_names[self.input_spec["name"]]: clips})[0]
         logits = np.asarray(raw).reshape(len(clips), -1)
         probs = np.mean([_softmax(row) for row in logits], axis=0)
@@ -628,6 +825,8 @@ class OmniTrainClient:
         recipe = self._audio_recipe
         stft, mel, norm = recipe["stft"], recipe["mel"], recipe["normalization"]
         samples, rate = _decode_audio(path)
+        if self._ops:
+            samples, rate = _replay_audio(samples, rate, self._ops)
         mono = samples.mean(axis=0, dtype=np.float64)
         if not len(mono):
             raise ValueError("The recording has no samples")

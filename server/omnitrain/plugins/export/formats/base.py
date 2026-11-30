@@ -47,6 +47,7 @@ class BundleContext:
             self.artifact_filename,
             self.golden is not None,
             self.kind,
+            tuple(op["id"] for op in (self.preprocessing.get("datasetPreprocessing") or {}).get("ops", [])),
         )
 
     @property

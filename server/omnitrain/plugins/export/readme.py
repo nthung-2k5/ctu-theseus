@@ -131,6 +131,25 @@ class ReadmeVars:
     has_verify: bool
     # What the client does: "standard", "detection", "video", "audio", "text" or "hf_text" (see BundleContext.kind).
     kind: str = "standard"
+    # The ids of the snapshot preprocessing ops in `datasetPreprocessing`, in order.
+    dataset_ops: tuple[str, ...] = ()
+
+
+def _dataset_section(v: ReadmeVars, *, bare: bool = False) -> str:
+    if not v.dataset_ops:
+        return ""
+    who = (
+        "Code you write around the model must apply these steps, in this order, to a raw input before the model's own "
+        "recipe."
+        if bare
+        else "The client applies these steps to every input before the model's own recipe, so give it raw files and "
+        "values: preprocessing them yourself would apply it twice."
+    )
+    return (
+        "\n## Dataset preprocessing\n\nThe training snapshot was built with preprocessing "
+        f"({', '.join(f'`{op}`' for op in v.dataset_ops)}). `preprocessing.json` lists the steps, with the values "
+        f"fitted on the training split, under `datasetPreprocessing`. {who}\n"
+    )
 
 
 def _header(v: ReadmeVars) -> str:
@@ -146,7 +165,7 @@ def model_readme(v: ReadmeVars) -> str:
 - `labels.txt`: one class name per line, in the same order as `preprocessing.json`'s output classes (if this is a classification task).
 
 This is the bare artifact only, with no client code. `preprocessing.json` has everything needed to reconstruct the input pipeline yourself; see the devkit export formats for a working reference implementation.
-"""
+{_dataset_section(v, bare=True)}"""
 
 
 def app_readme(v: ReadmeVars, info: dict[str, Any]) -> str:
@@ -165,7 +184,7 @@ A {info["label"]}: runs fully on-device (or in-browser), no server involved.
 ## Limitation
 
 {info.get("limitation", APP_LIMITATION)}
-
+{_dataset_section(v)}
 ## Quick start
 
 ```bash
@@ -198,7 +217,7 @@ Generated {info["label"]} inference client: wraps the ONNX model with the same p
 ## Limitation
 
 {info["limitation"]}
-
+{_dataset_section(v)}
 ## Dependencies
 
 ```
