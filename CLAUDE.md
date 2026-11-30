@@ -294,6 +294,16 @@ for a leftover `pytest.exe` before re-running (Git Bash's `ps` cannot see native
     are on disk), and the fine-tuned network is saved as a self-contained Hugging Face folder so serving never needs
     the original files. Load the backbone strictly and replace only the head: `ignore_mismatched_sizes=True` silently
     re-initialises any mismatched backbone tensor with random weights.
+- **YOLO weights are never unpickled by anything but the process that trained them.** An Ultralytics `.pt` is a
+  pickle and a run's results may have been written by a remote worker, so `yolo/train.py` saves only tensors
+  (`model.safetensors`, `yolo/weights.py`) plus the catalog `architecture` id in `names.json`, and `yolo/model.load`
+  rebuilds the network from the YAML **inside the ultralytics package**, with a strict `load_state_dict`. Never load a
+  `.pt` or a YAML taken from a run's results (Ultralytics' `parse_model` resolves module names through the globals
+  of `ultralytics.nn.tasks`, so a YAML is as dangerous as a pickle). A conversion loads its own private copy
+  (`source_dir`), and sets `pt_path` so the export is written into its work folder and not the current directory.
+  Runs from before this have only `best.pt`: `server/scripts/yolo_legacy_safetensors.py` converts those the server
+  trained itself. `tests/test_yolo_weights.py` builds real networks; the train-for-real check is
+  `YOLO_SMOKE=1 uv run python -m pytest tests/test_yolo_smoke.py`.
 - **Bounding boxes are one annotation each.** Object detection stores one `bounding_box` annotation
   per box with a `class_id`, and `label_structured = {x, y, w, h}`: top-left corner and size, as
   fractions (0..1) of the displayed image. An image with nothing in it carries one class-less

@@ -18,7 +18,7 @@ from omnitrain.schemas.common import ApiModel
 #      (a worker on 2 would train without them and not say so)
 #   4  the `pytorch` backend can train a bring-your-own image model on a worker (a run's config carries `custom`, and
 #      what it uploads is a Hugging Face folder); a worker on 3 would try to build it as a torchvision model
-PROTOCOL_VERSION = 4
+PROTOCOL_VERSION = 5
 
 
 class WorkerClaimBody(ApiModel):

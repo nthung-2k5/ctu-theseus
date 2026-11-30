@@ -4,6 +4,7 @@ and the upload. `YOLO` itself is replaced by a fake that fires the same callback
 
 import json
 import os
+import shutil
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -103,6 +104,8 @@ def env(monkeypatch, tmp_path):
     FakeYOLO.instances, FakeYOLO.epochs, FakeYOLO.write_best = [], 2, True
     uploads: list[dict] = []
     monkeypatch.setattr(train_mod, "_yolo_class", lambda: FakeYOLO)
+    # The fake checkpoint is not a real one; test_yolo_weights.py covers the conversion itself.
+    monkeypatch.setattr(train_mod.weights, "save_safetensors", lambda src, dst: shutil.copyfile(src, dst))
     monkeypatch.setattr(train_mod.pd, "read_parquet", lambda uri: make_df())
     monkeypatch.setattr(runtime, "device", lambda: "cpu")
     monkeypatch.setattr(runtime, "cache_dir", lambda: tmp_path / "cache")
@@ -207,7 +210,8 @@ def test_uploads_the_best_weights_names_and_metrics_but_not_plots_or_last_pt(env
     (upload,) = env.uploads
     assert upload["bucket"] == C.BUCKET_TRAINING
     assert upload["prefix"] == "run-1/results/"
-    assert upload["files"] == ["args.yaml", "best.pt", "names.json", "results.csv"]
+    # Tensors only: no `.pt` ever leaves the training host.
+    assert upload["files"] == ["args.yaml", "model.safetensors", "names.json", "results.csv"]
 
 
 def test_names_json_is_derived_from_the_trained_models_class_order(env):
@@ -218,6 +222,7 @@ def test_names_json_is_derived_from_the_trained_models_class_order(env):
     train_mod.train(ctx)
 
     names = env.uploads[0]["names"]
+    assert names["architecture"] == "yolo11n-cls"
     assert names["names"] == ["bird", "dog", "cat"]
     assert (names["imgsz"], names["imageColumn"], names["outputName"], names["task"]) == (
         224,
@@ -238,7 +243,7 @@ def test_falls_back_to_last_pt_when_no_best_checkpoint_was_written(env):
     FakeYOLO.write_best = False
     ctx, _ = make_ctx(env)
     train_mod.train(ctx)
-    assert "best.pt" in env.uploads[0]["files"]
+    assert "model.safetensors" in env.uploads[0]["files"]
 
 
 def test_the_workdir_is_removed_after_success_and_after_failure(env, monkeypatch):

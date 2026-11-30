@@ -23,7 +23,7 @@ from opentelemetry import trace
 
 from omnitrain.core import constants as C
 from omnitrain.plugins.backends.base import TrainContext
-from omnitrain.plugins.backends.yolo import data, runtime
+from omnitrain.plugins.backends.yolo import data, runtime, weights
 from omnitrain.plugins.backends.yolo.model import YoloLoadedModel
 from omnitrain.plugins.backends.yolo.model import load as load_model
 from omnitrain.services import storage
@@ -204,13 +204,14 @@ def train(run: TrainContext) -> YoloLoadedModel:
             )
 
         run_dir = runs_dir / "run"
-        weights = run_dir / "weights" / runtime.WEIGHTS_FILENAME
-        if not weights.is_file():
-            weights = run_dir / "weights" / "last.pt"
+        checkpoint = run_dir / "weights" / "best.pt"
+        if not checkpoint.is_file():
+            checkpoint = run_dir / "weights" / "last.pt"
 
         meta = {
             "schemaVersion": 1,
             "task": cfg["task"],
+            "architecture": cfg["model"],
             "imgsz": cfg["train"]["imgsz"],
             "imageColumn": cfg["imageColumn"],
             "outputName": cfg["labelColumn"],
@@ -218,7 +219,8 @@ def train(run: TrainContext) -> YoloLoadedModel:
         }
         stage = workdir / "upload"
         stage.mkdir()
-        shutil.copyfile(weights, stage / runtime.WEIGHTS_FILENAME)
+        # The `.pt` stays here: what leaves the training host is tensors only (see weights.py).
+        weights.save_safetensors(str(checkpoint), str(stage / runtime.WEIGHTS_FILENAME))
         (stage / runtime.METADATA_FILENAME).write_text(json.dumps(meta, indent=2), encoding="utf-8")
         for name in _UPLOADED:
             if (run_dir / name).is_file():

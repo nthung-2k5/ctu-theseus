@@ -111,7 +111,7 @@ def test_train_load_predict_evaluate_and_export_with_the_real_library(tmp_path, 
     model = YoloBackend.train(ctx)
     assert isinstance(model, YoloLoadedModel)
     assert not (tmp_path / "work").exists()
-    assert sorted(p.name for p in uploaded.iterdir()) == ["args.yaml", "best.pt", "names.json", "results.csv"]
+    assert sorted(p.name for p in uploaded.iterdir()) == ["args.yaml", "model.safetensors", "names.json", "results.csv"]
     # Early stopping (patience 10) may end training before EPOCHS; whatever ran is reported once per epoch, in order.
     epochs_run = [e for e, s, _ in reports if s == "validation"]
     assert epochs_run == list(range(1, len(epochs_run) + 1)) and 1 <= len(epochs_run) <= EPOCHS
@@ -293,7 +293,7 @@ def test_detection_trains_serves_evaluates_and_exports_with_the_real_library(tmp
     # -- train
     model = YoloBackend.train(ctx)
     assert isinstance(model, YoloLoadedModel) and not (tmp_path / "work").exists()
-    assert sorted(p.name for p in uploaded.iterdir()) == ["args.yaml", "best.pt", "names.json", "results.csv"]
+    assert sorted(p.name for p in uploaded.iterdir()) == ["args.yaml", "model.safetensors", "names.json", "results.csv"]
     assert [(e, s) for e, s, _ in reports] == [(e, s) for e in (1, 2, 3) for s in ("train", "validation")]
     first_validation = reports[1][2]
     assert {"loss", "box_loss", "cls_loss", "dfl_loss", "precision", "recall", "mAP50", "mAP50-95"} <= set(

@@ -22,7 +22,7 @@ import pandas as pd
 
 from omnitrain.domain.predict import ClassificationClass, Detection, InferenceOutput
 from omnitrain.plugins.backends.base import LoadedModel, OutputSpec
-from omnitrain.plugins.backends.yolo import runtime
+from omnitrain.plugins.backends.yolo import runtime, weights
 from omnitrain.plugins.backends.yolo.data import split_s3_uri
 from omnitrain.services import storage
 
@@ -32,9 +32,11 @@ DETECT_CONFIDENCE = 0.25
 
 
 class YoloLoadedModel(LoadedModel):
-    def __init__(self, model: Any, meta: dict[str, Any]) -> None:
-        """`model` is a loaded `ultralytics.YOLO`; `meta` is the parsed `names.json`."""
+    def __init__(self, model: Any, meta: dict[str, Any], source_dir: str | None = None) -> None:
+        """`model` is a loaded `ultralytics.YOLO`; `meta` is the parsed `names.json`; `source_dir` is the folder
+        it was loaded from, which a conversion loads a private copy from."""
         self._model = model
+        self._source_dir = source_dir
         self._meta = meta
         self._kind: str = meta["task"]
         self._image_size: int = meta["imgsz"]
@@ -55,6 +57,10 @@ class YoloLoadedModel(LoadedModel):
     @property
     def yolo(self) -> Any:
         return self._model
+
+    @property
+    def source_dir(self) -> str | None:
+        return self._source_dir
 
     @property
     def lock(self) -> threading.Lock:
@@ -177,9 +183,15 @@ def _localize(path: str, scratch: str, index: int) -> str:
 
 
 def load(model_dir: str) -> YoloLoadedModel:
-    runtime.configure()
-    from ultralytics import YOLO
-
     root = Path(model_dir)
     meta = json.loads((root / runtime.METADATA_FILENAME).read_text(encoding="utf-8"))
-    return YoloLoadedModel(YOLO(str(root / runtime.WEIGHTS_FILENAME)), meta)
+    path = root / runtime.WEIGHTS_FILENAME
+    if not path.is_file() or "architecture" not in meta:
+        # A run trained before weights were stored as safetensors. Its `.pt` is deliberately not read here.
+        raise RuntimeError(
+            f"This YOLO run has no {runtime.WEIGHTS_FILENAME}. If it was trained on this server, convert it with "
+            "`uv run python scripts/yolo_legacy_safetensors.py`; otherwise train it again."
+        )
+    runtime.configure()
+    yolo = weights.load_network(path, meta["architecture"], meta["task"], list(meta["names"]), meta["imgsz"])
+    return YoloLoadedModel(yolo, meta, source_dir=str(root))

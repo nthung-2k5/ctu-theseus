@@ -3,6 +3,7 @@ which export formats are offered. `YOLO` itself is a fake here; test_yolo_smoke.
 
 import json
 import os
+import shutil
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -295,6 +296,7 @@ def train_env(monkeypatch, tmp_path, downloads):
     FakeDetectYOLO.names = {0: "cat", 1: "dog"}
     uploads: list[dict] = []
     monkeypatch.setattr(train_mod, "_yolo_class", lambda: FakeDetectYOLO)
+    monkeypatch.setattr(train_mod.weights, "save_safetensors", lambda src, dst: shutil.copyfile(src, dst))
     monkeypatch.setattr(train_mod.pd, "read_parquet", lambda uri: make_df())
     monkeypatch.setattr(runtime, "device", lambda: "cpu")
     monkeypatch.setattr(runtime, "cache_dir", lambda: tmp_path / "cache")
@@ -363,7 +365,7 @@ class TestTraining:
         train_mod.train(ctx)
 
         (upload,) = train_env.uploads
-        assert upload["files"] == ["args.yaml", "best.pt", "names.json", "results.csv"]
+        assert upload["files"] == ["args.yaml", "model.safetensors", "names.json", "results.csv"]
         meta = upload["meta"]
         assert (meta["task"], meta["imgsz"], meta["outputName"], meta["imageColumn"]) == (
             "detect",

@@ -176,7 +176,7 @@ theseus-datasets/
 theseus-training/
   {runId}/config.yaml                        the backend's compiled training config
   {runId}/results/                           the backend's own output (PyTorch: model, names.json;
-                                             YOLO: best.pt, names.json, results.csv)
+                                             YOLO: model.safetensors, names.json, results.csv)
 
 theseus-models/
   {runId}/model.{onnx|zip}                   converted export artifacts (shared by formats)

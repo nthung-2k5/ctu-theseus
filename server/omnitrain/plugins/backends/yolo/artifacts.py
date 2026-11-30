@@ -17,24 +17,25 @@ ARTIFACTS: dict[str, Artifact] = {"onnx": Artifact("onnx", ARTIFACT_FILENAMES["o
 def convert(model: Any, artifact_id: str, workdir: str) -> str:
     """Export `model` (a `YoloLoadedModel`) and return the path of the written file.
 
-    Ultralytics writes the exported file next to the weights it was loaded from. That is the downloaded model
-    cache, which is shared with serving, so the export runs on a private copy under `workdir` instead.
+    Exporting changes the network it is given (it fuses layers), and `model` may be the cached instance that is
+    serving requests, so the export runs on a private copy loaded from the same files.
     """
-    from omnitrain.plugins.backends.yolo import runtime
+    from omnitrain.plugins.backends.yolo.model import load
 
     artifact = ARTIFACTS[artifact_id]
-    runtime.configure()
-    from ultralytics import YOLO
+    if model.source_dir is None:
+        raise RuntimeError("This YOLO model was not loaded from a folder, so it cannot be converted")
+    private = load(model.source_dir).yolo
 
     scratch = os.path.join(workdir, "yolo-export")
     os.makedirs(scratch, exist_ok=True)
-    weights = os.path.join(scratch, runtime.WEIGHTS_FILENAME)
-    shutil.copyfile(model.yolo.ckpt_path, weights)
+    # Ultralytics writes the export beside `pt_path`; without one it would write into the current directory.
+    private.model.pt_path = os.path.join(scratch, "model.pt")
 
     # simplify=False: the simplifier is an optional package Ultralytics would try to pip install.
     # nms=False and dynamic=False: the plain, fixed-size graph every generated client can run. For detection that
     # means the raw candidate boxes (see manifest.py), with non-maximum suppression left to the client.
-    exported = YOLO(weights).export(
+    exported = private.export(
         format="onnx", imgsz=model.meta["imgsz"], simplify=False, dynamic=False, nms=False, device="cpu"
     )
 

@@ -101,20 +101,15 @@ def test_s3_uris_are_fetched_to_a_local_file_but_local_paths_are_used_as_they_ar
 
 def test_load_reads_names_and_weights_from_the_downloaded_run(monkeypatch, tmp_path):
     import json
-    import sys
 
-    loaded = []
-
-    class FakeUltralytics:
-        class YOLO:
-            def __init__(self, path):
-                loaded.append(path)
-
+    calls = []
     monkeypatch.setattr(runtime, "configure", lambda: None)
-    monkeypatch.setitem(sys.modules, "ultralytics", FakeUltralytics)
-    (tmp_path / "names.json").write_text(json.dumps(META))
+    monkeypatch.setattr(model_mod.weights, "load_network", lambda *args: calls.append(args) or object())
+    (tmp_path / "names.json").write_text(json.dumps({**META, "architecture": "yolo11n-cls"}))
+    (tmp_path / "model.safetensors").write_bytes(b"tensors")
 
     result = model_mod.load(str(tmp_path))
 
-    assert loaded == [str(tmp_path / "best.pt")]
+    assert calls == [(tmp_path / "model.safetensors", "yolo11n-cls", "classify", ["cat", "dog", "bird"], 224)]
     assert result.output.labels == ["cat", "dog", "bird"]
+    assert result.source_dir == str(tmp_path)

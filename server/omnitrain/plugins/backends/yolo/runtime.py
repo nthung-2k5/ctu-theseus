@@ -14,7 +14,8 @@ from pathlib import Path
 from omnitrain.settings import get_settings
 
 # Files a trained run uploads under its results prefix (and `load` reads back from the downloaded copy).
-WEIGHTS_FILENAME = "best.pt"
+# safetensors, never a `.pt`: see `weights.py`.
+WEIGHTS_FILENAME = "model.safetensors"
 # Class names in model index order plus what inference needs to know (image size, input/output names).
 # Written from the trained model itself: it is the only source of truth for the class order.
 METADATA_FILENAME = "names.json"
