@@ -35,7 +35,14 @@ def main() -> None:
         run_migrations()
     from omnitrain.api.app import app
 
-    uvicorn.run(app, host="0.0.0.0", port=settings.port, log_config=None)
+    uvicorn.run(
+        app,
+        host="0.0.0.0",
+        port=settings.port,
+        log_config=None,
+        proxy_headers=True,
+        forwarded_allow_ips=settings.forwarded_allow_ips,
+    )
 
 
 if __name__ == "__main__":

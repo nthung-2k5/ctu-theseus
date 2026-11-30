@@ -29,6 +29,7 @@ Environment (Aspire injects all of these; `omnitrain/settings.py` is the referen
 | `S3_PUBLIC_ENDPOINT` | where the *browser* reaches the object store, used only to sign download URLs; defaults to `S3_ENDPOINT`. Needed when the API runs in a container (Aspire), where `S3_ENDPOINT` is a container-network hostname a browser cannot resolve |
 | `JWT_SECRET` | signs access tokens |
 | `ALLOWED_ORIGINS` | extra origins allowed to make cookie-authenticated writes |
+| `FORWARDED_ALLOW_IPS` | proxy addresses whose `X-Forwarded-For` is believed (default `127.0.0.1`). Login and registration are rate limited per client address (20 sign-ins a minute, 5 registrations an hour, and 10 failed sign-ins per account per 15 minutes), so a proxy not listed here makes all users share one allowance |
 | `ENVIRONMENT` | `production` requires the values above explicitly and makes cookies Secure |
 | `COOKIE_SECURE`, `PORT`, `TEMP_DIR`, `INFERENCE_*`, `JOB_*` | tuning |
 

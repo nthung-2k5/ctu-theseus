@@ -90,9 +90,17 @@ async def db(database_url, monkeypatch):
 
 
 @pytest.fixture
-async def app(db):
+async def app(db, monkeypatch):
     """The real app with a started event writer (routes that cancel or emit need one)."""
     from omnitrain.api.app import create_app
+    from omnitrain.api.routers import auth as auth_routes
+    from omnitrain.auth import rate_limit
+
+    # Every test client has the same address, and many tests register or sign in often. The limits' own tests
+    # (test_routes_auth_limits.py) put the real numbers back.
+    rate_limit.reset()
+    monkeypatch.setattr(auth_routes, "REGISTER_PER_IP_MAX", 10_000)
+    monkeypatch.setattr(auth_routes, "LOGIN_PER_IP_MAX", 10_000)
     from omnitrain.events import InProcessRunEventBus, set_event_bus, set_event_writer
     from omnitrain.events.writer import EventWriter
 

@@ -1,4 +1,4 @@
-"""In-process fixed-window rate limiter for the hosted prediction API.
+"""In-process fixed-window rate limiter for the hosted prediction API, login and registration.
 
 Per-process state is correct because the service is pinned to a single process (workers=1 is
 asserted at startup). Keys must never be raw secrets; use the API key hash.
@@ -12,6 +12,7 @@ from dataclasses import dataclass
 class _Window:
     count: int
     start: float
+    seconds: float
 
 
 @dataclass(frozen=True)
@@ -30,7 +31,7 @@ def check(key: str, max_requests: int, window_seconds: float, now: float | None 
     now = time.monotonic() if now is None else now
     w = _windows.get(key)
     if w is None or now - w.start >= window_seconds:
-        w = _Window(count=0, start=now)
+        w = _Window(count=0, start=now, seconds=window_seconds)
         _windows[key] = w
     w.count += 1
     retry_after = max(1, int(w.start + window_seconds - now) + 1)
@@ -42,10 +43,19 @@ def check(key: str, max_requests: int, window_seconds: float, now: float | None 
     )
 
 
-def sweep(window_seconds: float, now: float | None = None) -> int:
-    """Drop expired windows so the map does not grow for the life of a long-running process."""
+def refund(key: str) -> None:
+    """Take back one counted request. For a limit on FAILURES: count every attempt before doing the work, so that
+    parallel attempts cannot all slip in under the limit, and refund the ones that turn out fine."""
+    w = _windows.get(key)
+    if w is not None and w.count > 0:
+        w.count -= 1
+
+
+def sweep(now: float | None = None) -> int:
+    """Drop expired windows so the map does not grow for the life of a long-running process. Each window expires
+    after its own length: limits of different lengths share this map."""
     now = time.monotonic() if now is None else now
-    stale = [k for k, w in _windows.items() if now - w.start >= window_seconds]
+    stale = [k for k, w in _windows.items() if now - w.start >= w.seconds]
     for k in stale:
         del _windows[k]
     return len(stale)

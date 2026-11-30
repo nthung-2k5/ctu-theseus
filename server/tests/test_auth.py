@@ -46,7 +46,17 @@ def test_rate_limit_sweep_drops_only_expired_windows():
     rate_limit.reset()
     rate_limit.check("old", 1, 60, now=0.0)
     rate_limit.check("new", 1, 60, now=100.0)
-    assert rate_limit.sweep(60, now=120.0) == 1
+    rate_limit.check("long", 1, 900, now=0.0)  # a longer window is still running
+    assert rate_limit.sweep(now=120.0) == 1
+    assert not rate_limit.check("long", 1, 900, now=121.0).allowed
+
+
+def test_a_refunded_request_does_not_count_against_the_limit():
+    rate_limit.reset()
+    for _ in range(10):
+        assert rate_limit.check("k", 1, 60, now=0.0).allowed
+        rate_limit.refund("k")
+    rate_limit.refund("never-seen")  # harmless
 
 
 @pytest.mark.parametrize("argv", [["--workers", "2"], ["--workers=4"], ["--reload"]])

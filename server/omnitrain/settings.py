@@ -66,6 +66,9 @@ class Settings(BaseSettings):
     max_custom_model_bytes: int = Field(default=5 * 2**30, validation_alias="MAX_CUSTOM_MODEL_BYTES")
 
     port: int = Field(default=8000, validation_alias="PORT")
+    # Proxies (comma separated addresses) whose X-Forwarded-For is believed. The login and registration limits are
+    # per client address, so behind a proxy that is not listed here every user shares the proxy's one allowance.
+    forwarded_allow_ips: str = Field(default="127.0.0.1", validation_alias="FORWARDED_ALLOW_IPS")
 
     # Job runner
     job_poll_interval_seconds: float = 3.0

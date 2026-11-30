@@ -3,6 +3,9 @@
 The access token (short-lived JWT) and refresh token (opaque, hashed, rotating) both travel in
 HttpOnly cookies, so a native EventSource, which cannot set an Authorization header, is
 authenticated with no extra machinery.
+
+Login and registration are rate limited BEFORE any password is hashed: argon2 runs on two threads, so
+without a limit a burst of requests would queue every real sign-in behind it (and guess passwords freely).
 """
 
 import uuid
@@ -12,8 +15,16 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 
-from omnitrain.api.deps import ACCESS_COOKIE, REFRESH_COOKIE, SessionDep, UserId
+from omnitrain.api.deps import (
+    ACCESS_COOKIE,
+    REFRESH_COOKIE,
+    SessionDep,
+    UserId,
+    client_ip,
+    enforce_rate_limit,
+)
 from omnitrain.api.errors import envelope
+from omnitrain.auth import rate_limit
 from omnitrain.auth import refresh as refresh_tokens
 from omnitrain.auth.jwt import create_access_token
 from omnitrain.auth.password import DUMMY_HASH, hash_password, verify_password
@@ -22,6 +33,18 @@ from omnitrain.schemas.auth import LoginBody, RegisterBody, UserResponse
 from omnitrain.settings import get_settings
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+# Sign-in attempts from one address, right or wrong.
+LOGIN_PER_IP_MAX = 20
+LOGIN_PER_IP_WINDOW_SECONDS = 60
+# FAILED sign-ins to one account, from anywhere. Someone can use this to lock an account out for the window,
+# which is the price of stopping a password being guessed from many addresses.
+LOGIN_FAILURES_PER_EMAIL_MAX = 10
+LOGIN_FAILURES_PER_EMAIL_WINDOW_SECONDS = 15 * 60
+REGISTER_PER_IP_MAX = 5
+REGISTER_PER_IP_WINDOW_SECONDS = 60 * 60
+
+_TOO_MANY = "Too many attempts: try again later"
 
 # Scoped to /api/auth (not just /refresh) so the browser also sends it to /logout, which must revoke it.
 REFRESH_PATH = "/api/auth"
@@ -61,7 +84,10 @@ def _promote_if_bootstrap_admin(user: User) -> None:
 
 
 @router.post("/register", status_code=201, response_model=UserResponse)
-async def register(body: RegisterBody, response: Response, session: SessionDep) -> UserResponse:
+async def register(body: RegisterBody, request: Request, response: Response, session: SessionDep) -> UserResponse:
+    enforce_rate_limit(
+        f"register:ip:{client_ip(request)}", REGISTER_PER_IP_MAX, REGISTER_PER_IP_WINDOW_SECONDS, _TOO_MANY
+    )
     user = User(
         name=body.name.strip(), email=body.email.strip().lower(), password_hash=await hash_password(body.password)
     )
@@ -80,12 +106,18 @@ async def register(body: RegisterBody, response: Response, session: SessionDep) 
 
 
 @router.post("/login", response_model=UserResponse)
-async def login(body: LoginBody, response: Response, session: SessionDep) -> UserResponse:
-    user = (await session.execute(sa.select(User).where(User.email == body.email.strip().lower()))).scalar_one_or_none()
+async def login(body: LoginBody, request: Request, response: Response, session: SessionDep) -> UserResponse:
+    email = body.email.strip().lower()
+    enforce_rate_limit(f"login:ip:{client_ip(request)}", LOGIN_PER_IP_MAX, LOGIN_PER_IP_WINDOW_SECONDS, _TOO_MANY)
+    # Keyed whether or not the account exists, so the limit reveals nothing about who has one.
+    failures_key = f"login:email:{email}"
+    enforce_rate_limit(failures_key, LOGIN_FAILURES_PER_EMAIL_MAX, LOGIN_FAILURES_PER_EMAIL_WINDOW_SECONDS, _TOO_MANY)
+    user = (await session.execute(sa.select(User).where(User.email == email))).scalar_one_or_none()
     # Always run one verification, so response time does not reveal whether the email exists.
     ok = await verify_password(user.password_hash if user else DUMMY_HASH, body.password)
     if user is None or not ok:
         raise HTTPException(401, "Invalid email or password")
+    rate_limit.refund(failures_key)  # only failures count against an account
     if user.disabled_at is not None:
         raise HTTPException(403, "This account has been disabled")
     _promote_if_bootstrap_admin(user)

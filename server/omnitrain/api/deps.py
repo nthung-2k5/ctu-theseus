@@ -50,6 +50,33 @@ API_KEY_RATE_LIMIT_WINDOW_SECONDS = 60
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 
+# -- Rate limiting ---------------------------------------------------------------------------
+
+
+def enforce_rate_limit(
+    key: str, max_requests: int, window_seconds: float, message: str = "Rate limit exceeded: try again shortly"
+) -> rate_limit.RateLimitResult:
+    """Count one request against `key`, and answer 429 when that is over the limit."""
+    rl = rate_limit.check(key, max_requests, window_seconds)
+    if not rl.allowed:
+        raise HTTPException(
+            429,
+            message,
+            headers={
+                "Retry-After": str(rl.retry_after),
+                "X-RateLimit-Limit": str(rl.limit),
+                "X-RateLimit-Remaining": "0",
+            },
+        )
+    return rl
+
+
+def client_ip(request: Request) -> str:
+    """The caller's address. Behind a trusted proxy (FORWARDED_ALLOW_IPS) uvicorn has already replaced the proxy's
+    address with the one it forwarded; X-Forwarded-For is never read here, since anyone can send it."""
+    return request.client.host if request.client else "unknown"
+
+
 # -- Browser session -------------------------------------------------------------------------
 
 
@@ -231,17 +258,7 @@ async def current_api_key_user(request: Request, response: Response, session: Se
     key_hash = hash_api_key(raw)
     # Throttle before touching Postgres, keyed by the hash (never the raw secret), whether or
     # not the key turns out to be valid.
-    rl = rate_limit.check(key_hash, API_KEY_RATE_LIMIT_MAX, API_KEY_RATE_LIMIT_WINDOW_SECONDS)
-    if not rl.allowed:
-        raise HTTPException(
-            429,
-            "Rate limit exceeded: try again shortly",
-            headers={
-                "Retry-After": str(rl.retry_after),
-                "X-RateLimit-Limit": str(rl.limit),
-                "X-RateLimit-Remaining": "0",
-            },
-        )
+    rl = enforce_rate_limit(key_hash, API_KEY_RATE_LIMIT_MAX, API_KEY_RATE_LIMIT_WINDOW_SECONDS)
     response.headers["X-RateLimit-Limit"] = str(rl.limit)
     response.headers["X-RateLimit-Remaining"] = str(rl.remaining)
 

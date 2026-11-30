@@ -3,7 +3,7 @@
   stale_runs               a running run with no event for a long time -> failed (hung training thread)
   expired_leases           export and custom-model validation jobs whose worker stopped renewing -> re-queued or failed
   event_retention          old run events
-  rate_limit               expired API-key rate-limit windows
+  rate_limit               expired rate-limit windows
 
 A run marked failed by stale_runs whose training thread is genuinely wedged still occupies the
 train lane: a Python thread cannot be killed. The abort Event is set as a best effort, which
@@ -67,7 +67,7 @@ async def event_retention() -> int:
 
 
 async def sweep_rate_limits() -> int:
-    return rate_limit.sweep(60)
+    return rate_limit.sweep()
 
 
 TASKS = (stale_runs, expired_leases, event_retention, sweep_rate_limits)
