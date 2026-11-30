@@ -2,13 +2,17 @@
  * Live training console — subscribes to GET /api/runs/:runId/events (SSE)
  * and reduces the event stream into status and chart-ready metric series.
  *
- * Reconnect/replay is handled by the browser's native EventSource: it
- * remembers the last event id and sends it back as `Last-Event-ID` on
- * reconnect, and the gateway's SSE route resumes the JetStream consumer
- * from exactly that sequence — so a page refresh mid-run replays history
- * instead of losing it.
+ * Every event's id is its sequence number, and the server replays from the
+ * one it is given, so nothing is lost across a reconnect and a page refresh
+ * mid-run replays the history. After a dropped connection the browser's
+ * EventSource reconnects by itself and sends `Last-Event-ID`. After an HTTP
+ * error, such as the 401 of an expired access token, it gives up: the hook
+ * then refreshes the session and opens a new stream from the last id it saw
+ * (lib/sseReconnect.ts).
  */
 
+import { refreshAuthSession } from '@public/lib/api/client'
+import { isSessionOver, reconnectDelay, runEventsUrl } from '@public/lib/sseReconnect'
 import type { TrainingStatus } from '@public/store/types'
 import { useEffect, useRef, useState } from 'react'
 
@@ -57,12 +61,42 @@ export function useRunEvents(runId: string | undefined, active: boolean, onTermi
 
     setState({ status: null, failedMessage: null, metricPoints: [], isConnected: false })
 
-    const source = new EventSource(`/api/runs/${runId}/events`, { withCredentials: true })
+    let source: EventSource
+    let lastEventId = ''
+    let attempt = 0
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let disposed = false
 
-    source.onopen = () => setState((s) => ({ ...s, isConnected: true }))
-    source.onerror = () => setState((s) => ({ ...s, isConnected: false }))
+    // Renew the session, then open a new stream; keep trying unless the user has to sign in again.
+    const reconnectLater = () => {
+      timer = setTimeout(async () => {
+        try {
+          await refreshAuthSession()
+        } catch (error) {
+          if (!disposed && !isSessionOver(error)) reconnectLater()
+          return
+        }
+        if (!disposed) connect()
+      }, reconnectDelay(attempt++))
+    }
+
+    const connect = () => {
+      source = new EventSource(runEventsUrl(runId, lastEventId), { withCredentials: true })
+      source.onopen = () => {
+        attempt = 0
+        setState((s) => ({ ...s, isConnected: true }))
+      }
+      source.onerror = () => {
+        setState((s) => ({ ...s, isConnected: false }))
+        // CONNECTING means the browser is retrying on its own; CLOSED means it never will.
+        if (source.readyState === EventSource.CLOSED) reconnectLater()
+      }
+      source.addEventListener('status', handleEvent)
+      source.addEventListener('metric', handleEvent)
+    }
 
     const handleEvent = (raw: MessageEvent<string>) => {
+      if (raw.lastEventId) lastEventId = raw.lastEventId
       // A truncated or non-JSON frame would otherwise throw inside the
       // EventSource listener, taking the event (and any state it carried)
       // with it as an uncaught error.
@@ -96,10 +130,11 @@ export function useRunEvents(runId: string | undefined, active: boolean, onTermi
       })
     }
 
-    source.addEventListener('status', handleEvent)
-    source.addEventListener('metric', handleEvent)
+    connect()
 
     return () => {
+      disposed = true
+      clearTimeout(timer)
       source.close()
     }
   }, [runId, active])

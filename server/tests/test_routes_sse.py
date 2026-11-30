@@ -161,6 +161,32 @@ async def test_events_stream_live_replay_from_last_event_id_and_release_the_db_c
     await c.aclose()
 
 
+async def test_a_new_stream_resumes_from_the_last_event_id_in_the_query(base_url, db):
+    """What the web does after an expired session closed its EventSource: a new one cannot send the header."""
+    c, _ = await signed_up(base_url)
+    run_id = await make_run_for(c, db)
+    writer = get_event_writer()
+    for epoch in (1, 2, 3):
+        writer.metric(run_id, epoch, "validation", {"loss": 1 / epoch})
+    await writer.flush()
+    url = f"/api/runs/{run_id}/events"
+
+    async def epochs(params=None, headers=None) -> list[int]:
+        async with c.stream("GET", url, params=params, headers=headers) as r:
+            frames = await read_events(r.aiter_lines(), until=lambda f: '"epoch": 3' in f.get("data", ""))
+        return [json.loads(f["data"])["epoch"] for f in frames]
+
+    async with c.stream("GET", url) as r:
+        first = await read_events(r.aiter_lines(), until=lambda f: True)
+    first_id = first[0]["id"]
+
+    assert await epochs(params={"lastEventId": first_id}) == [2, 3]
+    assert await epochs(params={"lastEventId": "nonsense"}) == [1, 2, 3]
+    # The header, which the browser sends on its own reconnects, is newer than the address it reconnects to.
+    assert await epochs(params={"lastEventId": "0"}, headers={"Last-Event-ID": first_id}) == [2, 3]
+    await c.aclose()
+
+
 async def test_another_users_stream_is_forbidden_and_an_unknown_run_is_404(base_url, db):
     owner, _ = await signed_up(base_url)
     stranger, _ = await signed_up(base_url)

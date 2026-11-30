@@ -16,7 +16,8 @@ const AUTH_ENDPOINTS = ['/api/auth/login', '/api/auth/register', '/api/auth/refr
 
 let refreshing: Promise<void> | null = null
 
-function refreshSession(): Promise<void> {
+/** Renews the session cookies; callers that arrive while one is under way share it. The live console uses it too. */
+export function refreshAuthSession(): Promise<void> {
   refreshing ??= axios
     .post('/api/auth/refresh')
     .then(() => undefined)
@@ -33,7 +34,7 @@ axios.interceptors.response.use(undefined, async (error: AxiosError) => {
   const isAuthCall = AUTH_ENDPOINTS.some((path) => config?.url === path)
   if (error.response?.status !== 401 || !config || config._retried || isAuthCall) throw error
   config._retried = true
-  await refreshSession()
+  await refreshAuthSession()
   return axios.request(config)
 })
 

@@ -271,14 +271,20 @@ def _sse(event: dict) -> str:
 
 
 @router.get("/runs/{run_id}/events", include_in_schema=False)
-async def stream_events(run: RunDep, session: SessionDep, request: Request) -> StreamingResponse:
-    """status / metric events, replayable through the standard Last-Event-ID reconnect header.
+async def stream_events(
+    run: RunDep,
+    session: SessionDep,
+    request: Request,
+    last_event_id: Annotated[str | None, Query(alias="lastEventId")] = None,
+) -> StreamingResponse:
+    """status / metric events, replayable through the standard Last-Event-ID reconnect header, or `lastEventId`
+    for a client opening a new EventSource, which cannot set a header. The header wins.
 
     The SSE id is the run_events.seq. Documented here rather than in OpenAPI: browsers consume it
     with a native EventSource, which no generated client can model.
     """
     run_id = run.id
-    last = request.headers.get("last-event-id", "")
+    last = request.headers.get("last-event-id") or last_event_id or ""
     after_seq = int(last) if last.isdigit() else 0
     # This stream can live for hours. Release the pooled connection NOW: the ownership check left
     # the request session in a transaction, and holding it would exhaust the pool after a handful
