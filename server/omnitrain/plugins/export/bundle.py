@@ -130,13 +130,18 @@ def make_zip(files: list[BundleFile]) -> bytes:
 # -- Orchestration ---------------------------------------------------------------------------
 
 
-async def _load_golden(run_id: uuid.UUID) -> GoldenSample | None:
-    """The worker-written expected.json (if any) and its resolved sample file, with bundle-local paths."""
+async def _load_golden(run_id: uuid.UUID, replay: dict[str, Any] | None) -> GoldenSample | None:
+    """The worker-written expected.json (if any) and its resolved sample file, with bundle-local paths.
+
+    `replay` is the bundle's `datasetPreprocessing`. A golden sample made from an already preprocessed input would
+    have the client preprocess it a second time, so one not marked as raw for this recipe is left out."""
     loop = asyncio.get_running_loop()
     key = storage.expected_sample_key(str(run_id))
     if not await loop.run_in_executor(None, storage.file_exists, C.BUCKET_MODELS, key):
         return None
     expected = json.loads(await loop.run_in_executor(None, storage.download_bytes, C.BUCKET_MODELS, key))
+    if replay and expected.get("datasetPreprocessing") != replay["recipe"]:
+        return None
     sample = await loop.run_in_executor(None, resolve_sample_file, expected.get("inputValue"), storage.download_bytes)
     if sample is None:
         return None
@@ -162,7 +167,7 @@ async def _assemble(export_id: uuid.UUID) -> tuple[uuid.UUID, list[BundleFile]]:
     model_bytes = await run_in_executor(
         None, storage.download_bytes, C.BUCKET_MODELS, storage.export_key(str(run_id), ARTIFACT_FILENAMES[fmt.artifact])
     )
-    golden = await _load_golden(run_id) if fmt.needs_golden else None
+    golden = await _load_golden(run_id, preprocessing.get("datasetPreprocessing")) if fmt.needs_golden else None
     files = assemble_files(
         run_name=run_name, task_label=task_label, format_id=format_id,
         model_bytes=model_bytes, preprocessing=preprocessing, golden=golden,

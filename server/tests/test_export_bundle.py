@@ -399,7 +399,7 @@ async def test_the_whole_export_job_converts_then_assembles_to_ready(db, make_ex
         await sess.execute(sa.update(ModelExport).where(ModelExport.id == export_id).values(status="converting"))
         await sess.commit()
 
-    def fake_convert(run, backend, artifact_id, dataset_key, export):
+    def fake_convert(run, backend, artifact_id, dataset_key, export, replay=None):
         artifact = backend.artifacts[artifact_id]
         s3[("theseus-models", storage.export_key(run, artifact.filename))] = b"CONVERTED"
 

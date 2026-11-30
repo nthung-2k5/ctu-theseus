@@ -380,8 +380,16 @@ for a leftover `pytest.exe` before re-running (Git Bash's `ps` cannot see native
     a preprocessed item and carried forward onto an augmented copy made from one.
   - Neither is a pool item: their files live under `snapshots/{versionId}/preprocessed/` and
     `snapshots/{versionId}/augmented/`, pool dedup lookups must filter `source_item_id IS NULL`, and
-    they are deleted with their snapshot (`services/derived_items.delete_derived_items`). Neither is
-    replayed at inference or export time yet — a trained model only ever sees what the snapshot froze.
+    they are deleted with their snapshot (`services/derived_items.delete_derived_items`).
+  - **Preprocessing is replayed at serving time** (augmentation is not). The build stores the TRAIN split's ops and
+    their fitted state as `dataset_versions.preprocessing_replay` (recipe `dataset_ops_v1`, `pipeline.replay_ops`
+    refuses an unknown recipe or op; `services/preprocessing.replay_recipe` refits a snapshot built before it was
+    stored). `plugins/preprocessing/replay.py` applies it to one input exactly as the build did (including the file
+    re-encode); `services/inference.py` and the export golden sample both go through it, `preprocessing.json` carries
+    it as `datasetPreprocessing`, and a golden sample is marked with the recipe so one made from a preprocessed
+    input is rebuilt or left out. An op whose state is not plain JSON overrides `state_to_json` /
+    `state_from_json`. **A new op, or a change to what an op does, must also be made in every generated client**
+    (`export/templates/*`); change the recipe name if an old client would get it wrong.
 - **Admin switches are a filter, not a registry change.** `services/plugin_settings.is_enabled(kind, id, task)`
   is how a disabled backend, built-in model, export format, preprocessing/augmentation op or task is hidden and
   refused. Apply it in **listings** and in **validation of new work**, never in a lookup that runs work that

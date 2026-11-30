@@ -14,10 +14,14 @@ is no dropped event to recover from, and a crashed job is re-queued by lease exp
 recovery, which is safe because both conversion and assembly rewrite the same S3 keys.
 """
 
+import json
 import logging
 import os
+import tempfile
 import threading
 import uuid
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -26,13 +30,18 @@ import sqlalchemy as sa
 from omnitrain.core import constants as C
 from omnitrain.core.executors import export_executor, run_in_executor
 from omnitrain.db.base import get_sessionmaker
-from omnitrain.db.models import ModelExport, TrainingRun
+from omnitrain.db.models import ModelExport, Project, TrainingRun
+from omnitrain.domain.task_registry import get_task_descriptor
 from omnitrain.jobs import queue
-from omnitrain.plugins.backends.base import TrainerBackend
+from omnitrain.plugins.augmentation import media
+from omnitrain.plugins.backends.base import LoadedModel, TrainerBackend
 from omnitrain.plugins.backends.registry import get_backend
 from omnitrain.plugins.export import bundle
 from omnitrain.plugins.export.registry import find_export_format
+from omnitrain.plugins.preprocessing.pipeline import replay_ops
+from omnitrain.plugins.preprocessing.replay import replay_file, replay_record, replay_text
 from omnitrain.services import storage
+from omnitrain.services.preprocessing import RawInput, raw_sample_input, replay_recipe
 from omnitrain.services.run_models import ensure_run_custom_model
 from omnitrain.settings import get_settings
 
@@ -62,7 +71,48 @@ def _shape_input_value(input_columns: list[str], sample_row: "pd.Series") -> tup
     return None, {c: _plain(sample_row[c]) for c in input_columns}
 
 
-def _build_golden_sample(backend: type[TrainerBackend], model_dir: str, dataset_key: str) -> dict[str, Any] | None:
+@dataclass
+class Replay:
+    """What a golden sample needs when the run's snapshot was preprocessed: the recipe a client will apply, and the
+    sample row as it was before preprocessing, which is what a client is given."""
+
+    recipe: dict[str, Any]
+    raw: RawInput
+    modality: str
+
+
+def _replayed_sample(
+    replay: Replay, model: LoadedModel, row: "pd.Series", scratch: str
+) -> tuple[pd.DataFrame, str | None, Any]:
+    """(the one-row frame to score, inputColumn, the RAW inputValue): the raw input taken through the same replay
+    a serving request goes through."""
+    ops = replay_ops(replay.recipe)
+    values = row.to_dict()
+    columns = model.input_columns
+    column = columns[0] if len(columns) == 1 else None
+    if replay.modality in media.FILE_MODALITIES:
+        key = replay.raw.storage_url or ""
+        data, ext = replay_file(
+            ops, replay.modality, storage.download_bytes(C.BUCKET_DATASETS, key), media.file_ext(key)
+        )
+        path = Path(scratch) / f"golden{ext}"
+        path.write_bytes(data)
+        values[columns[0]] = str(path)
+        raw_value: Any = f"s3://{C.BUCKET_DATASETS}/{key}"
+    elif replay.modality == "text":
+        values[columns[0]] = replay_text(ops, replay.raw.text or "")
+        raw_value = replay.raw.text
+    else:
+        features = replay.raw.features or {}
+        record = {c: features.get(c) for c in columns}
+        values.update(replay_record(ops, record))
+        raw_value = record[column] if column else record
+    return pd.DataFrame([values]), column, raw_value
+
+
+def _build_golden_sample(
+    backend: type[TrainerBackend], model_dir: str, dataset_key: str, replay: Replay | None = None
+) -> dict[str, Any] | None:
     """Run one real test-split row through the trained model.
 
     Returns the input/output pair the devkit verify script checks its own (re-implemented)
@@ -73,15 +123,24 @@ def _build_golden_sample(backend: type[TrainerBackend], model_dir: str, dataset_
         model = backend.load(model_dir)
         df = pd.read_parquet(storage.s3fs_path(C.BUCKET_DATASETS, dataset_key))
         rows = df[df[C.SPLIT_COLUMN_NAME] == "test"] if C.SPLIT_COLUMN_NAME in df.columns else df
-        if len(rows) == 0:
+        if replay is not None:
+            # The row whose raw original `replay` carries: a client starts from that, not from the snapshot's
+            # preprocessed value.
+            rows = df[df[C.ITEM_ID_COLUMN_NAME] == replay.raw.item_id]
+        elif len(rows) == 0:
             rows = df
         sample = rows.iloc[[0]]
 
-        predictions = model.predict(sample)
-        # threshold=0.0: this is a reference fixture, not a filtered result. The verify script
-        # wants the full distribution to compare.
-        predicted = model.golden_prediction(predictions, threshold=0.0)
-        input_column, input_value = _shape_input_value(model.input_columns, sample.iloc[0])
+        with tempfile.TemporaryDirectory() as scratch:
+            if replay is None:
+                input_column, input_value = _shape_input_value(model.input_columns, sample.iloc[0])
+            else:
+                sample, input_column, input_value = _replayed_sample(replay, model, sample.iloc[0], scratch)
+            predictions = model.predict(sample)
+            # threshold=0.0: this is a reference fixture, not a filtered result. The verify script
+            # wants the full distribution to compare.
+            predicted = model.golden_prediction(predictions, threshold=0.0)
+            output = model.to_output(predictions)
         golden: dict[str, Any] = {
             "schemaVersion": 1,
             "inputColumn": input_column,
@@ -90,11 +149,13 @@ def _build_golden_sample(backend: type[TrainerBackend], model_dir: str, dataset_
             "outputType": model.output.kind,
             "predictions": predicted,
         }
+        if replay is not None:
+            # Marks `inputValue` as raw for this recipe (see bundle._load_golden).
+            golden["datasetPreprocessing"] = replay.recipe["recipe"]
         if model.output.kind == "detections":
             # `predictions` stays the flat `{label: value}` dict every client parses (here the best confidence per
             # class); the boxes themselves ride along for the devkits that can check them.
-            golden["detections"] = model.to_output(predictions)["detections"]
-        output = model.to_output(predictions)
+            golden["detections"] = output["detections"]
         if output["kind"] == "tokens":
             # `predictions` is empty (no distribution over classes); the tag of each word is what a client must match.
             golden["tags"] = [t["tag"] for t in output["tokens"]]
@@ -118,6 +179,7 @@ def _convert(
     artifact_id: str,
     dataset_key: str,
     export_id: str,
+    replay: Replay | None = None,
 ) -> None:
     """Sync: download the trained model, export it, upload the artifact and the golden sample."""
     with _conversion_lock:
@@ -131,10 +193,27 @@ def _convert(
         storage.upload_file(C.BUCKET_MODELS, storage.export_key(run_id, artifact.filename), export_path)
 
         # Best effort, and idempotent (same S3 key), so re-running per artifact is fine.
-        golden = _build_golden_sample(backend, model_dir, dataset_key)
+        golden = _build_golden_sample(backend, model_dir, dataset_key, replay)
         if golden is not None:
             storage.upload_json(C.BUCKET_MODELS, storage.expected_sample_key(run_id), golden)
         storage.cleanup_temp("exports", export_id)
+
+
+def _golden_is_raw(run_id: str, recipe: str) -> bool:
+    key = storage.expected_sample_key(run_id)
+    if not storage.file_exists(C.BUCKET_MODELS, key):
+        return False
+    return json.loads(storage.download_bytes(C.BUCKET_MODELS, key)).get("datasetPreprocessing") == recipe
+
+
+async def _load_replay(run: TrainingRun, task: str) -> Replay | None:
+    recipe = await replay_recipe(run.dataset_version_id)
+    if not recipe or not recipe["ops"]:
+        return None
+    raw = await raw_sample_input(run.dataset_version_id)
+    if raw is None:
+        return None
+    return Replay(recipe, raw, get_task_descriptor(task).modality)
 
 
 async def run_export(export_id: uuid.UUID) -> None:
@@ -142,8 +221,10 @@ async def run_export(export_id: uuid.UUID) -> None:
     async with get_sessionmaker()() as s:
         row = await s.get(ModelExport, export_id)
         run = await s.get(TrainingRun, row.run_id) if row else None
-    if row is None or run is None:
+        project = await s.get(Project, run.project_id) if run else None
+    if row is None or run is None or project is None:
         return
+    row_task = project.task
     run_id = str(row.run_id)
     export_format = find_export_format(row.format)
     if export_format is None:
@@ -156,12 +237,16 @@ async def run_export(export_id: uuid.UUID) -> None:
         export_id, run_id, row.format, backend.id, artifact.id,
     )  # fmt: skip
 
-    if not await run_in_executor(
-        None,
-        storage.file_exists,
-        C.BUCKET_MODELS,
-        storage.export_key(run_id, artifact.filename),
-    ):
+    # Fills in the recipe for a snapshot built before recipes were stored, which assembling the bundle needs.
+    replay = await _load_replay(run, row_task)
+    converted = await run_in_executor(
+        None, storage.file_exists, C.BUCKET_MODELS, storage.export_key(run_id, artifact.filename)
+    )
+    # An artifact converted before replay existed has a golden sample made from a preprocessed input: convert
+    # again to replace it with one made from the raw input.
+    if converted and replay is not None:
+        converted = await run_in_executor(None, _golden_is_raw, run_id, replay.recipe["recipe"])
+    if not converted:
         dataset_key = storage.snapshot_parquet_key(str(run.dataset_version_id))
         # Loading the model re-reads a custom model's files from the path the run was trained with.
         await ensure_run_custom_model(run.id)
@@ -173,6 +258,7 @@ async def run_export(export_id: uuid.UUID) -> None:
             export_format.artifact,
             dataset_key,
             str(export_id),
+            replay,
         )
 
     # Guarded: only a job still in `converting` may advance. Zero rows means it was recovered or

@@ -135,8 +135,8 @@ class RunVersion(ApiModel):
     built_at: datetime | None
     created_at: datetime
     dataset: RunVersionDataset
-    # The ids of the preprocessing ops the snapshot was built with. Neither in-app inference nor an export
-    # re-applies them, so the web warns before a user serves raw inputs to a model trained on transformed ones.
+    # The ids of the preprocessing ops the snapshot was built with. In-app inference, the prediction API and the
+    # generated clients apply the train split's ones to every input.
     preprocessing_ops: list[str] = []
 
 

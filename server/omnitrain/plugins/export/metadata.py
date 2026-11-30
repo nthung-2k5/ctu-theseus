@@ -16,7 +16,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from omnitrain.core import constants as C
-from omnitrain.db.models import TrainingRun
+from omnitrain.db.models import DatasetVersion, TrainingRun
 from omnitrain.plugins.backends.registry import get_backend
 from omnitrain.services import storage
 
@@ -42,4 +42,20 @@ async def extract_preprocessing(session: AsyncSession, run_id: uuid.UUID) -> dic
             raw = await loop.run_in_executor(None, storage.download_bytes, C.BUCKET_TRAINING, meta_key)
             meta = json.loads(raw)
 
-    return backend.preprocessing_manifest(str(run_id), run.config or {}, meta)
+    manifest = backend.preprocessing_manifest(str(run_id), run.config or {}, meta)
+    replay = await _dataset_preprocessing(session, run.dataset_version_id)
+    if replay:
+        # What a client must do to a raw input BEFORE the model's own recipe above: the snapshot's preprocessing.
+        manifest["datasetPreprocessing"] = replay
+    return manifest
+
+
+async def _dataset_preprocessing(session: AsyncSession, version_id: uuid.UUID) -> dict[str, Any] | None:
+    version = await session.get(DatasetVersion, version_id)
+    if version is None or not version.preprocessing_config:
+        return None
+    if version.preprocessing_replay is None:
+        # The export job fills it in first (services/preprocessing.replay_recipe). Leaving it out instead would
+        # ship a client that silently feeds the model raw inputs.
+        raise ValueError(f"Snapshot {version_id} has preprocessing but no stored recipe to put in the bundle")
+    return version.preprocessing_replay if version.preprocessing_replay["ops"] else None

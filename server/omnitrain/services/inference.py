@@ -5,6 +5,9 @@ waits, and its result is the response. Nothing about a prediction is stored. The
 server restart mid-request simply drops that request (the client retries), and there are no automatic
 retries.
 
+A model is served through the same preprocessing its snapshot was built with (`serving_ops`), applied here to every
+input, so callers send raw files and values.
+
 Shared by the session-cookie routes (/api/inference) and the API-key routes (/api/v1/predict), so the
 two surfaces cannot drift on payload validation.
 
@@ -34,7 +37,10 @@ from omnitrain.core.executors import run_in_executor
 from omnitrain.db.models import TrainingRun
 from omnitrain.domain import video as video_media
 from omnitrain.domain.predict import InferenceOutput, build_batch_result_frame
-from omnitrain.domain.task_registry import get_inference_input_spec
+from omnitrain.domain.task_registry import get_inference_input_spec, get_task_descriptor
+from omnitrain.plugins.preprocessing.pipeline import ConfiguredOp
+from omnitrain.plugins.preprocessing.replay import replay_file, replay_record, replay_text
+from omnitrain.services.preprocessing import serving_ops
 from omnitrain.settings import get_settings
 
 logger = logging.getLogger(__name__)
@@ -56,9 +62,39 @@ class InferenceInputError(ValueError):
 
 
 @dataclass
+class Prediction:
+    output: InferenceOutput
+    # The ids of the snapshot's preprocessing ops that were applied to the input, in order.
+    preprocessing: list[str]
+
+
+@dataclass
 class BatchResult:
     csv: bytes
     row_count: int
+    preprocessing: list[str]
+
+
+def _prepared_file(ops: list[ConfiguredOp], modality: str, data: bytes, ext: str) -> tuple[bytes, str]:
+    try:
+        return replay_file(ops, modality, data, ext)
+    except Exception as e:
+        logger.warning("Could not apply the snapshot's preprocessing to an uploaded file", exc_info=True)
+        raise InferenceInputError("The file could not be read to preprocess it") from e
+
+
+def _prepared_frame(ops: list[ConfiguredOp], modality: str, frame: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
+    """A batch after the ops. The caller keeps the original rows: the result CSV echoes what was uploaded."""
+    if not ops:
+        return frame
+    if modality == "tabular":
+        rows = [replay_record(ops, row) for row in frame.to_dict("records")]
+        return pd.DataFrame(rows, columns=frame.columns, index=frame.index)
+    prepared = frame.copy()
+    for column in columns:
+        if column in prepared.columns:
+            prepared[column] = prepared[column].map(lambda v: replay_text(ops, v) if isinstance(v, str) else v)
+    return prepared
 
 
 def _model_cache():
@@ -213,40 +249,46 @@ async def _validated_input(task: str, *, file: UploadFile | None, fields: str | 
 
 async def predict_one(
     run: TrainingRun, task: str, *, file: UploadFile | None, fields: str | None, top_k: int | None
-) -> InferenceOutput:
+) -> Prediction:
     """Validate and score one item (an image/audio file, a text object or a tabular record)."""
     _ensure_ready(run)
     kind, value, ext = await _validated_input(task, file=file, fields=fields)
 
-    async def work() -> InferenceOutput:
+    modality = get_task_descriptor(task).modality
+
+    async def work() -> Prediction:
         model = await _model_cache().get(str(run.id))
+        ops = await serving_ops(run.dataset_version_id)
         input_columns = model.input_columns
-        # Only meaningful for a single-input sequence task (token_classification): the tokens the
-        # predicted tags align against.
-        input_tokens: list[str] | None = None
+        if kind == "text":
+            missing = [c for c in input_columns if c not in value]
+            if missing:
+                raise InferenceInputError(f"Missing required field(s): {', '.join(missing)}")
 
         with tempfile.TemporaryDirectory() as temp_dir:
-            if kind == "file":
-                path = Path(temp_dir) / f"input{ext}"
-                path.write_bytes(value)
-                resolved: dict[str, Any] = {input_columns[0]: str(path)}
-            elif kind == "text":
-                missing = [c for c in input_columns if c not in value]
-                if missing:
-                    raise InferenceInputError(f"Missing required field(s): {', '.join(missing)}")
-                resolved = {c: value[c] for c in input_columns}
-                if len(input_columns) == 1:
-                    input_tokens = str(resolved[input_columns[0]]).split()
-            else:  # "record": tabular tasks have dataset-defined input features, not fixed ones
-                resolved = dict(value)
 
             def _predict() -> InferenceOutput:
+                # Only meaningful for a single-input sequence task (token_classification): the tokens the
+                # predicted tags align against.
+                input_tokens: list[str] | None = None
+                if kind == "file":
+                    data, extension = _prepared_file(ops, modality, value, ext)
+                    path = Path(temp_dir) / f"input{extension}"
+                    path.write_bytes(data)
+                    resolved: dict[str, Any] = {input_columns[0]: str(path)}
+                elif kind == "text":
+                    resolved = {c: replay_text(ops, value[c]) for c in input_columns}
+                    if len(input_columns) == 1:
+                        input_tokens = str(resolved[input_columns[0]]).split()
+                else:  # "record": tabular tasks have dataset-defined input features, not fixed ones
+                    resolved = replay_record(ops, value)
                 frame = pd.DataFrame({col: [val] for col, val in resolved.items()})
                 predictions = model.predict(frame)
                 return model.to_output(predictions, top_k=top_k or 100, input_tokens=input_tokens)
 
             # The temp dir must outlive the thread, so the executor call stays inside this `with`.
-            return await run_in_executor(None, _predict)
+            output = await run_in_executor(None, _predict)
+        return Prediction(output, [c.op.id for c in ops])
 
     return await _run_limited(work)
 
@@ -258,9 +300,11 @@ async def predict_batch(run: TrainingRun, task: str, file: UploadFile) -> BatchR
     if get_inference_input_spec(task)["kind"] == "file":
         raise HTTPException(422, "Batch inference is only available for text and tabular tasks")
     data = await _read_upload(file)
+    modality = get_task_descriptor(task).modality
 
     async def work() -> BatchResult:
         model = await _model_cache().get(str(run.id))
+        ops = await serving_ops(run.dataset_version_id)
 
         def _predict_all() -> BatchResult:
             try:
@@ -271,9 +315,9 @@ async def predict_batch(run: TrainingRun, task: str, file: UploadFile) -> BatchR
                 raise InferenceInputError("Uploaded batch file has no rows")
             if len(frame) > MAX_BATCH_ROWS:
                 raise InferenceInputError(f"Batch file has {len(frame)} rows, exceeding the {MAX_BATCH_ROWS}-row limit")
-            predictions = model.predict(frame)
+            predictions = model.predict(_prepared_frame(ops, modality, frame, model.input_columns))
             result = build_batch_result_frame(frame, predictions)
-            return BatchResult(result.to_csv(index=False).encode(), len(result))
+            return BatchResult(result.to_csv(index=False).encode(), len(result), [c.op.id for c in ops])
 
         return await run_in_executor(None, _predict_all)
 

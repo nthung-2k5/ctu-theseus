@@ -31,8 +31,8 @@ async def v1_predict(
     run: ApiKeyRunDep, session: SessionDep, file: FileField = None, fields: FieldsField = None, top_k: TopKField = None
 ) -> PredictResponse:
     """Score one item and return the prediction. 503 + Retry-After when every inference slot is busy."""
-    output = await svc.predict_one(run, await task_of(session, run), file=file, fields=fields, top_k=top_k)
-    return PredictResponse(output=output)
+    result = await svc.predict_one(run, await task_of(session, run), file=file, fields=fields, top_k=top_k)
+    return PredictResponse(output=result.output, preprocessing=result.preprocessing)
 
 
 @router.post("/{run_id}/batch", response_class=Response, responses=BATCH_CSV_RESPONSES)

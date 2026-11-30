@@ -66,6 +66,10 @@ class DatasetVersion(Base):
     parquet_key: Mapped[str | None] = mapped_column(sa.Text)
     # What the snapshot was built with (omnitrain.plugins.preprocessing.config.PreprocessingConfig), NULL for none.
     preprocessing_config: Mapped[Any | None] = mapped_column(JSONB)
+    # The train split's ops with the values fitted for them, which serving applies to every new input
+    # (plugins/preprocessing/pipeline.replay_ops). Written by the build, never by a client. NULL for a snapshot
+    # without preprocessing, or built before this existed (services/preprocessing.replay_recipe fills it in).
+    preprocessing_replay: Mapped[Any | None] = mapped_column(JSONB(none_as_null=True))
     # Pool items replaced by a preprocessed copy in at least one split; NOT included in item_count
     # (preprocessing replaces, it never adds).
     preprocessed_count: Mapped[int] = mapped_column(sa.Integer, server_default="0")

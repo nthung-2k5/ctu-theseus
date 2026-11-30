@@ -240,6 +240,7 @@ async def build_snapshot(version_id: uuid.UUID) -> None:
     sessionmaker = get_sessionmaker()
     loop = asyncio.get_running_loop()
     preprocessing_config: dict[str, Any] | None = None
+    preprocessing_replay: dict[str, Any] | None = None
     augmentation_config: dict[str, Any] | None = None
     preprocessed = 0
     augmented = 0
@@ -257,6 +258,7 @@ async def build_snapshot(version_id: uuid.UUID) -> None:
         if preprocessing_config:
             result = await materialize_preprocessing(version_id)
             preprocessed = result.created
+            preprocessing_replay = result.replay
             if result.skipped:
                 preprocessing_config = {**preprocessing_config, "skippedItems": result.skipped}
         if augmentation_config:
@@ -318,6 +320,7 @@ async def build_snapshot(version_id: uuid.UUID) -> None:
                     parquet_key=parquet_key,
                     preprocessed_count=preprocessed,
                     preprocessing_config=preprocessing_config,
+                    preprocessing_replay=preprocessing_replay,
                     augmented_count=augmented,
                     augmentation_config=augmentation_config,
                     built_at=sa.func.now(),

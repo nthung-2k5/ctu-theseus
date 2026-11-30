@@ -25,7 +25,8 @@ TopKField = Annotated[int | None, Form(alias="topK", ge=1, le=1000)]
 
 BATCH_CSV_RESPONSES = {
     200: {
-        "description": "The uploaded rows plus the prediction columns. `X-Row-Count` holds the row count.",
+        "description": "The uploaded rows plus the prediction columns. `X-Row-Count` holds the row count, and "
+        "`X-Preprocessing` the snapshot preprocessing ops applied to the rows before scoring them.",
         "content": {"text/csv": {"schema": {"type": "string"}}},
     }
 }
@@ -45,7 +46,8 @@ def csv_response(result: svc.BatchResult) -> Response:
         headers={
             "Content-Disposition": 'attachment; filename="predictions.csv"',
             "X-Row-Count": str(result.row_count),
-            "Access-Control-Expose-Headers": "X-Row-Count",
+            "X-Preprocessing": ",".join(result.preprocessing),
+            "Access-Control-Expose-Headers": "X-Row-Count, X-Preprocessing",
         },
     )
 
@@ -54,8 +56,8 @@ def csv_response(result: svc.BatchResult) -> Response:
 async def run_inference(
     run: RunDep, session: SessionDep, file: FileField = None, fields: FieldsField = None, top_k: TopKField = None
 ) -> PredictResponse:
-    output = await svc.predict_one(run, await task_of(session, run), file=file, fields=fields, top_k=top_k)
-    return PredictResponse(output=output)
+    result = await svc.predict_one(run, await task_of(session, run), file=file, fields=fields, top_k=top_k)
+    return PredictResponse(output=result.output, preprocessing=result.preprocessing)
 
 
 @router.post("/{run_id}/batch", response_class=Response, responses=BATCH_CSV_RESPONSES)

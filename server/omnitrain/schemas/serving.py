@@ -13,6 +13,8 @@ class PredictResponse(ApiModel):
     apart by `kind`: classification | regression | text | tokens | detections."""
 
     output: Any
+    # The snapshot's preprocessing ops that the server applied to the input before the model saw it, in order.
+    preprocessing: list[str] = []
 
 
 class CreateExportBody(ApiModel):

@@ -233,11 +233,16 @@ originals (`source_item_id IS NULL`), and deleting the snapshot deletes them
 pool item, copy index), deliberately NOT from the snapshot id (`plugins/augmentation/pipeline.seed_for`): two
 snapshots built from the same draft with the same config contain byte-identical copies.
 
-**Neither is replayed when a model is served.** In-app inference, the `/api/v1/predict` API and every export receive
-the input exactly as given. A model trained on a snapshot whose preprocessing changed values (tabular standardize or
-min-max) and then given raw values still answers, and can be badly wrong (thesis experiment E5: 97% accuracy fell to
-24-74%). The run's Try and Export pages show a warning whenever the snapshot has preprocessing ops
-(`web/components/training/PreprocessingSkewAlert.tsx`); replaying the ops at serving time is not built yet.
+**Preprocessing is replayed when a model is served; augmentation is not.** A model learns from what the ops produced,
+so given raw values it still answers and can be badly wrong (thesis experiment E5: 97% accuracy fell to 24-74% before
+replay existed). The build stores the **train split's** ops, with the values fitted for them, on the snapshot
+(`dataset_versions.preprocessing_replay`; a snapshot built earlier is refitted from the same train items when first
+needed). In-app inference and `/api/v1/predict` apply them to every input (the response's `preprocessing` lists them,
+and a batch answers with `X-Preprocessing`), so callers send raw files and values. An export carries them in
+`preprocessing.json` as `datasetPreprocessing`, which the generated clients apply before the model's own recipe, and
+its golden sample is a raw input. An op that ran only on validation or test is not replayed. A file is decoded,
+transformed and re-encoded exactly as the build did it. Augmentation only ever adds random copies of training items,
+so there is nothing to replay.
 
 **Evaluation split.** A run is evaluated on its snapshot's test split, else validation, else every row
 (`domain/evaluate.pick_eval_split`, recorded as the report's `split`). A score computed on every row includes the

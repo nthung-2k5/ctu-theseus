@@ -1,5 +1,5 @@
 import { PlayIcon } from '@phosphor-icons/react'
-import { PreprocessingSkewAlert } from '@public/components/training/PreprocessingSkewAlert'
+import { PreprocessingReplayNote } from '@public/components/training/PreprocessingReplayNote'
 import { useRunContext } from '@public/components/training/RunContext'
 import { RunInferencePanel } from '@public/components/training/RunInferencePanel'
 import { EmptyState } from '@public/components/ui'
@@ -20,7 +20,7 @@ export function RunTryPage() {
 
   return (
     <div className="flex flex-col gap-3">
-      <PreprocessingSkewAlert where="try" />
+      <PreprocessingReplayNote where="try" />
       <RunInferencePanel projectId={projectId} run={run} />
     </div>
   )

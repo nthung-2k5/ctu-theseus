@@ -2513,7 +2513,7 @@
         },
         "responses": {
           "200": {
-            "description": "The uploaded rows plus the prediction columns. `X-Row-Count` holds the row count.",
+            "description": "The uploaded rows plus the prediction columns. `X-Row-Count` holds the row count, and `X-Preprocessing` the snapshot preprocessing ops applied to the rows before scoring them.",
             "content": {
               "text/csv": {
                 "schema": {
@@ -2850,7 +2850,7 @@
         },
         "responses": {
           "200": {
-            "description": "The uploaded rows plus the prediction columns. `X-Row-Count` holds the row count.",
+            "description": "The uploaded rows plus the prediction columns. `X-Row-Count` holds the row count, and `X-Preprocessing` the snapshot preprocessing ops applied to the rows before scoring them.",
             "content": {
               "text/csv": {
                 "schema": {
@@ -8962,6 +8962,14 @@
         "properties": {
           "output": {
             "title": "Output"
+          },
+          "preprocessing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Preprocessing",
+            "default": []
           }
         },
         "type": "object",

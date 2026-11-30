@@ -19,7 +19,7 @@ def export_env(monkeypatch):
     async def build_bundle(export_id):
         log.bundled.append(export_id)
 
-    def convert(run_id, backend, artifact_id, dataset_key, export_id):
+    def convert(run_id, backend, artifact_id, dataset_key, export_id, replay=None):
         log.converted.append((run_id, artifact_id, dataset_key))
 
     monkeypatch.setattr(export_job.bundle, "build_bundle", build_bundle)

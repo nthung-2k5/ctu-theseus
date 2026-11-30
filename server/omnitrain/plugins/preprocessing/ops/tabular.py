@@ -11,9 +11,19 @@ from omnitrain.domain.tabular_stats import ColumnBounds, ColumnStats, column_bou
 from omnitrain.plugins.preprocessing.base import NoParams, Preprocessing
 
 
+def _pairs_to_json(state: Any) -> dict[str, list[float]]:
+    return {column: [a, b] for column, (a, b) in (state or {}).items()}
+
+
+def _pairs_from_json(data: Any) -> dict[str, tuple[float, float]]:
+    return {column: (float(a), float(b)) for column, (a, b) in (data or {}).items()}
+
+
 class Standardize(Preprocessing):
     """Per-column statistics fit on the train split, applied by the subclass to numeric cells."""
 
+    state_to_json = staticmethod(_pairs_to_json)
+    state_from_json = staticmethod(_pairs_from_json)
     modality = "tabular"
     id = "tabular_standardize"
     label = "Standardize (z-score)"
@@ -37,6 +47,8 @@ class Standardize(Preprocessing):
 
 
 class MinMax(Preprocessing):
+    state_to_json = staticmethod(_pairs_to_json)
+    state_from_json = staticmethod(_pairs_from_json)
     modality = "tabular"
     id = "tabular_min_max"
     label = "Min-max scale"

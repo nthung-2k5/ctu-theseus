@@ -65,6 +65,17 @@ class Preprocessing(ABC):
         return None
 
     @classmethod
+    def state_to_json(cls, state: Any) -> Any:
+        """What `fit` returned, as JSON. It is stored with the snapshot so serving can apply the same values; an op
+        whose state is not already plain JSON overrides this and `state_from_json`."""
+        return state
+
+    @classmethod
+    def state_from_json(cls, data: Any) -> Any:
+        """The inverse of `state_to_json`."""
+        return data
+
+    @classmethod
     @abstractmethod
     def apply(cls, sample: Any, params: Any, state: Any = None) -> Any:
         """Return a new, preprocessed sample. `params` is a validated instance of `cls.Params`.

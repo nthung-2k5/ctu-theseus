@@ -26,11 +26,26 @@ import uuid_utils
 
 from omnitrain.core import constants as C
 from omnitrain.db.base import get_sessionmaker
-from omnitrain.db.models import DatasetItem, DatasetVersion, DatasetVersionItem, Project
+from omnitrain.db.chunks import chunked
+from omnitrain.db.models import (
+    DatasetItem,
+    DatasetVersion,
+    DatasetVersionItem,
+    Project,
+    TabularFeatures,
+    TextFeatures,
+)
 from omnitrain.domain.task_registry import get_task_descriptor
 from omnitrain.plugins.augmentation import media
 from omnitrain.plugins.preprocessing.config import PreprocessingConfig
-from omnitrain.plugins.preprocessing.pipeline import ConfiguredOp, build_plan, ops_for_split, preprocess
+from omnitrain.plugins.preprocessing.pipeline import (
+    ConfiguredOp,
+    build_plan,
+    ops_for_split,
+    preprocess,
+    replay_ops,
+    replay_recipe_of,
+)
 from omnitrain.services import storage
 from omnitrain.services.datasets import canonical_json
 from omnitrain.services.derived_items import (
@@ -64,6 +79,7 @@ class PreprocessResult:
     created: int = 0  # items whose membership was replaced by a preprocessed copy
     skipped: int = 0  # items that could not be preprocessed (e.g. undecodable file)
     total: int = 0  # items attempted (i.e. in at least one op's selected splits)
+    replay: dict[str, Any] | None = None  # what serving repeats; stored on the version
 
 
 def _produce(original: Original, ops: list[ConfiguredOp], version_id: uuid.UUID, modality: str) -> Produced | None:
@@ -121,6 +137,106 @@ def _produce(original: Original, ops: list[ConfiguredOp], version_id: uuid.UUID,
         return None
 
 
+# -- Replaying at serving time -----------------------------------------------------------------
+
+
+async def replay_recipe(version_id: uuid.UUID) -> dict[str, Any] | None:
+    """The ops serving must apply for models trained on this snapshot, or None for one built without preprocessing.
+
+    A snapshot built before recipes were stored gets one now: its ops are fitted again on the same train items it
+    was built from (the pool originals behind its train split), and the result is kept.
+    """
+    sessionmaker = get_sessionmaker()
+    async with sessionmaker() as session:
+        version = await session.get(DatasetVersion, version_id)
+        if version is None or not version.preprocessing_config:
+            return None
+        if version.preprocessing_replay is not None:
+            return version.preprocessing_replay
+        config = PreprocessingConfig.model_validate(version.preprocessing_config)
+        project = await session.get(Project, version.dataset_id)
+        if project is None:
+            raise ValueError(f"Version {version_id} project not found")
+        modality = get_task_descriptor(project.task).modality
+        samples = await _train_originals(session, version_id, modality)
+
+    recipe = replay_recipe_of(build_plan(config, samples))
+    async with sessionmaker() as session:
+        await session.execute(
+            sa.update(DatasetVersion)
+            .where(DatasetVersion.id == version_id, DatasetVersion.preprocessing_replay.is_(None))
+            .values(preprocessing_replay=recipe)
+        )
+        await session.commit()
+    return recipe
+
+
+async def serving_ops(version_id: uuid.UUID) -> list[ConfiguredOp]:
+    """`replay_recipe`, ready to apply; empty for a snapshot without preprocessing."""
+    recipe = await replay_recipe(version_id)
+    return replay_ops(recipe) if recipe else []
+
+
+async def _train_originals(session, version_id: uuid.UUID, modality: str) -> list[Any]:
+    """What the build fitted its ops on: the pool items behind the train split, which now holds preprocessed
+    replacements and augmented copies. Only the inline modalities have anything to fit on."""
+    if modality not in ("text", "tabular"):
+        return []
+    rows = (
+        await session.execute(
+            sa.select(sa.func.coalesce(DatasetItem.source_item_id, DatasetItem.id))
+            .join(DatasetVersionItem, DatasetVersionItem.item_id == DatasetItem.id)
+            .where(
+                DatasetVersionItem.version_id == version_id,
+                DatasetVersionItem.split_type == "train",
+                DatasetItem.augmentation.is_(None),
+            )
+        )
+    ).scalars()
+    column = TextFeatures.raw_text if modality == "text" else TabularFeatures.features_json
+    model = TextFeatures if modality == "text" else TabularFeatures
+    samples: list[Any] = []
+    for ids in chunked(sorted(set(rows))):
+        found = await session.execute(sa.select(column).where(model.item_id.in_(ids)).order_by(model.item_id))
+        samples.extend(v for v in found.scalars() if modality == "text" or isinstance(v, dict))
+    return samples
+
+
+@dataclass
+class RawInput:
+    """One snapshot row as it was before preprocessing: what a caller of the model would send."""
+
+    item_id: str  # the row's id in the snapshot (its `_theseus_item_id`), which may be a preprocessed copy
+    storage_url: str | None = None
+    text: str | None = None
+    features: dict[str, Any] | None = None
+
+
+async def raw_sample_input(version_id: uuid.UUID) -> RawInput | None:
+    """The pool original behind the snapshot's first test row (else its first row), for an export's golden sample."""
+    async with get_sessionmaker()() as session:
+        member = (
+            await session.execute(
+                sa.select(DatasetItem.id, DatasetItem.source_item_id)
+                .join(DatasetVersionItem, DatasetVersionItem.item_id == DatasetItem.id)
+                .where(DatasetVersionItem.version_id == version_id)
+                .order_by((DatasetVersionItem.split_type != "test"), DatasetItem.id)
+                .limit(1)
+            )
+        ).first()
+        if member is None:
+            return None
+        original_id = member.source_item_id or member.id
+        original = await session.get(DatasetItem, original_id)
+        if original is None:
+            return None
+        text = await session.scalar(sa.select(TextFeatures.raw_text).where(TextFeatures.item_id == original_id))
+        features = await session.scalar(
+            sa.select(TabularFeatures.features_json).where(TabularFeatures.item_id == original_id)
+        )
+    return RawInput(str(member.id), original.storage_url, text, features)
+
+
 async def materialize_preprocessing(version_id: uuid.UUID) -> PreprocessResult:
     """Replace pool items with their preprocessed copy, per selected split, for a `building` version."""
     sessionmaker = get_sessionmaker()
@@ -154,11 +270,11 @@ async def materialize_preprocessing(version_id: uuid.UUID) -> PreprocessResult:
         train_items = [o for o in loaded if o.split_type == "train"]
         items = [o for o in loaded if o.split_type in selected_splits]
 
-    result = PreprocessResult(total=len(items))
+    plan = build_plan(config, samples_for_fit(train_items, modality))
+    result = PreprocessResult(total=len(items), replay=replay_recipe_of(plan))
     if not items:
         return result
 
-    plan = build_plan(config, samples_for_fit(train_items, modality))
     gate = asyncio.Semaphore(media.worker_count(modality))
 
     async def run(item: Original) -> Produced | None:
