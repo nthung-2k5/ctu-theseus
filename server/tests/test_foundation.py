@@ -24,11 +24,59 @@ def test_async_database_url_adds_asyncpg_driver():
     assert s.async_database_url == "postgresql+asyncpg://u:p@h:5432/d"
 
 
-def test_production_requires_explicit_config(monkeypatch):
-    for name in ("CTU_OMNITRAIN_DB_URI", "S3_ENDPOINT", "S3_ACCESS_KEY", "S3_SECRET_KEY", "JWT_SECRET"):
+REQUIRED = ("CTU_OMNITRAIN_DB_URI", "S3_ENDPOINT", "S3_ACCESS_KEY", "S3_SECRET_KEY", "JWT_SECRET")
+DEPLOYMENT = {
+    "CTU_OMNITRAIN_DB_URI": "postgres://u:p@db:5432/d",
+    "S3_ENDPOINT": "http://s3.example",
+    "S3_ACCESS_KEY": "deployment-key",
+    "S3_SECRET_KEY": "deployment-secret",
+    "JWT_SECRET": "x" * 32,
+}
+
+
+@pytest.fixture
+def bare_environment(monkeypatch):
+    for name in (*REQUIRED, "ENVIRONMENT"):
         monkeypatch.delenv(name, raising=False)
-    with pytest.raises(ValidationError, match="JWT_SECRET"):
-        Settings(_env_file=None, ENVIRONMENT="production")
+    return monkeypatch
+
+
+@pytest.mark.parametrize("environment", [None, "production", "prod", "staging", ""])
+def test_anything_but_development_requires_explicit_config(bare_environment, environment):
+    if environment is not None:
+        bare_environment.setenv("ENVIRONMENT", environment)
+    with pytest.raises(ValidationError, match="Missing required environment variables.*JWT_SECRET"):
+        Settings(_env_file=None)
+
+
+@pytest.mark.parametrize("environment", ["development", " Development "])
+def test_development_runs_on_the_defaults(bare_environment, environment):
+    bare_environment.setenv("ENVIRONMENT", environment)
+    settings = Settings(_env_file=None)
+    assert settings.is_development and not settings.cookie_secure
+
+
+def test_a_complete_deployment_is_accepted_and_gets_secure_cookies(bare_environment):
+    for name, value in DEPLOYMENT.items():
+        bare_environment.setenv(name, value)
+    settings = Settings(_env_file=None)
+    assert not settings.is_development and settings.cookie_secure
+
+
+@pytest.mark.parametrize(
+    ("name", "value", "message"),
+    [
+        ("JWT_SECRET", "short", "at least 32 bytes"),
+        ("JWT_SECRET", "dev-only-insecure-jwt-secret-change-me", "development secret"),
+        ("S3_SECRET_KEY", "ctu-omnitrain-secret", "development key"),
+    ],
+)
+def test_a_weak_or_public_secret_is_refused_outside_development(bare_environment, name, value, message):
+    for key, good in DEPLOYMENT.items():
+        bare_environment.setenv(key, good)
+    bare_environment.setenv(name, value)
+    with pytest.raises(ValidationError, match=message):
+        Settings(_env_file=None)
 
 
 def test_metadata_has_every_table_and_load_bearing_constraints():

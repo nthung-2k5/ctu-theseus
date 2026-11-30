@@ -23,10 +23,8 @@ async def ensure_admin() -> None:
     s = get_settings()
     password = s.admin_password
     if not password:
-        if s.is_production:
-            logger.warning(
-                "No admin account was seeded: set OMNITRAIN_ADMIN_PASSWORD (and OMNITRAIN_ADMIN_EMAIL) in production."
-            )
+        if not s.is_development:
+            logger.warning("No admin account was seeded: set OMNITRAIN_ADMIN_PASSWORD (and OMNITRAIN_ADMIN_EMAIL).")
             return
         password = s.dev_admin_password
     email = s.admin_email.strip().lower()

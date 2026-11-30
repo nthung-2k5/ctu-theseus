@@ -26,6 +26,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 RESULTS = HERE / "results"
 sys.path.insert(0, str(ROOT / "server"))
+# The platform refuses its development defaults unless it is told this is development (omnitrain/settings.py).
+os.environ.setdefault("ENVIRONMENT", "development")
 
 DEFAULT_DB = "postgres://theseus:theseus@127.0.0.1:55432/omnitrain_experiments"
 

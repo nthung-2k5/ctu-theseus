@@ -12,10 +12,13 @@ Importing the app must not touch Postgres or S3; that is a design constraint of 
 """
 
 import json
+import os
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+# A developer tool that touches no database or storage, so it needs no real configuration.
+os.environ.setdefault("ENVIRONMENT", "development")
 
 from omnitrain.api.app import create_app  # noqa: E402
 from omnitrain.domain.task_registry import registry_json  # noqa: E402

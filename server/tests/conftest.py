@@ -14,6 +14,9 @@ import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
+# The suite runs on the development defaults; the tests of what other environments require set their own.
+os.environ.setdefault("ENVIRONMENT", "development")
+
 TEST_DB_URI = os.environ.get("TEST_DATABASE_URI", "postgres://theseus:theseus@127.0.0.1:55432/theseus_test")
 
 

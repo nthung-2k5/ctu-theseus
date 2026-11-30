@@ -80,7 +80,7 @@ async def test_production_without_a_password_seeds_nothing(db, monkeypatch):
         "S3_ENDPOINT": "http://x",
         "S3_ACCESS_KEY": "x",
         "S3_SECRET_KEY": "x",
-        "JWT_SECRET": "x",
+        "JWT_SECRET": "x" * 32,
     }.items():
         monkeypatch.setenv(name, value)
     get_settings.cache_clear()

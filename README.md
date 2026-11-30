@@ -91,7 +91,9 @@ server's path for that one in the config. Everything else trains on the server: 
 (it needs its owner's saved token, which never leaves the server), and a custom model of any backend that has not
 opted in. The two sides
 must agree on `schemas/worker.PROTOCOL_VERSION`, which is bumped when the wire contract, a run's S3
-layout or what a backend must do changes, and should be built from the same commit.
+layout or what a backend must do changes, and should be built from the same commit. A worker requires its three
+`S3_*` settings and refuses the public development secret key; one pointed at a development stack needs
+`ENVIRONMENT=development`.
 
 A server restart does not touch a remote run (it fails only runs it was training itself); a worker that
 dies is caught by the heartbeat reaper like a hung local thread; revoking a worker fails its run at once.
@@ -430,7 +432,8 @@ aspire run                 # equivalent to: bun run dev
 
 `.env` is gitignored. `JWT_SECRET` has no default on purpose: a signing key must never live in
 version control. Generate it with `openssl rand -base64 32`. Everything else in `.env.example` has
-a local-dev default and is only mandatory when `ENVIRONMENT=production`.
+a local-dev default, which applies only while `ENVIRONMENT=development` (the AppHost sets it). Unset or any other
+value makes the server require those settings explicitly and refuse the public development secrets.
 
 This starts Postgres 18, RustFS, the Python `api` service, the Vite dev server and the YARP proxy,
 and opens the Aspire dashboard. The proxy serves the whole app on one origin; look at the Aspire

@@ -123,6 +123,8 @@ const api = await builder
   .withOtlpExporter({ protocol: OtlpProtocol.HttpProtobuf })
   // The API is no longer in a container, so S3_ENDPOINT already resolves to the host-mapped address and is
   // the same one the browser uses; S3_PUBLIC_ENDPOINT is kept explicit all the same.
+  // The AppHost is the local development stack. Without this the API refuses its development defaults.
+  .withEnvironment('ENVIRONMENT', process.env.ENVIRONMENT || 'development')
   .withEnvironment('S3_ENDPOINT', s3Endpoint)
   .withEnvironment('S3_PUBLIC_ENDPOINT', `http://localhost:${s3HostPort}`)
   // The default (/tmp/omnitrain) would resolve to <current drive>:\tmp\omnitrain on Windows.

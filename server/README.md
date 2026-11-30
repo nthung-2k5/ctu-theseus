@@ -30,7 +30,7 @@ Environment (Aspire injects all of these; `omnitrain/settings.py` is the referen
 | `JWT_SECRET` | signs access tokens |
 | `ALLOWED_ORIGINS` | extra origins allowed to make cookie-authenticated writes |
 | `FORWARDED_ALLOW_IPS` | proxy addresses whose `X-Forwarded-For` is believed (default `127.0.0.1`). Login and registration are rate limited per client address (20 sign-ins a minute, 5 registrations an hour, and 10 failed sign-ins per account per 15 minutes), so a proxy not listed here makes all users share one allowance |
-| `ENVIRONMENT` | `production` requires the values above explicitly and makes cookies Secure |
+| `ENVIRONMENT` | only `development` allows the local defaults. Unset or anything else requires the values above explicitly (a `JWT_SECRET` of at least 32 bytes, no public development secrets) and makes cookies Secure |
 | `COOKIE_SECURE`, `PORT`, `TEMP_DIR`, `INFERENCE_*`, `JOB_*` | tuning |
 
 **Run exactly one process.** No `--reload`, no `--workers`, no gunicorn: `omnitrain.api.lifespan`

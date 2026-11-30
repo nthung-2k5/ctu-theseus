@@ -1,8 +1,8 @@
 """Environment-driven settings.
 
-Dev-only fallbacks exist for local runs; in production (ENVIRONMENT=production) a missing
-required value fails at startup instead of silently pointing at a local Postgres/S3 or
-signing tokens with a known secret.
+Dev-only fallbacks exist for local runs, and only when ENVIRONMENT=development says that is what this is.
+Anything else, including no ENVIRONMENT at all or a typo, fails at startup on a missing required value instead
+of silently pointing at a local Postgres/S3 or signing tokens with a known secret.
 """
 
 import os
@@ -14,12 +14,16 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _DEV_DB = "postgres://theseus:theseus@localhost:5432/theseus"
 _DEV_JWT_SECRET = "dev-only-insecure-jwt-secret-change-me"
+_DEV_S3_SECRET_KEY = "ctu-omnitrain-secret"
+# HS256 wants a key at least as long as its digest.
+MIN_JWT_SECRET_BYTES = 32
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", populate_by_name=True)
 
-    environment: str = Field(default="development", validation_alias="ENVIRONMENT")
+    # Fails closed: unset means "not development".
+    environment: str = Field(default="production", validation_alias="ENVIRONMENT")
     # "worker" for a remote training worker (`python -m omnitrain.worker`), which has S3 but no database and
     # signs no tokens. The worker entrypoint sets it; nothing else should.
     role: str = Field(default="server", validation_alias="OMNITRAIN_ROLE")
@@ -34,7 +38,7 @@ class Settings(BaseSettings):
     # a presigned URL embeds that host, and the browser cannot resolve it.
     s3_public_endpoint: str | None = Field(default=None, validation_alias="S3_PUBLIC_ENDPOINT")
     s3_access_key: str = Field(default="ctu-omnitrain", validation_alias="S3_ACCESS_KEY")
-    s3_secret_key: str = Field(default="ctu-omnitrain-secret", validation_alias="S3_SECRET_KEY")
+    s3_secret_key: str = Field(default=_DEV_S3_SECRET_KEY, validation_alias="S3_SECRET_KEY")
 
     jwt_secret: str = Field(default=_DEV_JWT_SECRET, validation_alias="JWT_SECRET")
     # Encrypts third-party tokens users save (the Hugging Face integration) before they reach the database: a
@@ -44,7 +48,7 @@ class Settings(BaseSettings):
     secrets_key: str | None = Field(default=None, validation_alias="OMNITRAIN_SECRETS_KEY")
     access_token_ttl_seconds: int = 15 * 60
     refresh_token_ttl_seconds: int = 30 * 24 * 3600
-    # None means Secure cookies in production only, so plain-http local dev still works.
+    # None means Secure cookies everywhere but development, so plain-http local dev still works.
     cookie_secure_override: bool | None = Field(default=None, validation_alias="COOKIE_SECURE")
     # Extra browser origins allowed to make cookie-authenticated writes (comma separated).
     allowed_origins: str = Field(default="", validation_alias="ALLOWED_ORIGINS")
@@ -53,7 +57,7 @@ class Settings(BaseSettings):
     # here does not strip an existing admin (do that from the admin users page).
     admin_emails: str = Field(default="", validation_alias="OMNITRAIN_ADMIN_EMAILS")
     # The administrator startup creates when the database has none (services/bootstrap_admin.py). Without a
-    # password, development falls back to `dev_admin_password`; production seeds nothing.
+    # password, development falls back to `dev_admin_password`; anywhere else seeds nothing.
     admin_email: str = Field(default="admin@omnitrain.local", validation_alias="OMNITRAIN_ADMIN_EMAIL")
     admin_password: str = Field(default="", validation_alias="OMNITRAIN_ADMIN_PASSWORD")
     dev_admin_password: str = "admin12345"
@@ -86,14 +90,14 @@ class Settings(BaseSettings):
     remote_claim_grace_seconds: int = 20
 
     @property
-    def is_production(self) -> bool:
-        return self.environment.lower() == "production"
+    def is_development(self) -> bool:
+        return self.environment.strip().lower() == "development"
 
     @property
     def cookie_secure(self) -> bool:
         if self.cookie_secure_override is not None:
             return self.cookie_secure_override
-        return self.is_production
+        return not self.is_development
 
     @property
     def allowed_origin_list(self) -> list[str]:
@@ -113,8 +117,8 @@ class Settings(BaseSettings):
         return url
 
     @model_validator(mode="after")
-    def _require_in_production(self) -> "Settings":
-        if not self.is_production:
+    def _require_outside_development(self) -> "Settings":
+        if self.is_development:
             return self
         required = {
             "S3_ENDPOINT": "s3_endpoint",
@@ -124,8 +128,21 @@ class Settings(BaseSettings):
         if self.role != "worker":
             required |= {"CTU_OMNITRAIN_DB_URI": "database_uri", "JWT_SECRET": "jwt_secret"}
         missing = [env for env, field in required.items() if field not in self.model_fields_set]
+        problems = []
         if missing:
-            raise ValueError("Missing required environment variables in production: " + ", ".join(missing))
+            problems.append("Missing required environment variables: " + ", ".join(missing))
+        if self.role != "worker" and "JWT_SECRET" not in missing:
+            if self.jwt_secret == _DEV_JWT_SECRET:
+                problems.append("JWT_SECRET is the development secret, which is public")
+            elif len(self.jwt_secret.encode()) < MIN_JWT_SECRET_BYTES:
+                problems.append(f"JWT_SECRET must be at least {MIN_JWT_SECRET_BYTES} bytes")
+        if "S3_SECRET_KEY" not in missing and self.s3_secret_key == _DEV_S3_SECRET_KEY:
+            problems.append("S3_SECRET_KEY is the development key, which is public")
+        if problems:
+            raise ValueError(
+                "; ".join(problems) + f" (ENVIRONMENT is {self.environment!r}; set ENVIRONMENT=development for "
+                "local development defaults)"
+            )
         return self
 
 
