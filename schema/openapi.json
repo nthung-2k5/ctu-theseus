@@ -4555,7 +4555,7 @@
           "worker"
         ],
         "summary": "Worker Complete",
-        "description": "The worker's last word on a run. Idempotent: a run that already ended keeps the status it has.",
+        "description": "The worker's last word on a run. Idempotent: a run that already ended keeps the status it has.\n\nIt answers only once the final status is committed, and with a 503 when it cannot be, which the worker\nretries: a 200 therefore means the outcome survives a restart of this server.",
         "operationId": "worker_complete",
         "parameters": [
           {
