@@ -1,0 +1,70 @@
+name: Images
+
+# Builds the production images (nothing is pushed), so a change that breaks them is caught before a deployment.
+on:
+  push:
+    branches: [master]
+    paths:
+      - "server/**"
+      - "web/**"
+      - "deploy/**"
+      - "schema/**"
+      - ".github/workflows/images.yml"
+  pull_request:
+    paths:
+      - "server/**"
+      - "web/**"
+      - "deploy/**"
+      - "schema/**"
+      - ".github/workflows/images.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build the API, worker and web images
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      # The server images are several GB (PyTorch with its CUDA libraries); make room for them.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      - uses: docker/setup-buildx-action@v3
+      # No GitHub Actions cache for the server images: the torch layer alone would push everything else out of it.
+      - name: API image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: server/Dockerfile
+          target: api
+          push: false
+      - name: Worker image (shares its layers with the API's)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: server/Dockerfile
+          target: worker
+          push: false
+      - name: Web image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: web/Dockerfile
+          push: false
+          load: true
+          tags: omnitrain-web:ci
+      - name: The Caddyfile is valid
+        run: >-
+          docker run --rm -e OMNITRAIN_DOMAIN=app.example.com -e OMNITRAIN_S3_DOMAIN=s3.example.com
+          omnitrain-web:ci caddy validate --config /etc/caddy/Caddyfile
+      - name: The Compose files are valid
+        run: |
+          docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.example config -q
+          docker compose -f deploy/docker-compose.prod.yml -f deploy/docker-compose.gpu.yml \
+            --env-file deploy/.env.example config -q
