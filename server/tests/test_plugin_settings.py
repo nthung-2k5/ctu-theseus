@@ -71,7 +71,11 @@ async def test_only_admins_can_list_or_change_plugins(new_user):
 async def test_listing_covers_every_kind(admin):
     plugins = (await admin.get("/api/admin/plugins")).json()["plugins"]
     kinds = {p["kind"] for p in plugins}
-    assert kinds == {"backend", "builtin_model", "export_format", "preprocessing", "augmentation", "task"}
+    assert kinds == {
+        "backend", "builtin_model", "export_format", "dataset_export_format", "preprocessing", "augmentation", "task",
+    }  # fmt: skip
+    datasets = {p["id"] for p in plugins if p["kind"] == "dataset_export_format"}
+    assert datasets == {"table", "yolo", "coco", "huggingface", "raw"}
     resnet = next(p for p in plugins if p["id"] == "pytorch:resnet18")
     assert resnet["kind"] == "builtin_model" and resnet["group"] == "pytorch"
     assert {t["task"] for t in resnet["tasks"]} == {"image_classification"}
