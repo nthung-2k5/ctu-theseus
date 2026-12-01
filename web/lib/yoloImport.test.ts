@@ -191,3 +191,26 @@ test('chunks hold one split each, at most 50 files and 64 MB, in order', () => {
   const big = chunkBySplit([item('a', 'train', 40 * 1024 * 1024), item('b', 'train', 40 * 1024 * 1024)], 'train')
   expect(big.map((c) => c.items.length)).toEqual([1, 1]) // together they would pass 64 MB
 })
+
+test('a YOLO dataset exported from a snapshot imports back with its splits, classes and boxes', () => {
+  // The paths and data.yaml the server's exporter writes (plugins/dataset_export/formats/yolo.py).
+  const yaml = "path: .\ntrain: images/train\nval: images/val\ntest: images/test\nnames:\n  0: cat\n  1: 'dog: puppy'\n"
+  expect(parseYamlNames(yaml)).toEqual(['cat', 'dog: puppy'])
+  const images = [entry('images', 'train', 'a.png'), entry('images', 'val', 'b.png'), entry('images', 'test', 'c.png')]
+  const labels = new Map([
+    [pairKey(['labels', 'train', 'a.txt']), '1 0.350000 0.400000 0.500000 0.400000'],
+    [pairKey(['labels', 'val', 'b.txt']), ''], // an image with nothing in it
+    [pairKey(['labels', 'test', 'c.txt']), '0 0.500000 0.500000 1.000000 1.000000'],
+  ])
+  const plan = planImport(images, labels, 2)
+  expect(plan.items.map((i) => [i.split, i.boxes?.map((b) => b.classIndex) ?? null])).toEqual([
+    ['train', [1]],
+    ['validation', []],
+    ['test', [0]],
+  ])
+  const [first] = plan.items[0].boxes ?? []
+  for (const [key, value] of Object.entries({ x: 0.1, y: 0.2, w: 0.5, h: 0.4 })) {
+    expect(first.box[key as keyof typeof first.box]).toBeCloseTo(value, 5)
+  }
+  expect(plan.withoutLabels + plan.skippedLines + plan.orphanLabels).toBe(0)
+})
