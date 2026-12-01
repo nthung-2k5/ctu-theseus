@@ -101,5 +101,7 @@ The `ruby/` templates go under `templates/ruby/`.
   only to `list_export_formats` and to validating new work.
 - **The expected-prediction shape is a contract.** Every generated client parses `expected.json`; do not change
   `LoadedModel.golden_prediction`'s shape for a single format.
-- **Conversion is not your job.** `assemble` lays out files from `ctx.model_bytes`. Turning the trained model into
-  ONNX or `.pt2` is `TrainerBackend.convert`.
+- **Conversion is not your job.** `assemble` lays out files from `ctx.model` (bytes, or the file it was downloaded
+  to). Turning the trained model into ONNX or a model folder is `TrainerBackend.convert`.
+- **Do not read a large file.** A model can be gigabytes: pass it on (`ctx.place_model`, or an `ArchiveMember` for an
+  entry of a zipped model) and it is streamed into the bundle.

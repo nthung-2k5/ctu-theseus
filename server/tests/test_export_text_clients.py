@@ -207,7 +207,7 @@ class TestBundles:
 
         manifest = json.loads(json.dumps(build_preprocessing_manifest("r", {}, text_meta())))
         files = assemble_files(
-            run_name="r", task_label="Text Classification", format_id=fmt, model_bytes=b"m", preprocessing=manifest,
+            run_name="r", task_label="Text Classification", format_id=fmt, model=b"m", preprocessing=manifest,
             golden=GoldenSample(b"{}", *sample),
         )  # fmt: skip
         return {f.path: f.data.decode(errors="replace") for f in files}
@@ -232,7 +232,7 @@ class TestBundles:
             "outputs": [{"name": "class", "type": "category", "column": "class", "classes": ["a", "b"]}],
         }
         files = assemble_files(
-            run_name="r", task_label="Text Classification", format_id="python_devkit", model_bytes=b"m",
+            run_name="r", task_label="Text Classification", format_id="python_devkit", model=b"m",
             preprocessing=manifest, golden=GoldenSample(b"{}", "input.txt", b"x"),
         )  # fmt: skip
         readme = {f.path: f.data.decode() for f in files}["README.md"]
@@ -251,7 +251,7 @@ class TestBundles:
         write_model(tmp_path / "model.onnx")
         manifest = json.loads(json.dumps(build_preprocessing_manifest("r", {}, text_meta())))
         files = assemble_files(
-            run_name="r", task_label="t", format_id="python_devkit", model_bytes=(tmp_path / "model.onnx").read_bytes(),
+            run_name="r", task_label="t", format_id="python_devkit", model=(tmp_path / "model.onnx").read_bytes(),
             preprocessing=manifest, golden=golden,
         )  # fmt: skip
         out = tmp_path / "bundle"

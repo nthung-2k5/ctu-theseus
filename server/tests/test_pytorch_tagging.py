@@ -498,7 +498,7 @@ class TestBundle:
         golden = GoldenSample(to_bundle_local(golden_json, filename), filename, data)
         made = assemble_files(
             run_name="r", task_label="Token Classification", format_id=fmt,
-            model_bytes=Path(onnx_path).read_bytes(), preprocessing=manifest, golden=golden,
+            model=Path(onnx_path).read_bytes(), preprocessing=manifest, golden=golden,
         )  # fmt: skip
         return {f.path: f.data for f in made}
 

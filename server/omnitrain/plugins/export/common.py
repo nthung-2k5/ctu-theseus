@@ -7,15 +7,12 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from omnitrain.core.zipstream import ZipMember
+
 TEMPLATES = Path(__file__).parent / "templates"
 
-
-@dataclass
-class BundleFile:
-    path: str
-    data: bytes
-    # The model artifact is already compact binary: store it (level 0) instead of deflating.
-    compress: bool = True
+# One file of a bundle. Its content may live on disk (a model can be gigabytes), so it is only read when zipped.
+BundleFile = ZipMember
 
 
 @dataclass

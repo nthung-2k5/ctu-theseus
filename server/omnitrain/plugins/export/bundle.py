@@ -1,24 +1,25 @@
 """Assemble an export bundle zip and upload it.
 
-assemble_files() is pure (bytes in, file list out) and delegates the layout to the export format
+assemble_files() is pure (a model and a manifest in, a file list out) and delegates the layout to the export format
 class (omnitrain/plugins/export/formats/), so each format's layout can be tested on its own. build_bundle() is
 the thin async wrapper that loads the inputs, zips in the export executor, uploads, and owns the
-final `ready` / `failed` transition. It never raises.
+final `ready` / `failed` transition. It never raises. The model is downloaded to disk and streamed into a zip on
+disk, so a bundle's size is bounded by free disk space rather than by memory.
 """
 
 import asyncio
-import hashlib
 import io
 import json
 import logging
 import uuid
-import zipfile
+from pathlib import Path
 from typing import Any
 
 import sqlalchemy as sa
 
 from omnitrain.core import constants as C
 from omnitrain.core.executors import export_executor, run_in_executor
+from omnitrain.core.zipstream import ZIP_EPOCH, sha256_file, write_zip
 from omnitrain.db.base import get_sessionmaker
 from omnitrain.db.models import ModelExport, Project, TrainingRun
 from omnitrain.domain.task_registry import get_task_descriptor
@@ -39,10 +40,12 @@ from omnitrain.services import storage
 
 logger = logging.getLogger(__name__)
 
-# A fixed timestamp keeps a bundle reproducible: the same inputs always produce the same zip bytes.
-ZIP_EPOCH = (2020, 1, 1, 0, 0, 0)
+__all__ = ["TEMPLATES", "ZIP_EPOCH", "BundleFile", "GoldenSample", "dart_package_name", "dumps", "render", "template"]
 
-__all__ = ["TEMPLATES", "BundleFile", "GoldenSample", "dart_package_name", "dumps", "render", "template"]
+# Subdirectory of the temp dir that holds one folder per export being assembled.
+TEMP_SUBDIR = "bundles"
+# The artifact on disk plus the bundle built from it, which for stored (uncompressed) weights is as large again.
+DISK_PER_ARTIFACT_BYTE = 2.1
 
 
 def resolve_sample_file(input_value: Any, download) -> tuple[str, bytes] | None:
@@ -94,7 +97,7 @@ def assemble_files(
     run_name: str,
     task_label: str,
     format_id: str,
-    model_bytes: bytes,
+    model: bytes | Path,
     preprocessing: dict[str, Any],
     golden: GoldenSample | None,
 ) -> list[BundleFile]:
@@ -104,7 +107,7 @@ def assemble_files(
         task_label=task_label,
         format_label=fmt.label,
         artifact_filename=ARTIFACT_FILENAMES[fmt.artifact],
-        model_bytes=model_bytes,
+        model=model,
         preprocessing=preprocessing,
         golden=golden if fmt.needs_golden else None,
     )
@@ -113,17 +116,9 @@ def assemble_files(
 
 
 def make_zip(files: list[BundleFile]) -> bytes:
+    """The bundle in memory, for small bundles and tests. build_bundle writes to disk instead."""
     buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w") as zf:
-        for f in files:
-            info = zipfile.ZipInfo(f.path, date_time=ZIP_EPOCH)
-            info.external_attr = 0o644 << 16
-            zf.writestr(
-                info,
-                f.data,
-                compress_type=zipfile.ZIP_DEFLATED if f.compress else zipfile.ZIP_STORED,
-                compresslevel=6,
-            )
+    write_zip(files, buf)
     return buf.getvalue()
 
 
@@ -149,7 +144,19 @@ async def _load_golden(run_id: uuid.UUID, replay: dict[str, Any] | None) -> Gold
     return GoldenSample(to_bundle_local(expected, filename), filename, data)
 
 
-async def _assemble(export_id: uuid.UUID) -> tuple[uuid.UUID, list[BundleFile]]:
+def _download_artifact(key: str, workdir: Path) -> Path:
+    """The converted model on disk, refused up front when there is no room for it and the bundle built from it."""
+    needed = int(storage.object_size(C.BUCKET_MODELS, key) * DISK_PER_ARTIFACT_BYTE)
+    free = storage.free_bytes(workdir)
+    if needed > free:
+        raise ValueError(
+            f"Not enough disk space to build this export: it needs about {needed / 1024**3:.1f} GiB and "
+            f"{free / 1024**3:.1f} GiB are free."
+        )
+    return Path(storage.download_file(C.BUCKET_MODELS, key, str(workdir / key.rsplit("/", 1)[-1])))
+
+
+async def _assemble(export_id: uuid.UUID, workdir: Path) -> tuple[uuid.UUID, list[BundleFile]]:
     async with get_sessionmaker()() as session:
         row = await session.get(ModelExport, export_id)
         if row is None:
@@ -164,15 +171,24 @@ async def _assemble(export_id: uuid.UUID) -> tuple[uuid.UUID, list[BundleFile]]:
         task_label = get_task_descriptor(project.task).label
 
     fmt = get_export_format(format_id)
-    model_bytes = await run_in_executor(
-        None, storage.download_bytes, C.BUCKET_MODELS, storage.export_key(str(run_id), ARTIFACT_FILENAMES[fmt.artifact])
-    )
+    workdir.mkdir(parents=True, exist_ok=True)
+    artifact_key = storage.export_key(str(run_id), ARTIFACT_FILENAMES[fmt.artifact])
+    model = await run_in_executor(None, _download_artifact, artifact_key, workdir)
     golden = await _load_golden(run_id, preprocessing.get("datasetPreprocessing")) if fmt.needs_golden else None
     files = assemble_files(
         run_name=run_name, task_label=task_label, format_id=format_id,
-        model_bytes=model_bytes, preprocessing=preprocessing, golden=golden,
+        model=model, preprocessing=preprocessing, golden=golden,
     )  # fmt: skip
     return run_id, files
+
+
+async def _drop_if_unused(export_id: uuid.UUID, key: str) -> None:
+    """Delete an uploaded bundle that no row will ever point at. Another attempt of the same export writes the same
+    key, so it is only deleted when the export is gone or has failed for good."""
+    async with get_sessionmaker()() as session:
+        row = await session.get(ModelExport, export_id)
+    if row is None or row.status == "failed":
+        await run_in_executor(None, storage.delete_file, C.BUCKET_MODELS, key)
 
 
 async def build_bundle(export_id: uuid.UUID) -> None:
@@ -181,14 +197,19 @@ async def build_bundle(export_id: uuid.UUID) -> None:
     Both transitions are guarded on status = 'assembling': if startup recovery or a lease reaper
     already moved the row on, this result is stale and must not overwrite it.
     """
+    uploaded: str | None = None
+    workdir = storage.temp_dir_for(TEMP_SUBDIR, str(export_id))
     try:
-        run_id, files = await _assemble(export_id)
-        zipped = await run_in_executor(export_executor, make_zip, files)
+        run_id, files = await _assemble(export_id, workdir)
+        zip_path = workdir / "bundle.zip"
+        await run_in_executor(export_executor, write_zip, files, zip_path)
+        byte_size = zip_path.stat().st_size
+        checksum = await run_in_executor(export_executor, sha256_file, zip_path)
         key = storage.bundle_key(str(run_id), str(export_id))
-        await run_in_executor(None, storage.upload_bytes, C.BUCKET_MODELS, key, zipped, "application/zip")
-        checksum = hashlib.sha256(zipped).hexdigest()
+        await run_in_executor(None, storage.upload_file, C.BUCKET_MODELS, key, str(zip_path), "application/zip")
+        uploaded = key
         values: dict[str, Any] = {
-            "status": "ready", "bundle_key": key, "byte_size": len(zipped), "checksum": checksum,
+            "status": "ready", "bundle_key": key, "byte_size": byte_size, "checksum": checksum,
             "ready_at": sa.func.now(), "claimed_by": None, "lease_expires_at": None,
         }  # fmt: skip
     except Exception as e:
@@ -196,13 +217,17 @@ async def build_bundle(export_id: uuid.UUID) -> None:
         values = {
             "status": "failed", "failed_message": str(e)[:500], "claimed_by": None, "lease_expires_at": None,
         }  # fmt: skip
+    finally:
+        await run_in_executor(None, storage.cleanup_temp, TEMP_SUBDIR, str(export_id))
     try:
         async with get_sessionmaker()() as session:
-            await session.execute(
+            result = await session.execute(
                 sa.update(ModelExport)
                 .where(ModelExport.id == export_id, ModelExport.status == "assembling")
                 .values(**values)
             )
             await session.commit()
+        if uploaded is not None and result.rowcount == 0:
+            await _drop_if_unused(export_id, uploaded)
     except Exception:
         logger.exception("Could not record the assembly outcome for export %s", export_id)

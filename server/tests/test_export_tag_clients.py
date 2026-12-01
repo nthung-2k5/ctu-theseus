@@ -124,7 +124,7 @@ def bundle_files(fmt: str, model: bytes = b"m", sample: str = "Mr. Hanoi lives i
     if tags is not None:
         expected["tags"] = tags
     return assemble_files(
-        run_name="r", task_label="Token Classification", format_id=fmt, model_bytes=model, preprocessing=manifest(),
+        run_name="r", task_label="Token Classification", format_id=fmt, model=model, preprocessing=manifest(),
         golden=GoldenSample(to_bundle_local(expected, "input.txt"), "input.txt", sample.encode("utf-8")),
     )  # fmt: skip
 
@@ -234,7 +234,7 @@ class TestBundles:
             "outputs": [{"name": "tags", "type": "tags", "column": "tags", "classes": ["O", "B-X"]}],
         }  # fmt: skip
         files = assemble_files(
-            run_name="r", task_label="Token Classification", format_id=fmt, model_bytes=b"m", preprocessing=hf,
+            run_name="r", task_label="Token Classification", format_id=fmt, model=b"m", preprocessing=hf,
             golden=GoldenSample(b"{}", "input.txt", b"x"),
         )  # fmt: skip
         readme = {f.path: f.data.decode() for f in files}["README.md"]

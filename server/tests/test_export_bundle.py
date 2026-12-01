@@ -5,10 +5,12 @@ import io
 import json
 import uuid
 import zipfile
+from pathlib import Path
 
 import pytest
 import sqlalchemy as sa
 
+from omnitrain.core.zipstream import ArchiveMember
 from omnitrain.db.models import LabelClass, ModelExport, TrainingRun
 from omnitrain.jobs import export as export_job
 from omnitrain.plugins.backends.pytorch.spec import ImageSpec
@@ -21,6 +23,7 @@ from omnitrain.plugins.export.metadata import extract_preprocessing
 from omnitrain.plugins.export.readme import ReadmeVars, app_readme, devkit_readme, model_readme
 from omnitrain.plugins.export.registry import get_export_format, list_export_formats
 from omnitrain.services import storage
+from omnitrain.settings import get_settings
 
 CLASSES = ["dog", "cat"]  # the model's order: deliberately NOT alphabetical
 PRE = {
@@ -35,7 +38,7 @@ GOLDEN = B.GoldenSample(b'{"schemaVersion": 1}', "input.png", b"png-bytes")
 def files(fmt="python_devkit", golden=GOLDEN, pre=PRE, name="Cats vs Dogs"):
     out = B.assemble_files(
         run_name=name, task_label="Image Classification", format_id=fmt,
-        model_bytes=b"MODEL", preprocessing=pre, golden=golden,
+        model=b"MODEL", preprocessing=pre, golden=golden,
     )  # fmt: skip
     return {f.path: f for f in out}
 
@@ -205,7 +208,7 @@ def test_a_new_format_class_is_picked_up_with_no_other_change():
         assert get_export_format("test_only_format") is ExtraFormat
         assert list_export_formats()[-1] is ExtraFormat  # unknown groups sort after the built-in ones
         out = B.assemble_files(
-            run_name="r", task_label="t", format_id="test_only_format", model_bytes=b"m", preprocessing=PRE, golden=None
+            run_name="r", task_label="t", format_id="test_only_format", model=b"m", preprocessing=PRE, golden=None
         )
         assert [f.path for f in out] == ["hello.txt"]
     finally:
@@ -287,10 +290,23 @@ async def test_extract_preprocessing_ignores_the_label_classes_table_entirely(db
 
 
 @pytest.fixture
-def s3(monkeypatch):
+def s3(monkeypatch, tmp_path):
     store: dict[tuple[str, str], bytes] = {}
+
+    def download_file(bucket, key, local_path):
+        Path(local_path).parent.mkdir(parents=True, exist_ok=True)
+        Path(local_path).write_bytes(store[(bucket, key)])
+        return local_path
+
     monkeypatch.setattr(storage, "upload_bytes", lambda b, k, d, content_type=None: store.__setitem__((b, k), d))
+    monkeypatch.setattr(
+        storage, "upload_file", lambda b, k, p, content_type=None: store.__setitem__((b, k), Path(p).read_bytes())
+    )
+    monkeypatch.setattr(storage, "download_file", download_file)
+    monkeypatch.setattr(storage, "object_size", lambda b, k: len(store[(b, k)]))
+    monkeypatch.setattr(storage, "delete_file", lambda b, k: store.pop((b, k), None))
     monkeypatch.setattr(storage, "download_bytes", lambda b, k: store[(b, k)])
+    monkeypatch.setattr(get_settings(), "temp_dir", tmp_path / "temp")
     monkeypatch.setattr(storage, "file_exists", lambda b, k: (b, k) in store)
     monkeypatch.setattr(storage, "list_keys", lambda b, p: [k for (bb, k) in store if bb == b and k.startswith(p)])
     return store
@@ -411,6 +427,71 @@ async def test_the_whole_export_job_converts_then_assembles_to_ready(db, make_ex
     assert e.status == "ready"
     with zipfile.ZipFile(io.BytesIO(s3[("theseus-models", e.bundle_key)])) as zf:
         assert zf.read("model.onnx") == b"CONVERTED"
+
+
+async def test_the_working_files_are_removed_whether_assembly_succeeds_or_fails(db, make_export, s3):
+    export_id, run_id = await prepared_export(db, make_export, s3)
+    await B.build_bundle(export_id)
+    assert (await row(db, export_id)).status == "ready"
+
+    broken, _ = await prepared_export(db, make_export, s3, metadata=False)
+    await B.build_bundle(broken)
+    assert (await row(db, broken)).status == "failed"
+
+    left = get_settings().temp_dir / B.TEMP_SUBDIR
+    assert not any(left.iterdir())
+
+
+async def test_a_bundle_is_refused_when_the_disk_cannot_hold_it(db, make_export, s3, monkeypatch):
+    export_id, _ = await prepared_export(db, make_export, s3)
+    monkeypatch.setattr(storage, "free_bytes", lambda path: 5)
+    await B.build_bundle(export_id)
+    e = await row(db, export_id)
+    assert e.status == "failed" and "disk space" in e.failed_message
+
+
+@pytest.mark.parametrize(("status", "kept"), [("failed", False), ("pending", True), ("ready", True)])
+async def test_an_upload_nothing_will_point_at_is_deleted(db, make_export, s3, status, kept):
+    """A stale attempt drops its upload only when no other attempt can still own the same key."""
+    export_id, run_id = await prepared_export(db, make_export, s3)
+    async with db() as s:
+        await s.execute(sa.update(ModelExport).where(ModelExport.id == export_id).values(status=status))
+        await s.commit()
+    await B.build_bundle(export_id)
+    assert (("theseus-models", storage.bundle_key(str(run_id), str(export_id))) in s3) is kept
+
+
+def test_a_language_model_s_files_are_copied_out_of_its_zip_without_being_read(tmp_path):
+    archive = tmp_path / "model.zip"
+    with zipfile.ZipFile(archive, "w") as zf:
+        zf.writestr("model.safetensors", b"W" * 3000)
+        zf.writestr("config.json", b"{}")
+    pre = {**PRE, "inputs": [], "outputs": [{"name": "completion", "type": "text", "column": "completion"}]}
+    out = {
+        f.path: f
+        for f in B.assemble_files(
+            run_name="r", task_label="t", format_id="hf_model", model=archive, preprocessing=pre, golden=None
+        )
+    }
+    weights = out["model/model.safetensors"]
+    assert weights.data == ArchiveMember(archive, "model.safetensors") and not weights.compress
+    assert out["model/config.json"].compress
+    with zipfile.ZipFile(io.BytesIO(B.make_zip(list(out.values())))) as zf:
+        assert zf.read("model/model.safetensors") == b"W" * 3000
+
+
+def test_a_model_file_goes_into_the_bundle_from_disk(tmp_path):
+    model = tmp_path / "model.onnx"
+    model.write_bytes(b"MODEL")
+    out = {
+        f.path: f
+        for f in B.assemble_files(
+            run_name="r", task_label="t", format_id="onnx", model=model, preprocessing=PRE, golden=None
+        )
+    }
+    assert out["model.onnx"].data == model
+    with zipfile.ZipFile(io.BytesIO(B.make_zip(list(out.values())))) as zf:
+        assert zf.read("model.onnx") == b"MODEL"
 
 
 def test_export_ids_are_uuids_in_bundle_keys():

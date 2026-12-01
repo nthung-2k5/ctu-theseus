@@ -588,7 +588,7 @@ class TestExportBundle:
         expected = {"outputColumn": "class", "outputType": "category", "predictions": predictions}
         golden = GoldenSample(to_bundle_local(expected, "input.txt"), "input.txt", sentence.encode("utf-8"))
         made = assemble_files(
-            run_name="r", task_label="Text Classification", format_id=fmt, model_bytes=Path(onnx_path).read_bytes(),
+            run_name="r", task_label="Text Classification", format_id=fmt, model=Path(onnx_path).read_bytes(),
             preprocessing=manifest, golden=golden,
         )  # fmt: skip
         return {f.path: f.data for f in made}

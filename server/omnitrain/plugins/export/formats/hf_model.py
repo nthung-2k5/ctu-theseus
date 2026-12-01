@@ -1,6 +1,4 @@
-import io
-import zipfile
-
+from omnitrain.core.zipstream import ArchiveMember, open_archive
 from omnitrain.domain.task_registry import TaskDescriptor
 from omnitrain.plugins.export.common import dumps, template
 from omnitrain.plugins.export.formats.base import BundleContext, ExportFormat
@@ -75,12 +73,11 @@ class HfModel(ExportFormat):
 
     @classmethod
     def assemble(cls, ctx: BundleContext) -> None:
-        with zipfile.ZipFile(io.BytesIO(ctx.model_bytes)) as archive:
-            for name in archive.namelist():
-                if name.endswith("/"):
-                    continue
-                # Weights barely compress; the small JSON files do.
-                ctx.add(f"model/{name}", archive.read(name), compress=not name.endswith(".safetensors"))
+        with open_archive(ctx.model) as archive:
+            names = [name for name in archive.namelist() if not name.endswith("/")]
+        for name in names:
+            # Copied from the model's zip into the bundle's, never read whole. Weights barely compress.
+            ctx.add(f"model/{name}", ArchiveMember(ctx.model, name), compress=not name.endswith(".safetensors"))
         ctx.add("preprocessing.json", dumps(ctx.preprocessing))
         ctx.place_golden()
         ctx.add("omnitrain_llm.py", template("python_llm/omnitrain_llm.py"))

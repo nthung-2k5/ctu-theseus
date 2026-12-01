@@ -245,7 +245,7 @@ def test_a_bundle_verifies_a_raw_sample_through_the_dataset_preprocessing(tmp_pa
         run_name="run",
         task_label="Tabular regression",
         format_id="python_devkit",
-        model_bytes=sum_model(tmp_path / "m.onnx"),
+        model=sum_model(tmp_path / "m.onnx"),
         preprocessing=manifest,
         golden=GoldenSample(to_bundle_local(expected, "input.json"), "input.json", json.dumps(raw).encode()),
     )

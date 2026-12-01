@@ -680,7 +680,7 @@ class TestExport:
         meta = json.loads((trained.uploaded / "names.json").read_text(encoding="utf-8"))
         files = B.assemble_files(
             run_name="toy", task_label="Sequence to sequence", format_id="hf_model",
-            model_bytes=archive.read_bytes(), preprocessing=LlmBackend.preprocessing_manifest("run-1", {}, meta),
+            model=archive.read_bytes(), preprocessing=LlmBackend.preprocessing_manifest("run-1", {}, meta),
             golden=GoldenSample(B.to_bundle_local(golden, filename), filename, data_),
         )  # fmt: skip
         root = work / "unpacked"

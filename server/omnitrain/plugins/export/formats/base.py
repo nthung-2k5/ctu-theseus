@@ -7,9 +7,11 @@ the web renders it, with no enum, migration or frontend change.
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, ClassVar
 
 from omnitrain.core.plugins import Registry
+from omnitrain.core.zipstream import Source
 from omnitrain.domain.task_registry import TaskDescriptor
 from omnitrain.plugins.export.common import BundleFile, GoldenSample, dumps
 from omnitrain.plugins.export.readme import ReadmeVars, model_readme
@@ -28,7 +30,8 @@ class BundleContext:
     format_label: str
     # File name of the model artifact inside the bundle, e.g. model.onnx.
     artifact_filename: str
-    model_bytes: bytes
+    # The converted model: its bytes, or the file it was downloaded to (a model too big to hold stays on disk).
+    model: bytes | Path
     preprocessing: dict[str, Any]
     golden: GoldenSample | None
     files: list[BundleFile] = field(default_factory=list)
@@ -71,11 +74,11 @@ class BundleContext:
             return "hf_text"
         return "standard"
 
-    def add(self, path: str, data: str | bytes, compress: bool = True) -> None:
+    def add(self, path: str, data: str | Source, compress: bool = True) -> None:
         self.files.append(BundleFile(path, data.encode() if isinstance(data, str) else data, compress))
 
     def place_model(self, prefix: str = "") -> None:
-        self.add(f"{prefix}{self.artifact_filename}", self.model_bytes, compress=False)
+        self.add(f"{prefix}{self.artifact_filename}", self.model, compress=False)
         self.add(f"{prefix}preprocessing.json", dumps(self._manifest_without_tokenizer(prefix)))
         if self.labels:
             self.add(f"{prefix}labels.txt", "\n".join(self.labels))

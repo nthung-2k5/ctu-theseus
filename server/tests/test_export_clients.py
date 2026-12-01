@@ -340,7 +340,7 @@ class TestBundles:
 
         def readme(manifest: dict) -> str:
             files = assemble_files(
-                run_name="r", task_label="t", format_id="python_devkit", model_bytes=b"m",
+                run_name="r", task_label="t", format_id="python_devkit", model=b"m",
                 preprocessing=manifest, golden=GoldenSample(b"{}", "input.bin", b"x"),
             )  # fmt: skip
             return next(f.data for f in files if f.path == "README.md").decode()
@@ -370,7 +370,7 @@ class TestBundles:
         files = {
             f.path: f.data.decode(errors="replace")
             for f in assemble_files(
-                run_name="r", task_label="t", format_id=fmt, model_bytes=b"m",
+                run_name="r", task_label="t", format_id=fmt, model=b"m",
                 preprocessing=yolo_manifest("r", {}, detector_meta()), golden=GoldenSample(b"{}", "input.bin", b"x"),
             )
         }  # fmt: skip
@@ -397,7 +397,7 @@ class TestBundles:
         image.save(png)
         golden = GoldenSample(to_bundle_local(expected, "input.png"), "input.png", png.read_bytes())
         files = assemble_files(
-            run_name="r", task_label="t", format_id=fmt, model_bytes=model_path.read_bytes(),
+            run_name="r", task_label="t", format_id=fmt, model=model_path.read_bytes(),
             preprocessing=json.loads(json.dumps(yolo_manifest("r", {}, detector_meta()))), golden=golden,
         )  # fmt: skip
         out = tmp_path / "bundle"

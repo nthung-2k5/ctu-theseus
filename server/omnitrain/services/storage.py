@@ -29,9 +29,11 @@ import os
 import shutil
 from collections.abc import Callable
 from functools import lru_cache
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 import boto3
+from boto3.s3.transfer import TransferConfig
 from botocore.config import Config
 from botocore.exceptions import ClientError
 
@@ -44,6 +46,8 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 BUCKETS = (C.BUCKET_DATASETS, C.BUCKET_TRAINING, C.BUCKET_MODELS)
+# upload_file goes multipart past one part, so a file of any size uploads (a single PUT stops at 5 GiB).
+MULTIPART_BYTES = 64 * 1024**2
 
 
 @lru_cache
@@ -270,8 +274,19 @@ def download_file(bucket: str, key: str, local_path: str) -> str:
     return local_path
 
 
-def upload_file(bucket: str, key: str, local_path: str) -> None:
-    s3().upload_file(local_path, bucket, key)
+def upload_file(bucket: str, key: str, local_path: str, content_type: str | None = None) -> None:
+    config = TransferConfig(multipart_threshold=MULTIPART_BYTES, multipart_chunksize=MULTIPART_BYTES)
+    extra = {"ContentType": content_type} if content_type else None
+    s3().upload_file(local_path, bucket, key, ExtraArgs=extra, Config=config)
+
+
+def object_size(bucket: str, key: str) -> int:
+    return s3().head_object(Bucket=bucket, Key=key)["ContentLength"]
+
+
+def free_bytes(path: str | os.PathLike[str]) -> int:
+    """Free space on the disk that holds `path`."""
+    return shutil.disk_usage(path).free
 
 
 def upload_dir(bucket: str, prefix: str, local_dir: str, *, include: Callable[[str], bool] | None = None) -> int:
@@ -333,6 +348,11 @@ def download_model(run_id: str) -> str:
         with open(marker, "w"):
             pass
     return local_dir
+
+
+def temp_dir_for(subdir: str, job_id: str) -> Path:
+    """The local working folder of one job; `cleanup_temp` removes it."""
+    return get_settings().temp_dir / subdir / job_id
 
 
 def cleanup_temp(subdir: str, job_id: str) -> None:
