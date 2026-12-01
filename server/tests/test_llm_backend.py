@@ -25,6 +25,7 @@ from omnitrain.plugins.backends.llm import train as train_mod  # noqa: E402
 from omnitrain.plugins.backends.llm.compile import LlmHyperparameters, compile_llm_config  # noqa: E402
 from omnitrain.plugins.backends.llm.model import LlmLoadedModel  # noqa: E402
 from omnitrain.plugins.backends.registry import get_backend, trainable_backends  # noqa: E402
+from omnitrain.services import storage  # noqa: E402
 
 TASK = get_task_descriptor("sequence_to_sequence")
 QA_TASK = get_task_descriptor("question_answering")
@@ -765,11 +766,9 @@ class TestExport:
         done = self.run_script(copy, "example.py", "red")
         assert done.returncode != 0 and "causal_lm_prompt_v2" in done.stderr
 
-    def test_a_model_too_big_for_a_bundle_is_refused(self, trained, tmp_path, monkeypatch):
-        from omnitrain.plugins.backends.llm import artifacts
-
-        monkeypatch.setattr(artifacts, "MAX_EXPORT_BYTES", 1000)
-        with pytest.raises(ValueError, match="more than the"):
+    def test_a_model_the_disk_cannot_hold_is_refused(self, trained, tmp_path, monkeypatch):
+        monkeypatch.setattr(storage, "free_bytes", lambda path: 1000)
+        with pytest.raises(ValueError, match="Not enough disk space"):
             LlmBackend.convert(trained.model, "hf_model", str(tmp_path))
 
     def test_no_other_artifact_is_made(self, trained, tmp_path):

@@ -255,7 +255,7 @@ for a leftover `pytest.exe` before re-running (Git Bash's `ps` cannot see native
   F1, ROUGE-1/2/L (`metrics.py`, whitespace words with punctuation dropped, so not comparable with published ROUGE), loss and
   perplexity, over the first `EVAL_MAX_ROWS` (200) rows of the evaluated split, with `rowCount`/`totalRows` saying how many;
   `ROUGE-L` is the headline (`scoring/metrics.py`). Its one artifact is `hf_model` (`artifacts.py`: the folder zipped,
-  stored uncompressed, refused above `MAX_EXPORT_BYTES` because a bundle is assembled in memory), and the one export format
+  stored uncompressed, refused when the disk has no room for it), and the one export format
   built from it is `hf_model` (`plugins/export/formats/hf_model.py`, Python only: `model/`, `preprocessing.json`,
   `omnitrain_llm.py`, `example.py`, `verify.py`; templates in `export/templates/python_llm/`). **`ARTIFACT_FILENAMES` names
   every artifact but a backend lists only what it makes** (the PyTorch backend lists `onnx` only, or it would be offered
@@ -360,6 +360,10 @@ for a leftover `pytest.exe` before re-running (Git Bash's `ps` cannot see native
   conversion is `TrainerBackend.convert`, and a format is only offered for a run whose backend
   actually produces that artifact (`backends.registry.trainable_backends` /
   `export.registry.list_export_formats(task, backend)`).
+- **A bundle is streamed through disk, never held in memory.** `build_bundle` downloads the converted model to a file,
+  zips it with `core/zipstream.py` (reproducible, ZIP64 when needed) and uploads the zip multipart, so a bundle is
+  bounded by free disk space, which is checked first. A format must not read the model whole: use `ctx.place_model` or
+  an `ArchiveMember` (see `formats/hf_model.py`).
 - **Preprocessing and augmentation happen at snapshot creation, not training.** Two plugin packages,
   both driven by `build_snapshot` (`services/snapshot.py`), preprocessing first:
   - **Preprocessing** ops are deterministic and each is scoped to whichever splits (train/validation/

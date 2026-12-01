@@ -32,7 +32,7 @@ class ModelExport(JobColumns, Base):
     format: Mapped[str] = mapped_column(sa.String(64))
     status: Mapped[str] = mapped_column(export_status_t, server_default="pending", index=True)
     bundle_key: Mapped[str | None] = mapped_column(sa.Text)
-    byte_size: Mapped[int | None] = mapped_column(sa.Integer)
+    byte_size: Mapped[int | None] = mapped_column(sa.BigInteger)
     checksum: Mapped[str | None] = mapped_column(sa.CHAR(64))
     failed_message: Mapped[str | None] = mapped_column(sa.Text)
     created_at: Mapped[datetime] = created_at()
