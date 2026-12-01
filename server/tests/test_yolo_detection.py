@@ -12,6 +12,7 @@ import pandas as pd
 import pytest
 import yaml
 
+from omnitrain.domain.boxes import yolo_lines
 from omnitrain.domain.task_registry import ColumnSpec, SnapshotContext, get_task_descriptor
 from omnitrain.jobs import abort
 from omnitrain.plugins.backends.base import ConfigError, TrainContext
@@ -228,11 +229,11 @@ class TestDataset:
 
     def test_label_lines_clamp_to_the_image_and_refuse_unknown_classes(self):
         index = {"cat": 0}
-        assert data.label_lines([{"label": "cat", "x": 0.9, "y": 0.0, "w": 0.1000001, "h": 1.0}], index) == [
+        assert yolo_lines([{"label": "cat", "x": 0.9, "y": 0.0, "w": 0.1000001, "h": 1.0}], index) == [
             "0 0.950000 0.500000 0.100000 1.000000"
         ]
-        assert data.label_lines([{"label": "fish", "x": 0, "y": 0, "w": 1, "h": 1}], index) is None
-        assert data.label_lines([], index) == []
+        assert yolo_lines([{"label": "fish", "x": 0, "y": 0, "w": 1, "h": 1}], index) is None
+        assert yolo_lines([], index) == []
 
 
 # -- Training --------------------------------------------------------------------------------------------

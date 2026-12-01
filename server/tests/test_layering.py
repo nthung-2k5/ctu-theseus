@@ -102,6 +102,9 @@ ALLOW: dict[str, set[str]] = {
         "db.base",
         "db.models",
     },
+    # A dataset export format lays out a snapshot's rows and files it is handed. The database and S3 work is the
+    # job's (jobs/dataset_export.py); a format only reads the admin switch through its registry.
+    "dataset_export": {"core", "domain", "services.plugin_settings"},
     "model_sources": {
         "core",
         "db.models",

@@ -15,6 +15,7 @@ AnnotationType = Literal[
 TrainingStatus = Literal["queued", "running", "succeeded", "failed", "canceled"]
 DatasetVersionStatus = Literal["draft", "building", "ready", "failed"]
 ExportStatus = Literal["pending", "converting", "assembling", "ready", "failed"]
+DatasetExportStatus = Literal["pending", "assembling", "ready", "failed"]
 EvaluationSplit = Literal["train", "test", "validation", "full"]
 EvaluationStatus = Literal["success", "failed"]
 SweepStatus = Literal["running", "completed", "canceled"]

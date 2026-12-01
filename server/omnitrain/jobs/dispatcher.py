@@ -206,11 +206,19 @@ def nudge(lane_name: str) -> None:
 
 def build_default_lanes() -> list[Lane]:
     """The real lanes. Imported lazily because train/export pull in torch."""
-    from omnitrain.jobs import export, train, validate_model
+    from omnitrain.jobs import dataset_export, export, train, validate_model
 
     return [
         Lane("train", queue.TRAIN, 1, train.run_train, train.handle_failure),
         Lane("export", queue.EXPORT, 2, export.run_export, export.handle_failure, renew_lease=True),
+        Lane(
+            "dataset_export",
+            queue.DATASET_EXPORT,
+            1,
+            dataset_export.run_dataset_export,
+            dataset_export.handle_failure,
+            renew_lease=True,
+        ),
         Lane(
             "validate", queue.VALIDATE, 1, validate_model.run_validate, validate_model.handle_failure, renew_lease=True
         ),

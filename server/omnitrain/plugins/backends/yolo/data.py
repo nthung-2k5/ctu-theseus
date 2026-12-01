@@ -36,7 +36,7 @@ from typing import Any
 import pandas as pd
 import yaml
 
-from omnitrain.domain.boxes import parse_boxes
+from omnitrain.domain.boxes import parse_boxes, yolo_lines
 from omnitrain.services import storage
 
 logger = logging.getLogger(__name__)
@@ -148,19 +148,6 @@ def materialize_classification(
     return result
 
 
-def label_lines(boxes: list[dict[str, Any]], index: dict[str, int]) -> list[str] | None:
-    """YOLO label-file lines (`class cx cy w h`, 0..1) for one image's boxes, or None if a box names a class that is
-    not in `index`. Boxes are stored as the top-left corner and the size; YOLO wants the centre."""
-    lines = []
-    for box in boxes:
-        class_index = index.get(box["label"])
-        if class_index is None:
-            return None
-        x, y, w, h = (min(max(float(box[k]), 0.0), 1.0) for k in ("x", "y", "w", "h"))
-        lines.append(f"{class_index} {x + w / 2:.6f} {y + h / 2:.6f} {w:.6f} {h:.6f}")
-    return lines
-
-
 def materialize_detection(
     df: pd.DataFrame,
     dest: str,
@@ -195,7 +182,7 @@ def materialize_detection(
         uri, cell, split = values[image_column], values[boxes_column], values[split_column]
         split_dir = ("val" if evaluation_only else SPLIT_DIRS.get(split)) if isinstance(split, str) else None
         boxes = parse_boxes(cell)
-        lines = label_lines(boxes, index) if boxes is not None else None
+        lines = yolo_lines(boxes, index) if boxes is not None else None
         if not isinstance(uri, str) or split_dir is None or lines is None:
             # No split, an unlabelled image (no `boxes` value), or a box of a class the snapshot does not list.
             result.skipped += 1

@@ -54,6 +54,9 @@ async def stale_runs(timeout_seconds: int | None = None) -> int:
 async def expired_leases() -> int:
     ids = await queue.requeue_expired(queue.EXPORT, {"failed_message": "The export worker stopped responding"})
     ids += await queue.requeue_expired(queue.VALIDATE)
+    ids += await queue.requeue_expired(
+        queue.DATASET_EXPORT, {"failed_message": "The dataset export worker stopped responding"}
+    )
     return len(ids)
 
 

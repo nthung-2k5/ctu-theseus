@@ -24,7 +24,7 @@ import sqlalchemy as sa
 from sqlalchemy.orm import aliased
 
 from omnitrain.db.base import get_sessionmaker
-from omnitrain.db.models import CustomModel, ModelExport, TrainingRun, TrainingWorker
+from omnitrain.db.models import CustomModel, DatasetExport, ModelExport, TrainingRun, TrainingWorker
 from omnitrain.plugins.model_sources import list_sources
 from omnitrain.settings import get_settings
 
@@ -117,6 +117,7 @@ class JobKind:
 
 TRAIN = JobKind("train", TrainingRun, "queued", ("running",), "running", "failed", claim_guard=_not_deferred_to_worker)
 EXPORT = JobKind("export", ModelExport, "pending", ("converting", "assembling"), "converting", "failed")
+DATASET_EXPORT = JobKind("dataset_export", DatasetExport, "pending", ("assembling",), "assembling", "failed")
 # A bring-your-own model is validated (pinned, fetched, checked) before anyone can train on it.
 VALIDATE = JobKind("validate", CustomModel, "uploaded", ("validating",), "validating", "failed")
 

@@ -14,6 +14,7 @@ is marked in-flight in the database is definitely not running any more.
   snapshot   building -> failed (the parquet build is in-process and cannot resume).
   custom model  validating -> uploaded (validation is idempotent: it re-downloads and re-checks), or failed
              once attempts are exhausted.
+  dataset export  assembling -> pending (it rewrites the same S3 key), or failed once attempts are exhausted.
 """
 
 import logging
@@ -22,7 +23,7 @@ from dataclasses import dataclass
 import sqlalchemy as sa
 
 from omnitrain.db.base import get_sessionmaker
-from omnitrain.db.models import CustomModel, DatasetVersion, ModelExport, TrainingRun
+from omnitrain.db.models import CustomModel, DatasetExport, DatasetVersion, ModelExport, TrainingRun
 from omnitrain.events import get_event_writer
 
 logger = logging.getLogger(__name__)
@@ -38,6 +39,8 @@ class RecoveryReport:
     snapshots_failed: int = 0
     models_requeued: int = 0
     models_failed: int = 0
+    dataset_exports_requeued: int = 0
+    dataset_exports_failed: int = 0
 
 
 async def recover_on_startup() -> RecoveryReport:
@@ -150,6 +153,45 @@ async def recover_on_startup() -> RecoveryReport:
             .all()
         )
         report.models_requeued, report.models_failed = len(requeued_models), len(failed_models)
+
+        requeued_datasets = (
+            (
+                await s.execute(
+                    sa.update(DatasetExport)
+                    .where(DatasetExport.status == "assembling", DatasetExport.attempt < DatasetExport.max_attempts)
+                    .values(
+                        status="pending",
+                        claimed_by=None,
+                        lease_expires_at=None,
+                        available_at=sa.func.now(),
+                        last_error=RESTART_MESSAGE,
+                    )  # fmt: skip
+                    .returning(DatasetExport.id)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        failed_datasets = (
+            (
+                await s.execute(
+                    sa.update(DatasetExport)
+                    .where(DatasetExport.status == "assembling")
+                    .values(
+                        status="failed",
+                        claimed_by=None,
+                        lease_expires_at=None,
+                        failed_message=RESTART_MESSAGE,
+                        last_error=RESTART_MESSAGE,
+                    )  # fmt: skip
+                    .returning(DatasetExport.id)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        report.dataset_exports_requeued = len(requeued_datasets)
+        report.dataset_exports_failed = len(failed_datasets)
         await s.commit()
 
     logger.info("Startup recovery: %s", report)

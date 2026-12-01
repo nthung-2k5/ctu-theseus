@@ -12,6 +12,7 @@ from omnitrain.api.deps import AdminId, SessionDep
 from omnitrain.domain.task_registry import TASK_REGISTRY, TaskDescriptor
 from omnitrain.plugins.augmentation.registry import list_augmentations
 from omnitrain.plugins.backends.registry import list_backends
+from omnitrain.plugins.dataset_export.registry import list_dataset_export_formats
 from omnitrain.plugins.export.registry import list_export_formats
 from omnitrain.plugins.preprocessing.registry import list_preprocessing
 from omnitrain.schemas.admin import PluginEntry, PluginListResponse, PluginResponse, PluginTaskState, SetPluginBody
@@ -99,6 +100,16 @@ def _all_entries() -> list[PluginEntry]:
                 label=fmt.label,
                 description=fmt.description,
                 group=fmt.group,
+                tasks=_supporting(fmt.supports),
+            )
+        )
+    for fmt in list_dataset_export_formats(include_disabled=True):
+        entries.append(
+            _entry(
+                "dataset_export_format",
+                fmt.id,
+                label=fmt.label,
+                description=fmt.description,
                 tasks=_supporting(fmt.supports),
             )
         )

@@ -91,3 +91,27 @@ def parse_boxes(cell: Any) -> list[dict[str, Any]] | None:
     if not isinstance(cell, str):
         return None
     return json.loads(cell)
+
+
+def _clamped(box: dict[str, Any]) -> tuple[float, float, float, float]:
+    x, y, w, h = (min(max(float(box[k]), 0.0), 1.0) for k in ("x", "y", "w", "h"))
+    return x, y, w, h
+
+
+def yolo_lines(boxes: list[dict[str, Any]], index: dict[str, int]) -> list[str] | None:
+    """YOLO label-file lines (`class cx cy w h`, 0..1) for one image's boxes, or None if a box names a class that is
+    not in `index`. Boxes are stored as the top-left corner and the size; YOLO wants the centre."""
+    lines = []
+    for box in boxes:
+        class_index = index.get(box["label"])
+        if class_index is None:
+            return None
+        x, y, w, h = _clamped(box)
+        lines.append(f"{class_index} {x + w / 2:.6f} {y + h / 2:.6f} {w:.6f} {h:.6f}")
+    return lines
+
+
+def coco_bbox(box: dict[str, Any], width: int, height: int) -> list[float]:
+    """COCO's `[x, y, width, height]` in pixels of the displayed image, to a hundredth of a pixel."""
+    x, y, w, h = _clamped(box)
+    return [round(x * width, 2), round(y * height, 2), round(w * width, 2), round(h * height, 2)]

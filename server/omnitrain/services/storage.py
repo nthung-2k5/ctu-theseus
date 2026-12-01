@@ -9,6 +9,7 @@ theseus-datasets/
   snapshots/{versionId}/manifest.json
   snapshots/{versionId}/preprocessed/{hh}/{hash}{ext}   preprocessed replacements built with that snapshot (not pooled)
   snapshots/{versionId}/augmented/{hh}/{hash}{ext}   augmented copies built with that snapshot (not pooled)
+  snapshots/{versionId}/exports/{exportId}.zip       dataset exports of that snapshot (CSV, YOLO, COCO, ...)
   thumbnails/{size}/{key of the original object}.jpg   cached JPEG thumbnails, made on first request (see thumbnails.py)
 theseus-training/
   {runId}/config.yaml                        compiled training config
@@ -150,6 +151,14 @@ def evaluation_report_key(run_id: str) -> str:
 
 def evaluation_predictions_key(run_id: str) -> str:
     return f"{evaluation_prefix(run_id)}predictions.parquet"
+
+
+def dataset_exports_prefix(version_id: str) -> str:
+    return f"snapshots/{version_id}/exports/"
+
+
+def dataset_export_key(version_id: str, export_id: str) -> str:
+    return f"{dataset_exports_prefix(version_id)}{export_id}.zip"
 
 
 def export_key(run_id: str, artifact_filename: str) -> str:

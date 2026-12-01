@@ -49,6 +49,7 @@ def _version_steps(version_id: uuid.UUID | str, version_tag: str | None) -> list
         (storage.delete_file, (C.BUCKET_DATASETS, storage.snapshot_manifest_key(v))),
         (storage.delete_prefix, (C.BUCKET_DATASETS, storage.preprocessed_prefix(v))),
         (storage.delete_prefix, (C.BUCKET_DATASETS, storage.augmented_prefix(v))),
+        (storage.delete_prefix, (C.BUCKET_DATASETS, storage.dataset_exports_prefix(v))),
         *_thumbnail_steps(f"snapshots/{v}/"),
     ]
 

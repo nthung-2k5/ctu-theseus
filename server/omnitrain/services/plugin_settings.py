@@ -28,7 +28,9 @@ from omnitrain.db.models import PluginSetting
 
 logger = logging.getLogger(__name__)
 
-PluginKind = Literal["backend", "builtin_model", "export_format", "preprocessing", "augmentation", "task"]
+PluginKind = Literal[
+    "backend", "builtin_model", "export_format", "preprocessing", "augmentation", "task", "dataset_export_format"
+]
 PLUGIN_KINDS: tuple[str, ...] = get_args(PluginKind)
 
 _ALL_TASKS = ""
