@@ -1,6 +1,8 @@
-from omnitrain.plugins.export.formats._kits import AUDIO, DETECTION, STANDARD, DevkitFormat
+from omnitrain.plugins.export.formats._kits import ANOMALY, AUDIO, CLUSTER, DETECTION, STANDARD, DevkitFormat
 from omnitrain.plugins.export.readme import (
+    ANOMALY_LIMITATION,
     AUDIO_LIMITATION,
+    CLUSTER_LIMITATION,
     DETECTION_LIMITATION,
     HF_TAGS_OTHER_LIMITATION,
     HF_TEXT_OTHER_LIMITATION,
@@ -15,7 +17,7 @@ class TypeScriptDevkit(DevkitFormat):
     label = "TypeScript devkit (Bun)"
     description = "ONNX model plus a TypeScript inference client (onnxruntime-node), example and verify script."
     order = 20
-    handles = frozenset({STANDARD, DETECTION, AUDIO})
+    handles = frozenset({STANDARD, DETECTION, AUDIO, CLUSTER, ANOMALY})
     readme_info = {
         "label": "TypeScript (Bun)",
         "files": "`client.ts`, `dataset_ops.ts`, `example.ts`",
@@ -24,6 +26,8 @@ class TypeScriptDevkit(DevkitFormat):
         "verify_cmd": "bun verify.ts",
         "limitation": LIMITATION_FULL,
         "kinds": {
+            "cluster": {"run_cmd": "bun example.ts '{\"column\": value, ...}'", "limitation": CLUSTER_LIMITATION},
+            "anomaly": {"run_cmd": "bun example.ts '{\"column\": value, ...}'", "limitation": ANOMALY_LIMITATION},
             "audio": {"run_cmd": "bun example.ts <path-to-wav-file>", "limitation": AUDIO_LIMITATION},
             "hf_text": {"limitation": HF_TEXT_OTHER_LIMITATION},
             "tags": {

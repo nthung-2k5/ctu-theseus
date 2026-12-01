@@ -19,6 +19,9 @@ from pathlib import Path
 from omnitrain_client import OmniTrainClient
 
 TOLERANCE = 1e-3
+# For numbers that are not probabilities (a regression value, a distance): relative to their size, since the model runs
+# in 32-bit floats.
+RELATIVE_TOLERANCE = 1e-4
 _HERE = Path(__file__).parent
 
 # Object detection. The platform's prediction comes from the original weights through Ultralytics, which pads an
@@ -28,6 +31,18 @@ _HERE = Path(__file__).parent
 CONFIDENT = 0.35  # a box at least this confident on either side must have a partner on the other
 MIN_IOU = 0.7
 CONFIDENCE_MARGIN = 0.1
+
+
+def _close(expected: float, actual: float) -> bool:
+    return abs(actual - expected) <= max(TOLERANCE, RELATIVE_TOLERANCE * abs(expected))
+
+
+def _verify_number(what: str, expected: float, actual: float | None) -> bool:
+    if actual is not None and _close(expected, actual):
+        print(f"OK — {what} {actual:.4f} matches the platform's {expected:.4f}.")
+        return True
+    print(f"MISMATCH {what}: expected {expected:.4f}, got {actual}")
+    return False
 
 
 def _iou(a: dict, b: dict) -> float:
@@ -121,6 +136,17 @@ def main() -> int:
         print("expected.json has no predictions to compare against.")
         return 0
 
+    output = client.output_spec
+    if output["type"] == "number":  # regression: the platform names the value after the target, this client "value"
+        return 0 if _verify_number("value", next(iter(expected_predictions.values())), actual.get("value")) else 1
+    if output["type"] == "anomaly":
+        want = expected_predictions["anomalyScore"]
+        ok = _verify_number("anomaly score", want, actual.get("anomalyScore"))
+        if actual.get("isAnomaly") != (want > output["threshold"]):
+            print(f"MISMATCH isAnomaly: expected {want > output['threshold']}, got {actual.get('isAnomaly')}")
+            ok = False
+        return 0 if ok else 1
+
     expected_top1 = max(expected_predictions, key=lambda k: expected_predictions[k])
     actual_top1 = max(actual, key=lambda k: actual[k]) if actual else None
 
@@ -136,7 +162,7 @@ def main() -> int:
             print(f"MISMATCH class '{class_name}' missing from this client's output")
             continue
         diff = abs(actual_prob - expected_prob)
-        if diff > TOLERANCE:
+        if not _close(expected_prob, actual_prob):
             ok = False
             print(f"MISMATCH class '{class_name}': expected {expected_prob:.4f}, got {actual_prob:.4f} (diff {diff:.4f})")
 

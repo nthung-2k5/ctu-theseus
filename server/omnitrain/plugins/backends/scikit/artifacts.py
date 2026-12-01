@@ -8,6 +8,10 @@ client of its own:
   * A classifier outputs LOGITS, one tensor named by the label column. scikit-learn gives probabilities, so the graph
     ends in `log(max(p, 1e-9))`; the client's softmax turns that back into the very same probabilities.
   * A regressor outputs its number in one tensor named by the target column.
+  * A clustering model outputs one affinity per cluster, `[batch, k]`, higher meaning closer: a Gaussian mixture's
+    probabilities, or minus k-means' distance to each centre.
+  * An anomaly detector outputs one score per row, `[batch]`: minus scikit-learn's decision function, so above 0 is an
+    anomaly.
   * A text model takes one raw string tensor `[batch, 1]` and tokenises and weights it inside the graph, using the
     `com.microsoft.Tokenizer` operator, which only onnxruntime provides.
 
@@ -75,6 +79,7 @@ def to_onnx(estimator: Any, meta: dict[str, Any]) -> Any:
     from skl2onnx.common.data_types import FloatTensorType, StringTensorType
 
     classify = meta["task"] == "classify"
+    kind: str = meta["task"]
     columns: list[str] = meta["inputColumns"]
     text = meta["inputKind"] == "text"
     if text and getattr(estimator.named_steps["tfidf"], "analyzer", "word") != "word":
@@ -96,37 +101,54 @@ def to_onnx(estimator: Any, meta: dict[str, Any]) -> Any:
             estimator, sample, initial_types=initial, options=options, target_opset={"": OPSET, "ai.onnx.ml": 3}
         )
 
-    _shape_outputs(graph_model, meta["outputName"], classify)
+    _shape_outputs(graph_model, meta["outputName"], kind, meta.get("affinity"))
     if not text:
         _split_inputs(graph_model, columns)
     return graph_model
 
 
-def _shape_outputs(model: Any, name: str, classify: bool) -> None:
-    """Leave exactly one output, named `name`: the logits of a classifier, the number of a regressor."""
+def _source_output(kind: str, affinity: str | None) -> str:
+    """The converted pipeline's output the model's one output is made from."""
+    if kind == "classify" or affinity == "probability":
+        return "probabilities"
+    # k-means' distances and an anomaly model's decision function are both "scores".
+    return "scores" if kind in ("cluster", "anomaly") else "variable"
+
+
+def _shape_outputs(model: Any, name: str, kind: str, affinity: str | None = None) -> None:
+    """Leave exactly one output, named `name`, shaped as the module docstring describes."""
     import numpy as np
     from onnx import TensorProto, helper, numpy_helper
 
     graph = model.graph
     produced = {t for node in graph.node for t in node.output} | {i.name for i in graph.input}
     if name in produced:
-        raise RuntimeError(f'The label column "{name}" clashes with an internal tensor of the converted model')
+        raise RuntimeError(f'The output name "{name}" clashes with an internal tensor of the converted model')
 
-    wanted = "probabilities" if classify else "variable"
+    wanted = _source_output(kind, affinity)
     source = next((o for o in graph.output if o.name == wanted), None)
     if source is None:
         raise RuntimeError(f"The converted model has no {wanted!r} output (it has {[o.name for o in graph.output]})")
+    shape = [d.dim_value if d.dim_value else d.dim_param or None for d in source.type.tensor_type.shape.dim]
 
-    if classify:
+    if kind == "classify":
         floor = f"{name}__floor"
         graph.initializer.append(numpy_helper.from_array(np.array(MIN_PROBABILITY, dtype=np.float32), floor))
         clipped = f"{name}__clipped"
         graph.node.append(helper.make_node("Max", [wanted, floor], [clipped], name=f"{name}__max"))
         graph.node.append(helper.make_node("Log", [clipped], [name], name=f"{name}__log"))
+    elif kind == "cluster" and affinity == "negative_distance":
+        graph.node.append(helper.make_node("Neg", [wanted], [name], name=f"{name}__neg"))
+    elif kind == "anomaly":
+        flat = f"{name}__flat"
+        axes = f"{name}__minus_one"
+        graph.initializer.append(numpy_helper.from_array(np.array([-1], dtype=np.int64), axes))
+        graph.node.append(helper.make_node("Reshape", [wanted, axes], [flat], name=f"{name}__reshape"))
+        graph.node.append(helper.make_node("Neg", [flat], [name], name=f"{name}__neg"))
+        shape = shape[:1]
     else:
         graph.node.append(helper.make_node("Identity", [wanted], [name], name=f"{name}__out"))
 
-    shape = [d.dim_value if d.dim_value else d.dim_param or None for d in source.type.tensor_type.shape.dim]
     del graph.output[:]
     graph.output.append(helper.make_tensor_value_info(name, TensorProto.FLOAT, shape))
 

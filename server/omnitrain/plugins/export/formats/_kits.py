@@ -8,16 +8,20 @@ from omnitrain.plugins.export.formats.base import BundleContext, ExportFormat
 from omnitrain.plugins.export.readme import app_readme, devkit_readme
 
 STANDARD, DETECTION, VIDEO, AUDIO = "standard", "detection", "video", "audio"
+CLUSTER, ANOMALY = "cluster", "anomaly"
 
 
 def client_kind(task: TaskDescriptor) -> str:
     """What a generated client has to do for this task: `standard` (classification and regression: one preprocessed
     input, a flat `{label: value}` result), `detection` (the graph returns every candidate box, so the client runs
     the confidence filter, non-maximum suppression and undoes the letterbox), `video` (decode a file, sample clips,
-    average the clips' probabilities) or `audio` (decode a recording, resample it, cut windows, make a log-mel
-    spectrogram of each and average the windows' probabilities)."""
+    average the clips' probabilities), `audio` (decode a recording, resample it, cut windows, make a log-mel
+    spectrogram of each and average the windows' probabilities), `cluster` (a table in, an affinity per cluster out) or
+    `anomaly` (a table in, a score and whether it passes the threshold out)."""
     if task.output is not None and task.output.kind == "detections":
         return DETECTION
+    if task.output is not None and task.output.kind in (CLUSTER, ANOMALY):
+        return task.output.kind
     if task.modality == "video":
         return VIDEO
     if task.modality == "audio":
@@ -41,7 +45,8 @@ class DevkitFormat(ExportFormat):
     notice = (
         "Devkit bundles ship source only (no project or build files; dependencies are documented in the README). "
         "Preprocessing is implemented for image and tabular inputs, object detection and audio (a trained "
-        "PyTorch model); video is offered by the Python devkit only. See the bundle's README for other modalities."
+        "PyTorch model); video is offered by the Python devkit only, and clustering and anomaly detection by the "
+        "Python and TypeScript devkits. See the bundle's README for other modalities."
     )
     artifact = "onnx"
     needs_golden = True

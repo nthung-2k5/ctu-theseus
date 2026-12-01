@@ -20,6 +20,18 @@ LIMITATION_IMAGE_ONLY = (
     "client raises a clear error rather than silently producing wrong predictions. Adapt the client's "
     "preprocessing method for your input type."
 )
+CLUSTER_LIMITATION = (
+    "Clustering of a table: `predict({column: value, ...})` returns `{cluster: affinity}`, the highest being the "
+    'closest cluster, with clusters named "0" to "k-1" as the model numbers them. `outputs[0].affinity` in `preprocessing.json` says what '
+    "the number is: a probability (Gaussian mixture) or minus the distance to the cluster's centre (k-means). "
+    "Imputation and scaling are inside the model, so give it raw numbers; a missing value is NaN."
+)
+ANOMALY_LIMITATION = (
+    "Anomaly detection on a table: `predict({column: value, ...})` returns `{anomalyScore, isAnomaly}`; a score above "
+    "`outputs[0].threshold` in `preprocessing.json` is an anomaly, and a higher score is more unusual. Scores compare "
+    "only within this model. Imputation and scaling are inside the model, so give it raw numbers; a missing value is "
+    "NaN."
+)
 # For a devkit whose client implements object detection (see `formats/_kits.client_kind`).
 DETECTION_LIMITATION = (
     "Object detection: the client returns the boxes found as `{label, confidence, box: {x, y, w, h}}`, most "

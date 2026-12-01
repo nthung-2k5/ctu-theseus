@@ -10,6 +10,20 @@ import { join } from 'node:path'
 import { type Detection, OmniTrainClient, type TaggedWord } from './client'
 
 const TOLERANCE = 1e-3
+// For numbers that are not probabilities (a regression value, a distance): relative to their size, since the model runs
+// in 32-bit floats.
+const RELATIVE_TOLERANCE = 1e-4
+const close = (expected: number, actual: number) =>
+  Math.abs(actual - expected) <= Math.max(TOLERANCE, RELATIVE_TOLERANCE * Math.abs(expected))
+
+function verifyNumber(what: string, expected: number, actual: number | undefined): boolean {
+  if (actual !== undefined && close(expected, actual)) {
+    console.log(`OK — ${what} ${actual.toFixed(4)} matches the platform's ${expected.toFixed(4)}.`)
+    return true
+  }
+  console.log(`MISMATCH ${what}: expected ${expected.toFixed(4)}, got ${actual}`)
+  return false
+}
 const expectedPath = join(import.meta.dirname, 'expected.json')
 
 // Object detection. The platform's prediction comes from the original weights through Ultralytics, which pads an
@@ -118,6 +132,21 @@ if (entries.length === 0) {
   process.exit(0)
 }
 
+if (client.outputType === 'number') {
+  // Regression: the platform names the value after the target, this client calls it `value`.
+  process.exit(verifyNumber('value', entries[0][1], actual.value) ? 0 : 1)
+}
+if (client.outputType === 'anomaly') {
+  const want = expected.predictions.anomalyScore
+  const result = actual as unknown as { anomalyScore: number; isAnomaly: boolean }
+  let ok = verifyNumber('anomaly score', want, result.anomalyScore)
+  if (result.isAnomaly !== want > client.threshold) {
+    console.log(`MISMATCH isAnomaly: expected ${want > client.threshold}, got ${result.isAnomaly}`)
+    ok = false
+  }
+  process.exit(ok ? 0 : 1)
+}
+
 const expectedTop1 = entries.reduce((a, b) => (b[1] > a[1] ? b : a))[0]
 const actualEntries = Object.entries(actual)
 const actualTop1 = actualEntries.length > 0 ? actualEntries.reduce((a, b) => (b[1] > a[1] ? b : a))[0] : undefined
@@ -136,7 +165,7 @@ for (const [className, expectedProb] of entries) {
     continue
   }
   const diff = Math.abs(actualProb - expectedProb)
-  if (diff > TOLERANCE) {
+  if (!close(expectedProb, actualProb)) {
     ok = false
     console.log(`MISMATCH class '${className}': expected ${expectedProb.toFixed(4)}, got ${actualProb.toFixed(4)} (diff ${diff.toFixed(4)})`)
   }

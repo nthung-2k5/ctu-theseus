@@ -598,7 +598,9 @@ class OmniTrainClient:
 
     def predict(self, value: str | Path | dict[str, float], top_k: int = 5) -> dict[str, float] | list[dict]:
         """Run inference and return `{class_name: probability}` sorted
-        descending (classification), or `{"value": float}` (regression), or,
+        descending (classification), or `{"value": float}` (regression), or
+        `{cluster: affinity}` closest first (clustering), or
+        `{"anomalyScore": float, "isAnomaly": bool}` (anomaly detection), or,
         for a detector, the list `detect()` returns, or, for a tagger, one
         `{token, tag, confidence}` per word of the text.
 
@@ -637,6 +639,13 @@ class OmniTrainClient:
 
         raw = self.session.run([self._onnx_output_name], feed)[0]
         logits = np.asarray(raw).reshape(-1)
+
+        if self.output_spec["type"] == "cluster":  # one affinity per cluster, higher is closer: no softmax
+            ranked = sorted(zip(self.output_spec["clusters"], logits), key=lambda p: p[1], reverse=True)
+            return {name: round(float(v), 4) for name, v in ranked[:top_k]}
+        if self.output_spec["type"] == "anomaly":
+            score = float(logits[0])
+            return {"anomalyScore": round(score, 4), "isAnomaly": score > self.output_spec["threshold"]}
 
         classes = self.output_spec.get("classes")
         if classes and len(logits) == len(classes):

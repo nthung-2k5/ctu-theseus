@@ -125,7 +125,15 @@ interface PreprocessingOutput {
   type: string
   column: string
   classes?: string[]
+  clusters?: string[]
+  threshold?: number
   yoloOutput?: { confidenceThreshold?: number; iouThreshold?: number }
+}
+
+/** An anomaly detector's answer: above the model's threshold is an anomaly, and higher is more unusual. */
+export interface AnomalyResult {
+  anomalyScore: number
+  isAnomaly: boolean
 }
 
 /** One object found in an image. `box` is the top-left corner and the size, as fractions (0..1) of the image. */
@@ -514,6 +522,16 @@ export class OmniTrainClient {
   /** The snapshot's preprocessing, applied to every input before the model's own recipe. */
   private ops: DatasetOp[]
 
+  /** What the model predicts, as `preprocessing.json` names it: category, number, cluster, anomaly, ... */
+  get outputType(): string {
+    return this.outputSpec.type
+  }
+
+  /** An anomaly detector's line: a score above it is an anomaly. */
+  get threshold(): number {
+    return this.outputSpec.threshold ?? 0
+  }
+
   constructor(
     private modelPath = join(import.meta.dirname, 'model.onnx'),
     preprocessingPath = join(import.meta.dirname, 'preprocessing.json'),
@@ -842,7 +860,8 @@ export class OmniTrainClient {
 
   /**
    * Run inference and return `{className: probability}` sorted descending
-   * (classification), or `{value}` (regression).
+   * (classification), `{value}` (regression), `{cluster: affinity}` where the highest is the closest (clustering) or an
+   * `AnomalyResult` (anomaly detection). Number-like names are listed in numeric order, so rank by value.
    *
    * `input` is a file path for a single `image` or `audio` input, the text itself for a
    * `text` input, or a `{column: value}` record — one entry per input feature — for a
@@ -853,7 +872,7 @@ export class OmniTrainClient {
   async predict(
     input: string | Record<string, number>,
     topK = 5,
-  ): Promise<Record<string, number> | Detection[] | TaggedWord[]> {
+  ): Promise<Record<string, number> | AnomalyResult | Detection[] | TaggedWord[]> {
     await this.ready
     if (this.ops.length > 0) {
       // Images and audio are preprocessed where they are read; text and rows right here.
@@ -901,6 +920,19 @@ export class OmniTrainClient {
 
     const outputs = await this.session.run(feed)
     const logits = outputs[this.onnxOutputName].data as Float32Array
+
+    if (this.outputSpec.type === 'cluster') {
+      // One affinity per cluster, higher is closer: no softmax.
+      const ranked = (this.outputSpec.clusters as string[])
+        .map((name, i) => [name, logits[i]] as const)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, topK)
+      return Object.fromEntries(ranked.map(([name, v]) => [name, Math.round(v * 10000) / 10000]))
+    }
+    if (this.outputSpec.type === 'anomaly') {
+      const score = logits[0]
+      return { anomalyScore: Math.round(score * 10000) / 10000, isAnomaly: score > (this.outputSpec.threshold as number) }
+    }
 
     const classes = this.outputSpec.classes
     if (classes && classes.length === logits.length) {

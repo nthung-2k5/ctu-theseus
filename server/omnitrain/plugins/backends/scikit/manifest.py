@@ -42,6 +42,22 @@ def build_preprocessing_manifest(run_id: str, config: dict[str, Any], meta: dict
             "column": meta["outputName"],
             "classes": list(meta["names"]),
         }
+    elif meta["task"] == "cluster":
+        # `clusters`, not `classes`: the graph gives affinities, which a client must not put through a softmax.
+        output = {
+            "name": meta["outputName"],
+            "type": "cluster",
+            "column": meta["outputName"],
+            "clusters": list(meta["names"]),
+            "affinity": meta["affinity"],
+        }
+    elif meta["task"] == "anomaly":
+        output = {
+            "name": meta["outputName"],
+            "type": "anomaly",
+            "column": meta["outputName"],
+            "threshold": meta["threshold"],
+        }
     else:
         output = {"name": meta["outputName"], "type": "number", "column": meta["outputName"]}
     return {"schemaVersion": 1, "runId": run_id, "inputs": inputs, "outputs": [output]}

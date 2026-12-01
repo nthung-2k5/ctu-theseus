@@ -55,8 +55,11 @@ class BundleContext:
 
     @property
     def kind(self) -> str:
-        """Which client kind the manifest describes: detection, video, audio, text, hf_text, tags, hf_tags or
-        standard."""
+        """Which client kind the manifest describes: detection, cluster, anomaly, video, audio, text, hf_text, tags,
+        hf_tags or standard."""
+        for kind in ("cluster", "anomaly"):
+            if any(o.get("type") == kind for o in self.preprocessing.get("outputs", [])):
+                return kind
         if any(o.get("type") == "detections" for o in self.preprocessing.get("outputs", [])):
             return "detection"
         if any(o.get("type") == "tags" for o in self.preprocessing.get("outputs", [])):

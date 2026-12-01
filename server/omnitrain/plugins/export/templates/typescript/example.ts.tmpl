@@ -44,8 +44,13 @@ if (client.isTagger) {
     )
   }
   if (predictions.length === 0) console.log('No objects found.')
+} else if ('isAnomaly' in predictions) {
+  const { anomalyScore, isAnomaly } = predictions as { anomalyScore: number; isAnomaly: boolean }
+  console.log(`${isAnomaly ? 'an anomaly' : 'normal'} (score ${anomalyScore.toFixed(4)})`)
 } else {
-  for (const [className, probability] of Object.entries(predictions)) {
+  // Sorted here: a JavaScript object lists number-like keys ("0", "1", cluster or digit names) in numeric order.
+  const ranked = Object.entries(predictions as Record<string, number>).sort((a, b) => b[1] - a[1])
+  for (const [className, probability] of ranked) {
     console.log(`${className}: ${probability.toFixed(4)}`)
   }
 }

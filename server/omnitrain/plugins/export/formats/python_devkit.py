@@ -1,6 +1,8 @@
-from omnitrain.plugins.export.formats._kits import AUDIO, DETECTION, STANDARD, VIDEO, DevkitFormat
+from omnitrain.plugins.export.formats._kits import ANOMALY, AUDIO, CLUSTER, DETECTION, STANDARD, VIDEO, DevkitFormat
 from omnitrain.plugins.export.readme import (
+    ANOMALY_LIMITATION,
     AUDIO_LIMITATION,
+    CLUSTER_LIMITATION,
     DETECTION_LIMITATION,
     HF_TAGS_LIMITATION,
     HF_TEXT_LIMITATION,
@@ -15,7 +17,7 @@ class PythonDevkit(DevkitFormat):
     label = "Python devkit"
     description = "ONNX model plus a Python inference client (onnxruntime), example and verify script."
     order = 10
-    handles = frozenset({STANDARD, DETECTION, VIDEO, AUDIO})
+    handles = frozenset({STANDARD, DETECTION, VIDEO, AUDIO, CLUSTER, ANOMALY})
     readme_info = {
         "label": "Python",
         "files": "`omnitrain_client.py`, `example.py`",
@@ -24,6 +26,16 @@ class PythonDevkit(DevkitFormat):
         "verify_cmd": "python verify.py",
         "limitation": LIMITATION_FULL,
         "kinds": {
+            "cluster": {
+                "dependencies": "pip install onnxruntime numpy",
+                "run_cmd": "python example.py '{\"column\": value, ...}'",
+                "limitation": CLUSTER_LIMITATION,
+            },
+            "anomaly": {
+                "dependencies": "pip install onnxruntime numpy",
+                "run_cmd": "python example.py '{\"column\": value, ...}'",
+                "limitation": ANOMALY_LIMITATION,
+            },
             "detection": {
                 "run_cmd": (
                     "python example.py <path-to-image>   # one line per box: label, confidence, x y w h"

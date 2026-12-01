@@ -46,6 +46,9 @@ if __name__ == "__main__":
             )
         if not predictions:
             print("No objects found.")
+    elif "isAnomaly" in predictions:  # anomaly detection
+        verdict = "an anomaly" if predictions["isAnomaly"] else "normal"
+        print(f"{verdict} (score {predictions['anomalyScore']:.4f})")
     else:
         for class_name, probability in predictions.items():
             print(f"{class_name}: {probability:.4f}")
