@@ -47,6 +47,11 @@ class SklearnHyperparameters(HyperparamsBase):
     alpha: float | None = Field(default=None, gt=0, le=1_000)
     # Weight each class inversely to its frequency. Classification only.
     use_class_weights: bool | None = None
+    # Clustering: how many groups. Anomaly detection: the share of training rows assumed unusual (unset: the model's own
+    # threshold) and, for local outlier factor, how many neighbours it compares each row with.
+    n_clusters: int | None = Field(default=None, ge=2, le=100)
+    contamination: float | None = Field(default=None, gt=0, le=0.5)
+    n_neighbors: int | None = Field(default=None, ge=1, le=500)
     # Text only.
     analyzer: Literal["word", "char_wb"] | None = None
     ngram_max: int | None = Field(default=None, ge=1, le=3)
@@ -92,6 +97,14 @@ def compile_sklearn_config(
             raise ConfigError(f'Task "{task.id}": the snapshot has no numeric columns to learn from')
 
     params: dict[str, Any] = {}
+    if spec.kind == "cluster":
+        params["nClusters"] = hp.n_clusters or tasks.DEFAULT_CLUSTERS
+    if spec.kind == "anomaly" and hp.contamination is not None:
+        params["contamination"] = hp.contamination
+    if model_id == tasks.LOCAL_OUTLIER_FACTOR:
+        params["nNeighbors"] = hp.n_neighbors or tasks.DEFAULT_NEIGHBOURS
+    if model_id == tasks.ISOLATION_FOREST and hp.n_estimators is not None:
+        params["nEstimators"] = hp.n_estimators
     if model_id in (tasks.HIST_GRADIENT_BOOSTING, tasks.RANDOM_FOREST):
         for key, value in (("nEstimators", hp.n_estimators), ("maxDepth", hp.max_depth)):
             if value is not None:
@@ -111,11 +124,17 @@ def compile_sklearn_config(
         "task": spec.kind,
         "model": model_id,
         "inputColumns": inputs,
-        "labelColumn": _column(ctx, "label"),
+        # Clustering has nothing to learn from, so its snapshot has no label column.
+        "labelColumn": None if spec.kind == "cluster" else _column(ctx, "label"),
         # Informational: the class order a trained model uses is its own (`classes_`), never this.
         "classNames": list(ctx.label_class_names),
         "params": params,
     }
+    if spec.kind == "cluster":
+        config["outputName"] = task.output.column
+    if spec.kind == "anomaly":
+        # The class whose labelled rows count as anomalies when the model is scored.
+        config["positiveClass"] = "anomaly" if "anomaly" in ctx.label_class_names else None
     if hp.seed is not None:
         config["seed"] = hp.seed
     if spec.input == "text":
@@ -207,6 +226,67 @@ def hyperparameter_specs(task: TaskDescriptor) -> list[ParamSpec]:
                 description="Keeps the model from leaning too hard on any one detail: a penalty on large weights for "
                 "ridge regression, smoothing of word counts for naive Bayes. Larger is simpler. Leave it unset for 1. "
                 "Ridge and naive Bayes only.",
+            )
+        )
+
+    if spec.kind == "cluster":
+        training.append(
+            ParamSpec(
+                name="nClusters",
+                label="Number of clusters",
+                type="int",
+                group=_MODEL,
+                default=tasks.DEFAULT_CLUSTERS,
+                min=2,
+                max=100,
+                step=1,
+                description="How many groups to split the rows into. Try a few and compare their silhouette scores.",
+            )
+        )
+    if spec.kind == "anomaly":
+        training.append(
+            ParamSpec(
+                name="contamination",
+                label="Expected share of anomalies",
+                type="float",
+                group=_MODEL,
+                default=None,
+                min=0.001,
+                max=0.5,
+                step=0.01,
+                description="Roughly how many training rows are unusual, which sets where the model draws the line. "
+                "Leave it unset to use the model's own threshold, which can flag many ordinary rows (an isolation "
+                "forest especially).",
+            )
+        )
+    if tasks.ISOLATION_FOREST in model_ids:
+        training.append(
+            ParamSpec(
+                name="nEstimators",
+                label="Number of trees",
+                type="int",
+                group=_MODEL,
+                default=None,
+                min=1,
+                max=2000,
+                step=10,
+                description="How many random trees the isolation forest builds. Leave it unset for 100. Isolation "
+                "forest only.",
+            )
+        )
+    if tasks.LOCAL_OUTLIER_FACTOR in model_ids:
+        training.append(
+            ParamSpec(
+                name="nNeighbors",
+                label="Neighbours compared",
+                type="int",
+                group=_MODEL,
+                default=None,
+                min=1,
+                max=500,
+                step=1,
+                description="How many nearby rows each row is compared with. Leave it unset for 20. Local outlier "
+                "factor only.",
             )
         )
 

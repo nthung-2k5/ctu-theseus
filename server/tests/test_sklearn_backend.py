@@ -56,7 +56,7 @@ class TestRegistration:
         for task in (TABULAR, REGRESSION, TEXT):
             assert SklearnBackend.supports(task) and SklearnBackend in trainable_backends(task)
         assert not SklearnBackend.supports(get_task_descriptor("image_classification"))
-        assert not SklearnBackend.supports(get_task_descriptor("tabular_clustering"))
+        assert not SklearnBackend.supports(get_task_descriptor("image_segmentation"))
 
     def test_it_is_the_default_for_tabular_tasks_only(self):
         from omnitrain.services.training import default_backend

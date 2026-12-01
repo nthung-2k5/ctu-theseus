@@ -234,7 +234,7 @@ class Artifact:
 ARTIFACT_FILENAMES: dict[str, str] = {"onnx": "model.onnx", "hf_model": "model.zip"}
 
 
-OutputKind = Literal["classification", "regression", "text", "tokens", "detections"]
+OutputKind = Literal["classification", "regression", "text", "tokens", "detections", "cluster", "anomaly"]
 
 
 @dataclass

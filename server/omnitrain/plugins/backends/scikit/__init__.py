@@ -1,8 +1,8 @@
 """The scikit-learn trainer backend (`id = "sklearn"`): classical models fitted in one go on a CPU.
 
-Tabular classification and regression (gradient-boosted trees, random forest, a linear model) and text classification
-(TF-IDF features with logistic regression or naive Bayes). Quick, needs no GPU, and the usual baseline a neural model
-has to beat.
+Tabular classification and regression (gradient-boosted trees, random forest, a linear model), clustering (k-means,
+Gaussian mixture), anomaly detection (isolation forest, local outlier factor) and text classification (TF-IDF features
+with logistic regression or naive Bayes). Quick, needs no GPU, and the usual baseline a neural model has to beat.
 
 Submodules:
   tasks.py       per-task model catalogs (no scikit-learn import: pure data)
@@ -18,7 +18,7 @@ Submodules:
 Only tasks.py, compile.py, artifacts.py and manifest.py are imported at module level here, and none of them imports
 scikit-learn, so listing the backend never loads it.
 
-Not offered yet: bring-your-own models, clustering, anomaly detection, cross-validation and calibration.
+Not offered yet: bring-your-own models, cross-validation and calibration.
 
 Licence: scikit-learn is BSD-3-Clause.
 """
@@ -54,7 +54,9 @@ class SklearnBackend(TrainerBackend):
     metadata_filename = METADATA_FILENAME
     # A tree ensemble on a CPU beats a small network on most tables, trains in seconds, and fits its imputer and scaler
     # on the train split only (a normaliser that learns from every row leaks the validation and test splits).
-    default_for = frozenset({"tabular_classification", "tabular_regression"})
+    default_for = frozenset(
+        {"tabular_classification", "tabular_regression", "tabular_clustering", "tabular_anomaly_detection"}
+    )
 
     @classmethod
     def available(cls) -> str | None:

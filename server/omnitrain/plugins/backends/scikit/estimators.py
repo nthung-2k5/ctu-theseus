@@ -47,6 +47,9 @@ def build_estimator(config: dict[str, Any]) -> Any:
     seed = config.get("seed")
     class_weight = params.get("classWeight")
 
+    if config["task"] in ("cluster", "anomaly"):
+        return _unsupervised(model_id, params, seed)
+
     if model_id == tasks.HIST_GRADIENT_BOOSTING:
         options: dict[str, Any] = {
             "max_iter": params.get("nEstimators", 100),
@@ -117,6 +120,34 @@ def build_estimator(config: dict[str, Any]) -> Any:
             ),
         ]
     )
+
+
+def _unsupervised(model_id: str, params: dict[str, Any], seed: int | None) -> Any:
+    """A clustering or anomaly model behind the same imputation and scaling, which distances depend on."""
+    from sklearn.cluster import KMeans
+    from sklearn.ensemble import IsolationForest
+    from sklearn.impute import SimpleImputer
+    from sklearn.mixture import GaussianMixture
+    from sklearn.neighbors import LocalOutlierFactor
+    from sklearn.pipeline import Pipeline
+    from sklearn.preprocessing import StandardScaler
+
+    contamination = params.get("contamination", "auto")
+    if model_id == tasks.KMEANS:
+        model: Any = KMeans(n_clusters=params["nClusters"], n_init=10, random_state=seed)
+    elif model_id == tasks.GAUSSIAN_MIXTURE:
+        model = GaussianMixture(n_components=params["nClusters"], reg_covar=1e-6, random_state=seed)
+    elif model_id == tasks.ISOLATION_FOREST:
+        model = IsolationForest(
+            n_estimators=params.get("nEstimators", 100), contamination=contamination, random_state=seed, n_jobs=-1
+        )
+    else:
+        # novelty: score rows it was not fitted on. brute: the model keeps only arrays, so skops needs no new trusted
+        # type for a neighbour tree (and the ONNX graph does the same exact search).
+        model = LocalOutlierFactor(
+            n_neighbors=params["nNeighbors"], contamination=contamination, novelty=True, algorithm="brute"
+        )
+    return Pipeline([("impute", SimpleImputer(strategy="median")), ("scale", StandardScaler()), ("model", model)])
 
 
 def save(estimator: Any, directory: str) -> str:

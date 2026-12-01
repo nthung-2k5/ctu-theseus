@@ -70,7 +70,41 @@ class DetectionsOutput(TypedDict):
     detections: list[Detection]
 
 
-InferenceOutput = ClassificationOutput | RegressionOutput | TextOutput | TokensOutput | DetectionsOutput
+class ClusterScore(TypedDict):
+    label: str
+    value: float
+
+
+class ClusterOutput(TypedDict):
+    kind: Literal["cluster"]
+    feature: str
+    # The nearest (or most probable) cluster, named "0".."k-1".
+    cluster: str
+    # What `scores` measure: a "probability" (a Gaussian mixture) or a "negative_distance" to each centre (k-means).
+    # Higher is closer either way.
+    affinity: str
+    # Closest first.
+    scores: list[ClusterScore]
+
+
+class AnomalyOutput(TypedDict):
+    kind: Literal["anomaly"]
+    feature: str
+    # Above `threshold` is an anomaly; how far above says how unusual. Not comparable between models.
+    score: float
+    threshold: float
+    isAnomaly: bool
+
+
+InferenceOutput = (
+    ClassificationOutput
+    | RegressionOutput
+    | TextOutput
+    | TokensOutput
+    | DetectionsOutput
+    | ClusterOutput
+    | AnomalyOutput
+)
 
 
 def build_batch_result_frame(input_df: pd.DataFrame, predictions: pd.DataFrame) -> pd.DataFrame:

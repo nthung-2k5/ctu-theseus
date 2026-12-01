@@ -35,15 +35,25 @@ class Split:
 
 
 def prepare(df: pd.DataFrame, config: dict[str, Any], split_column: str) -> dict[str, Split]:
-    """The labelled rows of each snapshot split ("train", "validation", "test") as features and labels."""
+    """Each snapshot split ("train", "validation", "test") as features and labels: the labelled rows of a supervised
+    task, every row of clustering (whose labels are all None) and of anomaly detection (whose labels, where there are
+    any, are only for scoring)."""
     df = df.reset_index(drop=True)
     columns: list[str] = config["inputColumns"]
     input_kind = "text" if "text" in config else "record"
     kind: str = config["task"]
-    label_column: str = config["labelColumn"]
+    label_column: str | None = config["labelColumn"]
 
-    y_all = labels(df, kind, label_column)
-    usable = y_all.notna()
+    if kind in ("cluster", "anomaly"):
+        y_all = (
+            labels(df, "classify", label_column)
+            if label_column and label_column in df.columns
+            else pd.Series([None] * len(df), index=df.index, dtype=object)
+        )
+        usable = pd.Series(True, index=df.index)
+    else:
+        y_all = labels(df, kind, label_column)
+        usable = y_all.notna()
     if input_kind == "text":
         usable &= df[columns[0]].notna() & df[columns[0]].astype(str).str.strip().ne("")
 

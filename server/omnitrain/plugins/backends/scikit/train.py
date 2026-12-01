@@ -1,7 +1,9 @@
 """The scikit-learn half of training: read the snapshot, fit once, report, upload.
 
-A fit has no epochs, so it is reported as epoch 1: the train and validation loss (log loss for a classifier, mean
-squared error for a regressor) let `events/writer.py` mark that epoch as the run's best. There is no abort check inside
+A fit has no epochs, so it is reported as epoch 1: the train and validation loss let `events/writer.py` mark that epoch
+as the run's best. The loss is log loss for a classifier, mean squared error for a regressor, and for the unsupervised
+tasks, lower meaning a better fit: inertia per row (k-means), negative mean log-likelihood (Gaussian mixture) and the
+mean of `-score_samples` (anomaly detection). There is no abort check inside
 `fit()`, which scikit-learn does not allow; the run is checked before and after it, and a fit takes seconds to minutes.
 """
 
@@ -14,8 +16,9 @@ import pandas as pd
 from opentelemetry import trace
 
 from omnitrain.core import constants as C
+from omnitrain.domain.clustering_report import silhouette
 from omnitrain.plugins.backends.base import ConfigError, TrainContext
-from omnitrain.plugins.backends.scikit import data, estimators
+from omnitrain.plugins.backends.scikit import data, estimators, tasks
 from omnitrain.plugins.backends.scikit.model import SklearnLoadedModel
 from omnitrain.plugins.backends.scikit.model import load as load_model
 from omnitrain.services import storage
@@ -27,6 +30,21 @@ def _scores(estimator: Any, split: data.Split, kind: str) -> dict[str, float]:
     """Loss and the headline metric of a fitted model on one split. A class the model never saw in training cannot be
     scored, so those rows are left out of a classifier's numbers."""
     from sklearn.metrics import accuracy_score, log_loss, mean_absolute_error, mean_squared_error, r2_score
+
+    if kind == "cluster":
+        # KMeans.score is minus the inertia (summed); GaussianMixture.score is the mean log-likelihood.
+        rows = len(split) if estimators.final_estimator(estimator).__class__.__name__ == "KMeans" else 1
+        scores = {"loss": float(-estimator.score(split.x) / rows)}
+        value = silhouette(estimator[:-1].transform(split.x), estimator.predict(split.x))
+        if value is not None:
+            scores["silhouette"] = value
+        return scores
+
+    if kind == "anomaly":
+        return {
+            "loss": float(-estimator.score_samples(split.x).mean()),
+            "anomaly_rate": float((estimator.predict(split.x) == -1).mean()),
+        }
 
     if kind == "regress":
         predicted = estimator.predict(split.x)
@@ -61,16 +79,26 @@ def train(run: TrainContext) -> SklearnLoadedModel:
         run.heartbeat()
         splits = data.prepare(df, cfg, C.SPLIT_COLUMN_NAME)
         train_split = splits["train"]
-        if len(train_split) == 0:
-            raise ConfigError("The train split has no labelled rows, which scikit-learn needs to fit a model")
         kind: str = cfg["task"]
+        if len(train_split) == 0:
+            needed = "rows" if kind in ("cluster", "anomaly") else "labelled rows"
+            raise ConfigError(f"The train split has no {needed}, which scikit-learn needs to fit a model")
+        if kind == "cluster" and len(train_split) < cfg["params"]["nClusters"]:
+            raise ConfigError(
+                f"The train split has {len(train_split)} rows, fewer than the {cfg['params']['nClusters']} clusters"
+            )
+        if kind == "anomaly" and len(train_split) < 2:
+            raise ConfigError("Anomaly detection needs at least two training rows")
         if kind == "classify" and train_split.y.nunique() < 2:
             raise ConfigError("The train split has only one class, so there is nothing to tell apart")
         run.check_abort()
 
         estimator = estimators.build_estimator(cfg)
         with tracer.start_as_current_span("sklearn.fit"):
-            estimator.fit(train_split.x, train_split.y.to_numpy() if kind == "regress" else train_split.y)
+            if kind in ("cluster", "anomaly"):
+                estimator.fit(train_split.x)  # labels, where there are any, never reach the model
+            else:
+                estimator.fit(train_split.x, train_split.y.to_numpy() if kind == "regress" else train_split.y)
         run.check_abort()
 
         for name in ("train", "validation"):
@@ -86,10 +114,18 @@ def train(run: TrainContext) -> SklearnLoadedModel:
             "inputKind": "text" if "text" in cfg else "record",
             "inputColumns": cfg["inputColumns"],
             # Also the prediction frame's column prefix (see model.py).
-            "outputName": cfg["labelColumn"],
+            "outputName": cfg.get("outputName") or cfg["labelColumn"],
             # The model's own class order, from the fitted `classes_`. Index i of every probability list is names[i].
             "names": [str(c) for c in estimators.final_estimator(estimator).classes_] if kind == "classify" else [],
         }
+        if kind == "cluster":
+            # Cluster i is the i-th output of the graph; the names are just those positions.
+            meta["names"] = [str(i) for i in range(cfg["params"]["nClusters"])]
+            meta["affinity"] = "probability" if cfg["model"] == tasks.GAUSSIAN_MIXTURE else "negative_distance"
+        if kind == "anomaly":
+            # A score above this is an anomaly: the score is minus scikit-learn's decision function.
+            meta["threshold"] = 0.0
+            meta["positiveClass"] = cfg.get("positiveClass")
         stage = workdir / "upload"
         stage.mkdir()
         estimators.save(estimator, str(stage))

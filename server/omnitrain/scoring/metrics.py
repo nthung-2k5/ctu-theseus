@@ -23,6 +23,14 @@ class MeanAveragePrecision50(HeadlineScore):
     order = 20
 
 
+class RocAuc(HeadlineScore):
+    """Anomaly detection with labelled rows: the chance an anomaly scores above a normal row."""
+
+    id = "rocAuc"
+    label = "ROC AUC"
+    order = 25
+
+
 class R2(HeadlineScore):
     id = "r2"
     label = "R²"
@@ -41,6 +49,14 @@ class MeanAbsoluteError(HeadlineScore):
     label = "MAE"
     higher_is_better = False
     order = 50
+
+
+class Silhouette(HeadlineScore):
+    """Clustering: how much closer a row is to its own cluster than to the next one, from -1 to 1."""
+
+    id = "silhouette"
+    label = "Silhouette"
+    order = 70
 
 
 class RougeL(HeadlineScore):

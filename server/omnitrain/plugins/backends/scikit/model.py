@@ -4,6 +4,11 @@ The prediction frame uses the convention every backend shares: `{feature}_predic
 and, for a classifier, `{feature}_probabilities` (one per class, in the model's own `classes_` order) plus
 `{feature}_probability` (the winner's, for `domain.evaluate.top_errors`). The class names come from `names.json`,
 which `train.py` wrote from the fitted model's `classes_`; the `label_classes` table is never consulted.
+
+A clustering model's frame is `{feature}_predictions` (the cluster's name) and `{feature}_affinities` (one per cluster,
+higher is closer: a probability, or minus the distance to the centre), plus `{feature}_probability` for a Gaussian
+mixture, whose affinities are probabilities. An anomaly detector's is `{feature}_predictions` ("anomaly" or "normal")
+and `{feature}_score` (minus scikit-learn's decision function: above 0 is an anomaly).
 """
 
 import json
@@ -12,7 +17,7 @@ from typing import Any
 
 import pandas as pd
 
-from omnitrain.domain.predict import ClassificationClass, InferenceOutput
+from omnitrain.domain.predict import ClassificationClass, ClusterScore, InferenceOutput
 from omnitrain.plugins.backends.base import LoadedModel, OutputSpec
 from omnitrain.plugins.backends.scikit import data, estimators
 
@@ -25,9 +30,10 @@ class SklearnLoadedModel(LoadedModel):
         self._kind: str = meta["task"]
         self._name: str = meta["outputName"]
         self.input_columns = list(meta["inputColumns"])
+        kinds = {"classify": "classification", "regress": "regression", "cluster": "cluster", "anomaly": "anomaly"}
         self.output = OutputSpec(
             name=self._name,
-            kind="classification" if self._kind == "classify" else "regression",
+            kind=kinds[self._kind],
             labels=list(meta["names"]) if self._kind == "classify" else None,
         )
 
@@ -39,8 +45,37 @@ class SklearnLoadedModel(LoadedModel):
     def estimator(self) -> Any:
         return self._estimator
 
+    def embed(self, frame: pd.DataFrame) -> Any:
+        """The rows as the final model sees them: imputed and scaled."""
+        return self._estimator[:-1].transform(data.features(frame, self._meta["inputKind"], self.input_columns))
+
+    def _affinities(self, x: Any) -> list[list[float]]:
+        if self._meta["affinity"] == "probability":
+            return [[float(p) for p in row] for row in self._estimator.predict_proba(x)]
+        return [[-float(d) for d in row] for row in self._estimator.transform(x)]
+
     def predict(self, frame: pd.DataFrame) -> pd.DataFrame:
         x = data.features(frame, self._meta["inputKind"], self.input_columns)
+        if self._kind == "cluster":
+            affinities = self._affinities(x)
+            names = self._meta["names"]
+            top = [max(range(len(a)), key=a.__getitem__) for a in affinities]
+            columns = {
+                f"{self._name}_predictions": [names[i] for i in top],
+                f"{self._name}_affinities": affinities,
+            }
+            if self._meta["affinity"] == "probability":
+                columns[f"{self._name}_probability"] = [a[i] for a, i in zip(affinities, top, strict=True)]
+            return pd.DataFrame(columns)
+        if self._kind == "anomaly":
+            scores = [-float(v) for v in self._estimator.decision_function(x)]
+            threshold = self._meta["threshold"]
+            return pd.DataFrame(
+                {
+                    f"{self._name}_predictions": ["anomaly" if s > threshold else "normal" for s in scores],
+                    f"{self._name}_score": scores,
+                }
+            )
         if self._kind == "regress":
             return pd.DataFrame({f"{self._name}_predictions": [float(v) for v in self._estimator.predict(x)]})
         labels = self.output.labels or []
@@ -59,9 +94,34 @@ class SklearnLoadedModel(LoadedModel):
         labels = self.output.labels or []
         return {labels[i]: float(p) for i, p in enumerate(probs) if i < len(labels)}
 
+    def _cluster_scores(self, predictions: pd.DataFrame) -> list[ClusterScore]:
+        affinities = predictions[f"{self._name}_affinities"].iloc[0]
+        scores: list[ClusterScore] = [
+            {"label": label, "value": round(float(value), 4)}
+            for label, value in zip(self._meta["names"], affinities, strict=True)
+        ]
+        return sorted(scores, key=lambda s: s["value"], reverse=True)
+
     def to_output(
         self, predictions: pd.DataFrame, *, top_k: int = 100, input_tokens: list[str] | None = None
     ) -> InferenceOutput:
+        if self._kind == "cluster":
+            return {
+                "kind": "cluster",
+                "feature": self._name,
+                "cluster": str(predictions[f"{self._name}_predictions"].iloc[0]),
+                "affinity": self._meta["affinity"],
+                "scores": self._cluster_scores(predictions)[:top_k],
+            }
+        if self._kind == "anomaly":
+            score = float(predictions[f"{self._name}_score"].iloc[0])
+            return {
+                "kind": "anomaly",
+                "feature": self._name,
+                "score": round(score, 4),
+                "threshold": self._meta["threshold"],
+                "isAnomaly": predictions[f"{self._name}_predictions"].iloc[0] == "anomaly",
+            }
         if self._kind == "regress":
             value = float(predictions[f"{self._name}_predictions"].iloc[0])
             return {"kind": "regression", "feature": self._name, "value": round(value, 4)}
@@ -72,6 +132,10 @@ class SklearnLoadedModel(LoadedModel):
         return {"kind": "classification", "feature": self._name, "classes": classes[:top_k]}
 
     def golden_prediction(self, predictions: pd.DataFrame, threshold: float = 0.0) -> dict[str, float]:
+        if self._kind == "cluster":
+            return {s["label"]: s["value"] for s in self._cluster_scores(predictions)}
+        if self._kind == "anomaly":
+            return {"anomalyScore": round(float(predictions[f"{self._name}_score"].iloc[0]), 4)}
         if self._kind == "regress":
             return {self._name: round(float(predictions[f"{self._name}_predictions"].iloc[0]), 4)}
         kept = {label: round(p, 4) for label, p in self._confidences(predictions).items() if p >= threshold}

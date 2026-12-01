@@ -10,7 +10,7 @@ from omnitrain.schemas.common import ApiModel
 
 class PredictResponse(ApiModel):
     """One prediction. `output` is one of the framework-neutral shapes in domain/predict.py, told
-    apart by `kind`: classification | regression | text | tokens | detections."""
+    apart by `kind`: classification | regression | text | tokens | detections | cluster | anomaly."""
 
     output: Any
     # The snapshot's preprocessing ops that the server applied to the input before the model saw it, in order.

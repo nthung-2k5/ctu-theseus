@@ -9370,7 +9370,7 @@
           "output"
         ],
         "title": "PredictResponse",
-        "description": "One prediction. `output` is one of the framework-neutral shapes in domain/predict.py, told\napart by `kind`: classification | regression | text | tokens | detections."
+        "description": "One prediction. `output` is one of the framework-neutral shapes in domain/predict.py, told\napart by `kind`: classification | regression | text | tokens | detections | cluster | anomaly."
       },
       "PreflightBody": {
         "properties": {
