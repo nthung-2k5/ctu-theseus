@@ -206,7 +206,16 @@ function ModalitySection({ report }: { report: DatasetHealthReport }) {
   return null
 }
 
-export function DatasetHealthPanel({ projectId, active }: { projectId: string; active: boolean }) {
+export function DatasetHealthPanel({
+  projectId,
+  active,
+  hasLabels = true,
+}: {
+  projectId: string
+  active: boolean
+  /** False for a task with nothing to label (clustering), whose labelled/unlabelled counts mean nothing. */
+  hasLabels?: boolean
+}) {
   const { data, isLoading, isError, refetch } = useDatasetHealth(projectId, active)
 
   if (isLoading) {
@@ -238,22 +247,28 @@ export function DatasetHealthPanel({ projectId, active }: { projectId: string; a
     <Stack gap="lg">
       <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="md">
         <StatCard icon={HashIcon} label="Items" value={report.itemCount} compact />
-        <StatCard icon={TagIcon} label="Labeled" value={report.labeledCount} compact />
-        <StatCard icon={WarningCircleIcon} label="Unlabeled" value={report.unlabeledCount} compact color="gray" />
+        {hasLabels && (
+          <>
+            <StatCard icon={TagIcon} label="Labeled" value={report.labeledCount} compact />
+            <StatCard icon={WarningCircleIcon} label="Unlabeled" value={report.unlabeledCount} compact color="gray" />
+          </>
+        )}
       </SimpleGrid>
 
-      <div>
-        <Title order={6} mb="xs">
-          Class balance
-        </Title>
-        {report.classDistribution.length > 0 ? (
-          <ClassDistribution report={report} />
-        ) : (
-          <Text size="xs" c="dimmed">
-            This task doesn't use label classes, or none have been assigned yet.
-          </Text>
-        )}
-      </div>
+      {hasLabels && (
+        <div>
+          <Title order={6} mb="xs">
+            Class balance
+          </Title>
+          {report.classDistribution.length > 0 ? (
+            <ClassDistribution report={report} />
+          ) : (
+            <Text size="xs" c="dimmed">
+              This task doesn't use label classes, or none have been assigned yet.
+            </Text>
+          )}
+        </div>
+      )}
 
       <div>
         <Title order={6} mb="xs">

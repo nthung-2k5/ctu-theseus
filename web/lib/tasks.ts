@@ -36,7 +36,17 @@ export type InferenceInputSpec =
   | { kind: 'text'; fields: string[] }
   | { kind: 'record' }
 
-export type InferenceOutputKind = 'classification' | 'regression' | 'text' | 'tokens' | 'detections'
+export type InferenceOutputKind =
+  | 'classification'
+  | 'regression'
+  | 'text'
+  | 'tokens'
+  | 'detections'
+  | 'cluster'
+  | 'anomaly'
+
+/** Whether a model learns from labels: required, only used to score it, or not at all. */
+export type LabelUse = 'required' | 'optional' | 'none'
 
 export interface TaskOutput {
   column: string
@@ -49,7 +59,7 @@ export interface TaskDescriptor {
   modality: DatasetModality
   status: 'stable' | 'experimental' | 'planned'
   itemSpec: { payload: 'file' | 'inline_text' | 'record'; accept?: string[] }
-  annotation: { type: AnnotationType; requiresLabelClasses: boolean }
+  annotation: { type: AnnotationType; requiresLabelClasses: boolean; labels: LabelUse; defaultClasses: string[] }
   columns: ColumnSpec[]
   inputFields: string[]
   /** Absent only for a "planned" task: nothing (registry or backend) knows its output shape yet. */

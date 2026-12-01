@@ -127,14 +127,14 @@ export const ItemsTable = <T extends DatasetListItem>({
     }
   }
 
-  columns.push(
-    {
-      key: 'split',
-      header: 'Split',
-      fit: true,
-      render: (item) => <StatusBadge value={item.splitType} colorMap={SPLIT_COLORS} size="xs" />,
-    },
-    {
+  columns.push({
+    key: 'split',
+    header: 'Split',
+    fit: true,
+    render: (item) => <StatusBadge value={item.splitType} colorMap={SPLIT_COLORS} size="xs" />,
+  })
+  if (kind !== 'none') {
+    columns.push({
       key: 'label',
       header: kind === 'number' ? 'Target' : (captionEditing?.label ?? 'Label'),
       fit: kind !== 'text',
@@ -143,17 +143,17 @@ export const ItemsTable = <T extends DatasetListItem>({
           {groundTruthLabel(item.annotations, spec, classNameById) ?? '—'}
         </Text>
       ),
-    },
-    {
-      key: 'createdAt',
-      header: 'Created',
-      render: (item) => (
-        <Text size="xs" c="dimmed">
-          {new Date(item.createdAt).toLocaleDateString()}
-        </Text>
-      ),
-    },
-  )
+    })
+  }
+  columns.push({
+    key: 'createdAt',
+    header: 'Created',
+    render: (item) => (
+      <Text size="xs" c="dimmed">
+        {new Date(item.createdAt).toLocaleDateString()}
+      </Text>
+    ),
+  })
 
   if (renderActions) {
     columns.push({

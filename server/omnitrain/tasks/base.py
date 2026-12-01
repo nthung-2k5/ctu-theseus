@@ -25,7 +25,10 @@ from omnitrain.schemas.common import ApiModel
 ColumnKind = Literal[
     "storage_uri", "inline_text", "label", "text_sequence_label", "boxes", "split", "split_index", "scalar", "item_id"
 ]
-TaskOutputKind = Literal["classification", "regression", "text", "tokens", "detections"]
+TaskOutputKind = Literal["classification", "regression", "text", "tokens", "detections", "cluster", "anomaly"]
+# Whether a model for the task learns from labels: "required" (an unlabelled item is left out of training), "optional"
+# (labels only score the model; training uses every item) or "none" (the task has no labels at all).
+LabelUse = Literal["required", "optional", "none"]
 TaskStatus = Literal["stable", "experimental", "planned"]
 
 
@@ -48,6 +51,9 @@ class AnnotationSpec(ApiModel):
 
     type: AnnotationType
     requires_label_classes: bool
+    labels: LabelUse = "required"
+    # Classes a new project of this task starts with, for a task whose class names mean something to its trainer.
+    default_classes: list[str] = []
 
 
 class TaskOutput(ApiModel):

@@ -241,7 +241,7 @@ export function DataPage() {
                   sort={sort ?? 'newest'}
                   onSortChange={(sort) => navigate({ search: (prev) => ({ ...prev, sort, page: 1 }) })}
                   // Class tasks filter by class (incl. "Unassigned"); the rest have no class to filter on.
-                  {...(descriptor.annotation.requiresLabelClasses
+                  {...(descriptor.annotation.requiresLabelClasses || descriptor.annotation.labels === 'none'
                     ? {}
                     : {
                         labeled: labeled ?? null,
@@ -300,7 +300,11 @@ export function DataPage() {
 
           <Tabs.Panel value="distribution" pt="sm">
             <Paper p="md">
-              <DatasetHealthPanel projectId={projectId} active={tab === 'distribution'} />
+              <DatasetHealthPanel
+                projectId={projectId}
+                active={tab === 'distribution'}
+                hasLabels={descriptor.annotation.labels !== 'none'}
+              />
             </Paper>
           </Tabs.Panel>
         </Tabs>

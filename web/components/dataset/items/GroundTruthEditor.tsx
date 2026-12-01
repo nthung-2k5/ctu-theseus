@@ -81,6 +81,12 @@ export const GroundTruthEditor = ({
   const current = findGroundTruth(item.annotations, spec)
 
   switch (groundTruthKind(spec)) {
+    case 'none':
+      return (
+        <Text size="sm" c="dimmed">
+          This task has no labels: the model learns from the features alone.
+        </Text>
+      )
     case 'class': {
       const classId = current?.classId ?? null
       if (!editing || editing.classes.length === 0) {

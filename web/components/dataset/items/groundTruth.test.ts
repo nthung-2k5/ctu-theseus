@@ -73,3 +73,12 @@ test('a box task labels an item with how many boxes it has, or that it is empty,
   expect(groundTruthLabel([], BOXES, names)).toBeNull()
   expect(groundTruthLabel(undefined, BOXES, names)).toBeNull()
 })
+
+test('a task with no labels has no ground truth to show or edit', () => {
+  const clustering = { type: 'classification' as const, requiresLabelClasses: false, labels: 'none' as const }
+  expect(groundTruthKind(clustering)).toBe('none')
+  expect(groundTruthLabel([], clustering, new Map())).toBeNull()
+  // Optional labels (anomaly detection) are ordinary class labels.
+  const anomaly = { type: 'classification' as const, requiresLabelClasses: true, labels: 'optional' as const }
+  expect(groundTruthKind(anomaly)).toBe('class')
+})

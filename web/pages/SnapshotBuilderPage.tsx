@@ -52,7 +52,9 @@ export function SnapshotBuilderPage() {
 
   const draft = project.dataset?.draft
   const descriptor = getTaskDescriptor(project.task)
-  const needsAnnotations = descriptor.columns.some((c) => c.kind === 'label' || c.kind === 'text_sequence_label')
+  const needsAnnotations =
+    descriptor.annotation.labels === 'required' &&
+    descriptor.columns.some((c) => c.kind === 'label' || c.kind === 'text_sequence_label')
 
   const form = useForm({
     initialValues: { versionTag: '' },

@@ -18,6 +18,7 @@ import { Dropzone } from '@mantine/dropzone'
 import { notifications } from '@mantine/notifications'
 import { CloudArrowUpIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { STAGED_SPLIT_OPTIONS } from '@public/lib/constants'
+import type { LabelUse } from '@public/lib/tasks'
 import type { StagedSplit } from '@public/lib/upload/types'
 import type { StagedDraft } from '@public/lib/uploadQueue'
 import type { LabelClass } from '@public/store/types'
@@ -33,10 +34,13 @@ function coerce(value: string): string | number {
 
 export function TabularCsvImporter({
   requiresLabelClasses,
+  labels,
   classes,
   onStage,
 }: {
   requiresLabelClasses: boolean
+  /** Whether rows carry a label: required, optional (only used to score a model), or not at all. */
+  labels: LabelUse
   classes: LabelClass[]
   onStage: (drafts: StagedDraft[]) => void
 }) {
@@ -77,7 +81,7 @@ export function TabularCsvImporter({
   }, [requiresLabelClasses, targetColumn, rows, classIdByName])
 
   const handleStage = () => {
-    if (!targetColumn) return
+    if (!targetColumn && labels === 'required') return
     const featureColumns = headers.filter((h) => h !== targetColumn)
 
     onStage(
@@ -85,7 +89,7 @@ export function TabularCsvImporter({
         const featuresJson: Record<string, string | number> = {}
         for (const col of featureColumns) featuresJson[col] = coerce(row[col] ?? '')
 
-        const targetValue = row[targetColumn]?.trim() ?? ''
+        const targetValue = targetColumn ? (row[targetColumn]?.trim() ?? '') : ''
 
         return {
           kind: 'csv' as const,
@@ -98,7 +102,7 @@ export function TabularCsvImporter({
           split,
           classId: requiresLabelClasses ? (classIdByName.get(targetValue.toLowerCase()) ?? null) : null,
           featuresJson,
-          targetValue: requiresLabelClasses ? undefined : Number(targetValue),
+          targetValue: requiresLabelClasses || !targetColumn ? undefined : Number(targetValue),
         }
       }),
     )
@@ -127,16 +131,27 @@ export function TabularCsvImporter({
       ) : (
         <>
           <Group grow>
-            <Select
-              label="Target column"
-              description={
-                requiresLabelClasses ? 'Values must match an existing class name' : 'Numeric regression target'
-              }
-              placeholder="Select the label column"
-              data={headers}
-              value={targetColumn}
-              onChange={setTargetColumn}
-            />
+            {labels === 'none' ? (
+              <Text size="xs" c="dimmed">
+                Every column is a feature: this task has no labels.
+              </Text>
+            ) : (
+              <Select
+                label={labels === 'optional' ? 'Label column (optional)' : 'Target column'}
+                description={
+                  labels === 'optional'
+                    ? 'Only used to score the model. Values must match a class name; empty cells stay unlabelled.'
+                    : requiresLabelClasses
+                      ? 'Values must match an existing class name'
+                      : 'Numeric regression target'
+                }
+                placeholder={labels === 'optional' ? 'None: rows are unlabelled' : 'Select the label column'}
+                clearable={labels === 'optional'}
+                data={headers}
+                value={targetColumn}
+                onChange={setTargetColumn}
+              />
+            )}
             <Select
               label="Split"
               description="Editable per row in the preview"
@@ -184,7 +199,7 @@ export function TabularCsvImporter({
             <Button variant="subtle" onClick={() => setHeaders([])}>
               Cancel
             </Button>
-            <Button disabled={!targetColumn || rows.length === 0} onClick={handleStage}>
+            <Button disabled={(!targetColumn && labels === 'required') || rows.length === 0} onClick={handleStage}>
               Add {rows.length} row(s)
             </Button>
           </Group>

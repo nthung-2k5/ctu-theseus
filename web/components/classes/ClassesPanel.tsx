@@ -38,6 +38,12 @@ export function ClassesPanel({ projectId }: { projectId: string }) {
         </Alert>
       ) : (
         <QueryBoundary isLoading={isLoading} isError={isError} onRetry={() => refetch()}>
+          {descriptor.annotation.labels === 'optional' && (
+            <Alert icon={<InfoIcon size={16} />} color="blue" mb="sm" title="Labels are optional">
+              The model learns from every row without them. Rows you label "anomaly" or "normal" are only used to score
+              it, so keep those two names.
+            </Alert>
+          )}
           {/* key: a saved change from the server resets the editable draft */}
           <ClassManager
             key={saved.map((c) => `${c.classId}:${c.name}:${c.description}:${c.uiColorHex}`).join('|')}

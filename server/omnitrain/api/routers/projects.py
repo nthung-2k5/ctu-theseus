@@ -6,6 +6,7 @@ import sqlalchemy as sa
 from fastapi import APIRouter, HTTPException
 
 from omnitrain.api.deps import ProjectDep, SessionDep, UserId
+from omnitrain.api.routers.classes import CLASS_COLORS
 from omnitrain.db.models import (
     Dataset,
     DatasetVersion,
@@ -228,6 +229,10 @@ async def create_project(body: CreateProjectBody, user_id: UserId, session: Sess
     session.add(Dataset(project_id=project.id, modality=task_to_modality(body.task)))
     await session.flush()
     session.add(DatasetVersion(dataset_id=project.id))  # version_tag NULL = the draft
+    for position, name in enumerate(descriptor.annotation.default_classes):
+        session.add(
+            LabelClass(dataset_id=project.id, name=name, ui_color_hex=CLASS_COLORS[position % len(CLASS_COLORS)])
+        )
     await session.commit()
     await session.refresh(project)
     return ProjectResponse(project=ProjectRow.model_validate(project))

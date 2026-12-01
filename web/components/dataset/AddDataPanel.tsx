@@ -216,7 +216,12 @@ export function AddDataPanel({ projectId }: { projectId: string }) {
     }
   }, [staging.index, taskUsesClasses])
 
-  const itemRows = useMemo(() => queue.items.map((item) => itemToRow(item, classes.length > 0)), [queue.items, classes])
+  // A row with no class is only worth a warning when the task learns from labels.
+  const warnUnlabelled = classes.length > 0 && descriptor.annotation.labels === 'required'
+  const itemRows = useMemo(
+    () => queue.items.map((item) => itemToRow(item, warnUnlabelled)),
+    [queue.items, warnUnlabelled],
+  )
   const itemSummary = useMemo<CommitSummary>(() => {
     const bySplit = { train: 0, validation: 0, test: 0, auto: 0 }
     let unclassified = 0
@@ -309,7 +314,12 @@ export function AddDataPanel({ projectId }: { projectId: string }) {
               />
             )}
             {descriptor.itemSpec.payload === 'record' && (
-              <TabularCsvImporter requiresLabelClasses={taskUsesClasses} classes={classes} onStage={queue.stage} />
+              <TabularCsvImporter
+                requiresLabelClasses={taskUsesClasses}
+                labels={descriptor.annotation.labels}
+                classes={classes}
+                onStage={queue.stage}
+              />
             )}
           </Paper>
 

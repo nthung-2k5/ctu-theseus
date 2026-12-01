@@ -35,11 +35,24 @@ def test_unknown_task_is_a_key_error_or_none():
     assert "no_such_task" not in TASK_REGISTRY
 
 
-def test_twelve_selectable_tasks_and_five_planned():
-    assert len(list_selectable_tasks()) == 12
+def test_fourteen_selectable_tasks_and_three_planned():
+    assert len(list_selectable_tasks()) == 14
     planned = [t for t in TASK_REGISTRY.values() if t.status == "planned"]
-    assert len(planned) == 5
+    assert len(planned) == 3
     assert all(t.output is None and t.columns == [] for t in planned)
+
+
+def test_what_each_unsupervised_task_asks_of_labels():
+    clustering, anomaly = get_task_descriptor("tabular_clustering"), get_task_descriptor("tabular_anomaly_detection")
+    assert (clustering.annotation.labels, clustering.annotation.requires_label_classes) == ("none", False)
+    assert [c.kind for c in clustering.columns] == ["split"] and clustering.output.kind == "cluster"
+    assert (anomaly.annotation.labels, anomaly.annotation.default_classes) == ("optional", ["normal", "anomaly"])
+    assert anomaly.output.kind == "anomaly" and anomaly.columns[0].name == "anomaly"
+    # Every other task learns from its labels.
+    assert {t.id for t in TASK_REGISTRY.values() if t.annotation.labels != "required"} == {
+        "tabular_clustering",
+        "tabular_anomaly_detection",
+    }
 
 
 def test_classification_helpers():

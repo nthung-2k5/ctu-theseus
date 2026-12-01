@@ -7,15 +7,18 @@ import { boxesSummary } from '../../../lib/boxes'
 export interface GroundTruthSpec {
   type: AnnotationType
   requiresLabelClasses: boolean
+  /** Absent means required. */
+  labels?: 'required' | 'optional' | 'none'
 }
 
 /** What the UI shows and edits for one task's ground truth. Derived from the registry, never from a task id. */
-export type GroundTruthKind = 'class' | 'number' | 'text' | 'tags' | 'boxes' | 'other'
+export type GroundTruthKind = 'class' | 'number' | 'text' | 'tags' | 'boxes' | 'none' | 'other'
 
 /** Matches what the classification tasks did before the registry-driven drawer, so callers that pass no spec keep working. */
 export const CLASS_GROUND_TRUTH: GroundTruthSpec = { type: 'classification', requiresLabelClasses: true }
 
 export const groundTruthKind = (spec: GroundTruthSpec): GroundTruthKind => {
+  if (spec.labels === 'none') return 'none'
   switch (spec.type) {
     // A regression target is a classification-typed annotation with no class; its number is `labelStructured.value`.
     case 'classification':

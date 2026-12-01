@@ -14,7 +14,9 @@
       },
       "annotation": {
         "type": "classification",
-        "requiresLabelClasses": true
+        "requiresLabelClasses": true,
+        "labels": "required",
+        "defaultClasses": []
       },
       "columns": [
         {
@@ -54,7 +56,9 @@
       },
       "annotation": {
         "type": "classification",
-        "requiresLabelClasses": true
+        "requiresLabelClasses": true,
+        "labels": "required",
+        "defaultClasses": []
       },
       "columns": [
         {
@@ -95,7 +99,9 @@
       },
       "annotation": {
         "type": "classification",
-        "requiresLabelClasses": true
+        "requiresLabelClasses": true,
+        "labels": "required",
+        "defaultClasses": []
       },
       "columns": [
         {
@@ -127,7 +133,9 @@
       },
       "annotation": {
         "type": "classification",
-        "requiresLabelClasses": false
+        "requiresLabelClasses": false,
+        "labels": "required",
+        "defaultClasses": []
       },
       "columns": [
         {
@@ -165,7 +173,9 @@
       },
       "annotation": {
         "type": "classification",
-        "requiresLabelClasses": true
+        "requiresLabelClasses": true,
+        "labels": "required",
+        "defaultClasses": []
       },
       "columns": [
         {
@@ -207,7 +217,9 @@
       },
       "annotation": {
         "type": "token_tags",
-        "requiresLabelClasses": true
+        "requiresLabelClasses": true,
+        "labels": "required",
+        "defaultClasses": []
       },
       "columns": [
         {
@@ -248,7 +260,9 @@
       },
       "annotation": {
         "type": "text_sequence",
-        "requiresLabelClasses": false
+        "requiresLabelClasses": false,
+        "labels": "required",
+        "defaultClasses": []
       },
       "columns": [
         {
@@ -289,7 +303,9 @@
       },
       "annotation": {
         "type": "text_sequence",
-        "requiresLabelClasses": false
+        "requiresLabelClasses": false,
+        "labels": "required",
+        "defaultClasses": []
       },
       "columns": [
         {
@@ -330,7 +346,9 @@
       },
       "annotation": {
         "type": "text_sequence",
-        "requiresLabelClasses": false
+        "requiresLabelClasses": false,
+        "labels": "required",
+        "defaultClasses": []
       },
       "columns": [
         {
@@ -371,7 +389,9 @@
       },
       "annotation": {
         "type": "text_sequence",
-        "requiresLabelClasses": false
+        "requiresLabelClasses": false,
+        "labels": "required",
+        "defaultClasses": []
       },
       "columns": [
         {
@@ -422,7 +442,9 @@
       },
       "annotation": {
         "type": "classification",
-        "requiresLabelClasses": true
+        "requiresLabelClasses": true,
+        "labels": "required",
+        "defaultClasses": []
       },
       "columns": [
         {
@@ -466,7 +488,9 @@
       },
       "annotation": {
         "type": "bounding_box",
-        "requiresLabelClasses": true
+        "requiresLabelClasses": true,
+        "labels": "required",
+        "defaultClasses": []
       },
       "columns": [
         {
@@ -506,7 +530,9 @@
       },
       "annotation": {
         "type": "segmentation_mask",
-        "requiresLabelClasses": true
+        "requiresLabelClasses": true,
+        "labels": "required",
+        "defaultClasses": []
       },
       "columns": [],
       "inputFields": []
@@ -521,7 +547,9 @@
       },
       "annotation": {
         "type": "segmentation_mask",
-        "requiresLabelClasses": true
+        "requiresLabelClasses": true,
+        "labels": "required",
+        "defaultClasses": []
       },
       "columns": [],
       "inputFields": []
@@ -530,31 +558,68 @@
       "id": "tabular_clustering",
       "label": "Tabular Clustering",
       "modality": "tabular",
-      "status": "planned",
+      "status": "experimental",
       "itemSpec": {
-        "payload": "file"
+        "payload": "record"
       },
       "annotation": {
         "type": "classification",
-        "requiresLabelClasses": false
+        "requiresLabelClasses": false,
+        "labels": "none",
+        "defaultClasses": []
       },
-      "columns": [],
-      "inputFields": []
+      "columns": [
+        {
+          "name": "split",
+          "kind": "split"
+        }
+      ],
+      "inputFields": [],
+      "output": {
+        "column": "cluster",
+        "kind": "cluster"
+      },
+      "inferenceInputSpec": {
+        "kind": "record"
+      },
+      "inferenceOutputKind": "cluster"
     },
     "tabular_anomaly_detection": {
       "id": "tabular_anomaly_detection",
       "label": "Tabular Anomaly Detection",
       "modality": "tabular",
-      "status": "planned",
+      "status": "experimental",
       "itemSpec": {
-        "payload": "file"
+        "payload": "record"
       },
       "annotation": {
         "type": "classification",
-        "requiresLabelClasses": false
+        "requiresLabelClasses": true,
+        "labels": "optional",
+        "defaultClasses": [
+          "normal",
+          "anomaly"
+        ]
       },
-      "columns": [],
-      "inputFields": []
+      "columns": [
+        {
+          "name": "anomaly",
+          "kind": "label"
+        },
+        {
+          "name": "split",
+          "kind": "split"
+        }
+      ],
+      "inputFields": [],
+      "output": {
+        "column": "anomaly",
+        "kind": "anomaly"
+      },
+      "inferenceInputSpec": {
+        "kind": "record"
+      },
+      "inferenceOutputKind": "anomaly"
     },
     "text_embedding": {
       "id": "text_embedding",
@@ -566,7 +631,9 @@
       },
       "annotation": {
         "type": "classification",
-        "requiresLabelClasses": false
+        "requiresLabelClasses": false,
+        "labels": "required",
+        "defaultClasses": []
       },
       "columns": [],
       "inputFields": []

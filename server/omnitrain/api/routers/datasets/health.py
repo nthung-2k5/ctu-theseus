@@ -83,7 +83,9 @@ async def get_dataset_health(draft: DraftDep, session: SessionDep) -> DatasetHea
         distribution = sorted(
             (HealthClassCount(class_id=c, name=n, count=k) for c, n, k in rows), key=lambda c: -c.count
         )
-    small = [c for c in distribution if c.count < svc.MIN_ITEMS_PER_CLASS]
+    # Where labels only score a model, a rare class (an anomaly) is expected rather than a problem.
+    required = get_task_descriptor(project.task).annotation.labels == "required"
+    small = [c for c in distribution if c.count < svc.MIN_ITEMS_PER_CLASS] if required else []
 
     # Pool-wide integrity check: the (dataset, content_hash) dedup should keep both of these at 0.
     live = (
