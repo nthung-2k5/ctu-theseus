@@ -8,6 +8,7 @@
     "predev": "orval",
     "dev": "vite",
     "test": "bun test lib components",
+    "e2e": "playwright test",
     "prebuild": "orval",
     "build": "tsc -b tsconfig.json && vite build",
     "preview": "vite preview"
@@ -38,6 +39,7 @@
   },
   "devDependencies": {
     "@babel/core": "^8.0.1",
+    "@playwright/test": "^1.65.1",
     "@rolldown/plugin-babel": "^0.2.3",
     "@types/bun": "^1.3.14",
     "@types/papaparse": "^5.5.2",

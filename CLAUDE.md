@@ -18,8 +18,14 @@ cd web    && bun run test                    # bun test over lib/ and components
 cd web    && bunx tsc --noEmit -p tsconfig.app.json
 cd web    && bun run build                   # tsc -b && vite build — the strongest single signal for web
 cd server && uv run pytest               # pytest, server/tests/** (needs a Postgres 18 test DB; DB tests skip cleanly without one)
+cd web    && OMNITRAIN_API_PROXY=http://127.0.0.1:8000 bun run e2e  # Playwright, web/e2e; needs `bun run build` and a running API
 bunx biome check .                           # lint/format from repo root
 ```
+
+**The end-to-end tests need a real stack** (an API with its Postgres and an S3 store), which CI's `e2e` job builds from
+scratch: a RustFS container, `uv run python main.py` on an empty database, and the built web served by `vite preview`
+(`OMNITRAIN_API_PROXY` makes it forward `/api`). They train a real scikit-learn model. Registration is limited to 5 an
+hour per IP and the limit lives in the API process, so restart a local API after a few runs.
 
 **Never run two pytest sessions against the same database at once.** Each session drops and recreates
 `TEST_DATABASE_URI`'s database and kills other connections to it, so a second concurrent session (or a run you

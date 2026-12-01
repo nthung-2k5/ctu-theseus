@@ -235,3 +235,8 @@ docs/thesis/tools/__pycache__/
 # Cover-page helpers carry the author's personal details and play no part in the results.
 docs/thesis/tools/import_user_pages.py
 docs/thesis/tools/merge_cover.py
+
+# Playwright end-to-end test output
+web/test-results/
+web/playwright-report/
+web/blob-report/

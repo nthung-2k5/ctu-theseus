@@ -401,7 +401,8 @@ export function RunInferencePanel({ projectId, run }: { projectId: string; run: 
                   description="One JSON object with a value for each feature column"
                   autosize
                   minRows={4}
-                  formatOnBlur
+                  // No formatOnBlur: pressing Run blurs the field, and reformatting would move the button out from under
+                  // the pointer before the click lands.
                   value={recordJson}
                   onChange={(v) => {
                     setRecordJson(v)

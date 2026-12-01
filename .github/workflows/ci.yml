@@ -57,6 +57,15 @@ jobs:
           uv run ruff check .
           uv run ruff format --check .
       - run: uv run pytest
+      # The tests build the schema straight from the models, so run the migrations too and compare the two.
+      - name: Migrations match the models
+        env:
+          CTU_OMNITRAIN_DB_URI: postgres://theseus:theseus@127.0.0.1:5432/migration_check
+          PGPASSWORD: theseus
+        run: |
+          createdb -h 127.0.0.1 -U theseus migration_check
+          uv run python -m alembic upgrade head
+          uv run python -m alembic check
       - name: schema/openapi.json and task_registry.json are up to date
         run: uv run python scripts/export_schema.py --check
 
@@ -78,3 +87,81 @@ jobs:
       - name: Build
         run: bun run build
         working-directory: web
+
+  e2e:
+    name: End-to-end (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: theseus
+          POSTGRES_PASSWORD: theseus
+          POSTGRES_DB: omnitrain
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U theseus"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    # The API runs on the runner with uv rather than from a container image: the image is several GB.
+    env:
+      ENVIRONMENT: development
+      CTU_OMNITRAIN_DB_URI: postgres://theseus:theseus@127.0.0.1:5432/omnitrain
+      S3_ENDPOINT: http://127.0.0.1:9000
+      # The browser downloads from here through presigned URLs.
+      S3_PUBLIC_ENDPOINT: http://localhost:9000
+      S3_ACCESS_KEY: e2e-access
+      S3_SECRET_KEY: e2e-secret-key-123456
+      PORT: "8000"
+    steps:
+      - uses: actions/checkout@v5
+      - name: Start the object store
+        run: >-
+          docker run -d --name rustfs -p 9000:9000
+          -e RUSTFS_ACCESS_KEY="$S3_ACCESS_KEY" -e RUSTFS_SECRET_KEY="$S3_SECRET_KEY"
+          rustfs/rustfs:1.0.0
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Sync server dependencies
+        run: uv sync --frozen
+        working-directory: server
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install web deps
+        run: bun install --frozen-lockfile
+        working-directory: web
+      - name: Build the web app
+        run: bun run build
+        working-directory: web
+      - name: Install Chromium
+        run: bunx playwright install --with-deps chromium
+        working-directory: web
+      # main.py applies every migration to the empty database before serving.
+      - name: Start the API
+        run: |
+          nohup uv run python main.py > ../api.log 2>&1 &
+          for _ in $(seq 1 120); do
+            curl -sf http://127.0.0.1:8000/health && exit 0
+            sleep 2
+          done
+          cat ../api.log
+          exit 1
+        working-directory: server
+      - name: End-to-end tests
+        run: bun run e2e
+        working-directory: web
+        env:
+          OMNITRAIN_API_PROXY: http://127.0.0.1:8000
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-report
+          path: |
+            web/playwright-report
+            web/test-results
+            api.log

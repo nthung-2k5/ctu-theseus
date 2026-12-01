@@ -457,10 +457,16 @@ cd web && bun run generate                  # Orval client from schema/openapi.j
 cd web && bun run test
 cd web && bunx tsc --noEmit -p tsconfig.app.json
 cd web && bun run build                     # regenerates the client, then tsc -b && vite build
+cd web && bun run e2e                       # Playwright end-to-end test; see below
 bunx biome check .                          # lint/format for web/ and apphost.mts
 ```
 
-From the repo root, `bun run ci` runs the same checks as `.github/workflows/ci.yml`.
+From the repo root, `bun run ci` runs the same checks as `.github/workflows/ci.yml`, except the end-to-end test.
+
+The end-to-end test (`web/e2e/`) signs up, uploads a small table, builds a snapshot, trains a scikit-learn model, tries
+a prediction and downloads the Python devkit. It needs a running API with its database and object store, the built web
+app (`bun run build`), Chromium (`bunx playwright install chromium`) and the API's address:
+`OMNITRAIN_API_PROXY=http://127.0.0.1:8000 bun run e2e`. The `e2e` job in `.github/workflows/ci.yml` shows the whole setup.
 
 ### Reproducing the thesis experiments
 

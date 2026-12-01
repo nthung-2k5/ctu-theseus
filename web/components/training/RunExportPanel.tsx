@@ -71,7 +71,11 @@ function ExportOptionRow({
     state === 'building' && modelExport && modelExport.status !== 'pending' ? `${modelExport.status}…` : badge.label
 
   return (
-    <Paper p="md" style={state === 'ready' ? { borderColor: 'var(--mantine-color-cyan-5)' } : undefined}>
+    <Paper
+      p="md"
+      style={state === 'ready' ? { borderColor: 'var(--mantine-color-cyan-5)' } : undefined}
+      data-testid={`export-format-${format.id}`}
+    >
       <Stack gap="xs" h="100%" justify="space-between">
         <div>
           <Group gap="xs" wrap="nowrap" justify="space-between">
