@@ -96,6 +96,11 @@ class Dispatcher:
 
     # -- Public helpers ----------------------------------------------------------------------
 
+    def dead_lanes(self) -> list[str]:
+        """Lanes that no longer claim work: their loop is not running (all of them before `start`)."""
+        alive = {task.get_name() for task in self._loops if not task.done()}
+        return [name for name in self.lanes if f"lane-{name}" not in alive]
+
     def nudge(self, lane_name: str) -> None:
         """Wake a lane right after enqueueing, so pickup is immediate. The poll is only a fallback."""
         lane = self.lanes.get(lane_name)

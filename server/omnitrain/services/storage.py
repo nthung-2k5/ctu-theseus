@@ -67,6 +67,27 @@ def s3(endpoint_url: str | None = None) -> "S3Client":
     )
 
 
+def check_buckets(timeout: float) -> None:
+    """Raise unless every bucket answers. A client of its own with short timeouts and no retries, so a readiness probe
+    against an unreachable store fails fast instead of tying up a thread."""
+    s = get_settings()
+    client = boto3.client(
+        "s3",
+        endpoint_url=s.s3_endpoint,
+        aws_access_key_id=s.s3_access_key,
+        aws_secret_access_key=s.s3_secret_key,
+        region_name="us-east-1",
+        config=Config(
+            signature_version="s3v4",
+            connect_timeout=timeout,
+            read_timeout=timeout,
+            retries={"max_attempts": 1, "mode": "standard"},
+        ),
+    )
+    for bucket in BUCKETS:
+        client.head_bucket(Bucket=bucket)
+
+
 def ensure_buckets() -> None:
     """Create required buckets if they do not exist (idempotent)."""
     for bucket in BUCKETS:

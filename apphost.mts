@@ -38,8 +38,8 @@ const s3SecretKey = await builder.addParameter('s3-secret-key', {
 
 // The browser loads images and downloads straight from S3 through presigned URLs, and can only reach the
 // host-mapped port. Pin that port so the API can be told the browser-facing address up front
-// (S3_PUBLIC_ENDPOINT). If the API ever goes back into a container, the S3_ENDPOINT Aspire injects there is a
-// container-network hostname the browser can't resolve, which is why the two are separate settings.
+// (S3_PUBLIC_ENDPOINT). In a container (deploy/), the S3_ENDPOINT the API uses is a container-network hostname
+// the browser can't resolve, which is why the two are separate settings.
 // Override with S3_HOST_PORT if 9000 is taken on your machine.
 const s3HostPort = Number(process.env.S3_HOST_PORT ?? 9000)
 
@@ -58,51 +58,11 @@ const rustfs = await builder
 
 const s3Endpoint = await rustfs.getEndpoint('http') // https://github.com/CommunityToolkit/Aspire/blob/ef0aa306095fb4c7fd0c3ad2fc8c92caa18d5e2d/src/CommunityToolkit.Aspire.Hosting.RustFs/RustFsResource.cs#L12
 
-// --- Previous setup: the API built and run as a CUDA container (kept for reference / going back) ---
-//
-// const AI_WORKER_CUDA_IMAGE = 'nvidia/cuda:13.1.2-runtime-ubuntu24.04'
-//
-// const api = await builder
-//   .addDockerfileBuilder('api', './server', async (ctx) => {
-//     await ctx
-//       .builder()
-//       .from(AI_WORKER_CUDA_IMAGE)
-//       .env('DEBIAN_FRONTEND', 'noninteractive')
-//       .run(
-//         'apt-get update && apt-get install -y --no-install-recommends python3.12 python3.12-venv ffmpeg libsndfile1 ca-certificates && rm -rf /var/lib/apt/lists/*',
-//       )
-//       .copyFrom('ghcr.io/astral-sh/uv:latest', '/uv', '/usr/local/bin/uv')
-//       .copyFrom('ghcr.io/astral-sh/uv:latest', '/uvx', '/usr/local/bin/uvx')
-//       .env('UV_PROJECT_ENVIRONMENT', '/app/.venv')
-//       .env('UV_COMPILE_BYTECODE', '1')
-//       .env('UV_LINK_MODE', 'copy')
-//       .env('UV_PYTHON', 'python3.12')
-//       .env('UV_INDEX_URL', 'https://pypi.tuna.tsinghua.edu.cn/simple')
-//       .env('PATH', '/app/.venv/bin:$PATH')
-//       .workDir('/app')
-//       .copy('pyproject.toml', 'pyproject.toml')
-//       .copy('uv.lock', 'uv.lock')
-//       .copy('.python-version', '.python-version')
-//       .run('--mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-install-project --no-dev')
-//       .copy('.', '.')
-//       .run('--mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev')
-//       .expose(8000)
-//       .entrypoint(['python', 'main.py'])
-//   })
-//   .withContainerRuntimeArgs(['--gpus', 'all'])
-//   .withHttpEndpoint({
-//     name: 'http',
-//     targetPort: 8000,
-//     env: 'PORT',
-//   })
-//   .withBindMount('./schema', '/schema', { isReadOnly: true })
-//   ... (same health check, withReference(db), S3_* / JWT_SECRET / ALLOWED_ORIGINS / OMNITRAIN_ADMIN_EMAILS env and waitFor as below)
-
 // The whole backend: the REST API, the job queue and model training/export/inference run in this one
 // process (a hard requirement, see omnitrain.api.lifespan.assert_single_process). It now runs on the host through
 // Aspire's Python support (`uv sync` from server/pyproject.toml, then `main.py`), so it uses the host's
 // Python and GPU directly. Postgres and S3 stay in containers; Aspire hands the host process their
-// localhost addresses.
+// localhost addresses. This is the development stack; production is deploy/ (Docker Compose, server/Dockerfile).
 
 const api = await builder
   .addPythonApp('api', './server', 'main.py')

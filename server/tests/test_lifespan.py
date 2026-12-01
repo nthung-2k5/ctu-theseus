@@ -45,8 +45,10 @@ async def test_startup_and_shutdown_install_and_remove_every_process_wide_compon
     async with app.router.lifespan_context(app):
         assert events_pkg.get_event_writer() is not None
         d = get_dispatcher()
-        assert d is not None and set(d.lanes) == {"train", "export", "validate"}
-        assert [d.lanes[n].concurrency for n in ("train", "export", "validate")] == [1, 2, 1]
+        assert d is not None and set(d.lanes) == {"train", "export", "validate", "dataset_export"}
+        lanes = ("train", "export", "validate", "dataset_export")
+        assert [d.lanes[n].concurrency for n in lanes] == [1, 2, 1, 1]
+        assert d.dead_lanes() == []
 
     assert get_dispatcher() is None
     with pytest.raises(RuntimeError, match="not running"):

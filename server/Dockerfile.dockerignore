@@ -1,0 +1,12 @@
+# Context is the repository root (see Dockerfile): send only what the images copy.
+*
+!server/pyproject.toml
+!server/uv.lock
+!server/.python-version
+!server/main.py
+!server/alembic.ini
+!server/migrations
+!server/omnitrain
+!schema/constants.json
+**/__pycache__
+**/*.pyc

@@ -82,6 +82,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     set_dispatcher(dispatcher)
     await dispatcher.start()
     reaper = asyncio.create_task(reaper_loop(), name="reaper")
+    app.state.reaper = reaper  # /ready checks it is still running
     logger.info("OmniTrain API started.")
     try:
         yield

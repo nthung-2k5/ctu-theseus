@@ -11,8 +11,8 @@ events, auth) and the S3 key layout. This file covers just this package.
 ## Running
 
 Managed by the Aspire AppHost (`../apphost.mts`, `addPythonApp('api', './server', 'main.py')`), which runs the API on
-the host with `uv`, so it uses the host's Python and GPU. There is no API Dockerfile (only the remote training
-worker has one, `Dockerfile.worker`).
+the host with `uv`, so it uses the host's Python and GPU. In production it runs in a container: `Dockerfile` has an
+`api` target (used by `deploy/docker-compose.prod.yml`) and a `worker` target for remote training machines.
 Normally you don't run this directly: `aspire run` from the repo root starts it alongside
 Postgres and RustFS. To run it standalone (needs Postgres 18 and an S3-compatible store):
 

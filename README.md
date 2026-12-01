@@ -64,7 +64,7 @@ error such as a network failure (3 attempts), never a model that is simply not a
 
 **Remote training workers.** A run can train on another machine instead of this server's GPU, with no
 change to any trainer backend. A worker is a second process, `python -m omnitrain.worker`
-(`server/omnitrain/worker/`, image recipe in `server/Dockerfile.worker`), that you start on any GPU box:
+(`server/omnitrain/worker/`, the `worker` target of `server/Dockerfile`), that you start on any GPU box:
 a rented VM, a lab machine. It **pulls**: it asks `POST /api/worker/claim` for a queued run every few
 seconds, trains it with the same `jobs/run_core.execute` the server's own `train` lane uses, and reports
 back through `/api/worker/runs/{id}/events` (metrics, heartbeat; the answer says whether the run was
