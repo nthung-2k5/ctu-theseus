@@ -45,6 +45,9 @@ export const METRIC_LABELS: Record<string, string> = {
   token_accuracy: 'Token Accuracy',
   sequence_accuracy: 'Sequence Accuracy',
   perplexity: 'Perplexity',
+  // scikit-learn's unsupervised tasks.
+  silhouette: 'Silhouette',
+  anomaly_rate: 'Flagged share',
   next_token_perplexity: 'Next-Token Perplexity',
   bleu: 'BLEU',
   rouge: 'ROUGE',

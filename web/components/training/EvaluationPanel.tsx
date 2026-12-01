@@ -62,6 +62,53 @@ const METRIC_LABELS: Record<string, string> = {
   rouge2: 'ROUGE-2',
   rougeL: 'ROUGE-L',
   perplexity: 'Perplexity',
+  // Clustering.
+  silhouette: 'Silhouette',
+  daviesBouldin: 'Davies-Bouldin',
+  calinskiHarabasz: 'Calinski-Harabasz',
+  inertiaPerRow: 'Inertia per row',
+  // Anomaly detection; the ones after the first two need labelled rows.
+  flaggedShare: 'Flagged share',
+  meanScore: 'Mean score',
+  rocAuc: 'ROC AUC',
+  averagePrecision: 'Average precision',
+  f1: 'F1',
+}
+
+function ClusterSizes({ clusters }: { clusters: NonNullable<EvaluationReport['clusters']> }) {
+  const columns: DataTableColumn<(typeof clusters)[number]>[] = [
+    {
+      key: 'label',
+      header: 'Cluster',
+      render: (c) => (
+        <Text size="sm" fw={600}>
+          {c.label}
+        </Text>
+      ),
+    },
+    { key: 'size', header: 'Rows', fit: true, render: (c) => c.size },
+    { key: 'share', header: 'Share', fit: true, render: (c) => `${(c.share * 100).toFixed(1)}%` },
+  ]
+  return <DataTable columns={columns} data={clusters} getRowKey={(c) => c.label} />
+}
+
+function AnomalyScores({ report }: { report: EvaluationReport }) {
+  const { scores, labelled } = report
+  return (
+    <Stack gap={4}>
+      {scores && (
+        <Text size="sm" className="tnum">
+          Scores run from {scores.min.toFixed(3)} to {scores.max.toFixed(3)}; median {scores.median.toFixed(3)}, 95%
+          below {scores.p95.toFixed(3)}. Above 0 is flagged.
+        </Text>
+      )}
+      <Text size="xs" c="dimmed">
+        {labelled && labelled.rows > 0
+          ? `${labelled.rows} labelled row${labelled.rows === 1 ? '' : 's'} (${labelled.anomalies} anomal${labelled.anomalies === 1 ? 'y' : 'ies'}) score the model.`
+          : 'No row of this split is labelled, so only what the model flags can be reported. Label some rows "normal" and "anomaly" to score it.'}
+      </Text>
+    </Stack>
+  )
 }
 
 function ConfusionMatrix({ report }: { report: EvaluationReport }) {
@@ -287,6 +334,17 @@ export function EvaluationPanel({
             ))}
           </SimpleGrid>
         )}
+
+        {report.kind === 'clustering' && report.clusters && (
+          <div data-testid="cluster-sizes">
+            <Text size="sm" fw={600} mb="xs">
+              Cluster sizes
+            </Text>
+            <ClusterSizes clusters={report.clusters} />
+          </div>
+        )}
+
+        {report.kind === 'anomaly' && <AnomalyScores report={report} />}
 
         {showMatrix && (
           <div>

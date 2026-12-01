@@ -27,7 +27,7 @@ helper base (see `builtin/_common.py`). A task missing a required field raises `
    | `label` | Name in the picker. |
    | `modality` | `"vision"`, `"text"`, `"audio"`, `"video"` or `"tabular"`. Closed vocabulary. |
    | `item_spec` | `ItemSpec(payload="file" \| "inline_text" \| "record", accept=[...mime types])`. |
-   | `annotation` | `AnnotationSpec(type=..., requires_label_classes=...)`. `type` is a closed vocabulary. |
+   | `annotation` | `AnnotationSpec(type=..., requires_label_classes=...)`. `type` is a closed vocabulary. `labels` is `required` (default), `optional` (labels only score a model) or `none` (nothing to label); `default_classes` are created with a new project. |
    | `columns` | The snapshot parquet columns, in order, as `ColumnSpec`s. Required unless `planned`. |
    | `output` | `TaskOutput(column=..., kind=...)`: what a model predicts. Required unless `planned`. |
    | `input_fields` | For inline-text tasks, the input field names in the order the model expects. |

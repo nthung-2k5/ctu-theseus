@@ -24,6 +24,15 @@ export type InferenceOutput =
   | { kind: 'text'; feature: string; text: string }
   | { kind: 'tokens'; feature: string; tokens: { token: string; tag: string }[] }
   | DetectionsOutput
+  | {
+      kind: 'cluster'
+      feature: string
+      cluster: string
+      /** What the scores measure; higher is closer either way. */
+      affinity: 'probability' | 'negative_distance'
+      scores: { label: string; value: number }[]
+    }
+  | { kind: 'anomaly'; feature: string; score: number; threshold: number; isAnomaly: boolean }
 
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`
 
@@ -124,6 +133,61 @@ function Regression({ output }: { output: Extract<InferenceOutput, { kind: 'regr
       <SectionLabel>Predicted · {output.feature}</SectionLabel>
       <Text fw={600} size="2rem" className="tnum" style={{ color: 'var(--mantine-color-cyan-4)' }}>
         {Number.isInteger(output.value) ? output.value : Number(output.value.toPrecision(6))}
+      </Text>
+    </Paper>
+  )
+}
+
+function Cluster({ output }: { output: Extract<InferenceOutput, { kind: 'cluster' }> }) {
+  const probability = output.affinity === 'probability'
+  const shown = (value: number) => (probability ? pct(value) : (-value).toFixed(3))
+  return (
+    <>
+      <Paper p="md">
+        <SectionLabel>Assigned cluster</SectionLabel>
+        <Text fw={600} size="2rem" className="tnum" data-testid="cluster-result">
+          {output.cluster}
+        </Text>
+      </Paper>
+      <Paper p="md">
+        <SectionLabel mb={6}>
+          {probability ? 'Probability per cluster' : 'Distance to each cluster centre'}
+        </SectionLabel>
+        <Table verticalSpacing={4} withRowBorders={false}>
+          <Table.Tbody>
+            {output.scores.map((s) => (
+              <Table.Tr key={s.label}>
+                <Table.Td>
+                  <Text size="sm" fw={s.label === output.cluster ? 600 : undefined}>
+                    Cluster {s.label}
+                  </Text>
+                </Table.Td>
+                <Table.Td ta="right" className="tnum">
+                  {shown(s.value)}
+                </Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </Paper>
+    </>
+  )
+}
+
+function Anomaly({ output }: { output: Extract<InferenceOutput, { kind: 'anomaly' }> }) {
+  const color = output.isAnomaly ? 'var(--mantine-color-red-4)' : 'var(--mantine-color-teal-4)'
+  return (
+    <Paper p="md">
+      <SectionLabel>Verdict</SectionLabel>
+      <Text fw={600} size="2rem" style={{ color }} data-testid="anomaly-result">
+        {output.isAnomaly ? 'Anomaly' : 'Normal'}
+      </Text>
+      <SimpleGrid cols={2} mt="sm" spacing="sm">
+        <Kpi label="Anomaly score" value={output.score.toFixed(3)} />
+        <Kpi label="Threshold" value={output.threshold.toFixed(3)} />
+      </SimpleGrid>
+      <Text size="xs" c="dimmed" mt="xs">
+        A score above the threshold is an anomaly; higher is more unusual. Scores compare only within this model.
       </Text>
     </Paper>
   )
@@ -328,6 +392,8 @@ export function InferenceResultStats({
         <Classification output={output} threshold={threshold} onThresholdChange={onThresholdChange} />
       )}
       {output.kind === 'regression' && <Regression output={output} />}
+      {output.kind === 'cluster' && <Cluster output={output} />}
+      {output.kind === 'anomaly' && <Anomaly output={output} />}
       {output.kind === 'text' && <GeneratedText output={output} />}
       {output.kind === 'tokens' && <Tokens output={output} />}
       {output.kind === 'detections' && (

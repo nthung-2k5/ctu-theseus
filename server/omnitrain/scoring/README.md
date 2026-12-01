@@ -38,4 +38,5 @@ class F1Macro(HeadlineScore):
 ```
 
 Pick `order` carefully: a report that has both `accuracy` and your metric shows whichever has the lower `order`.
-The built-ins are `accuracy` 10, `map50` 20, `r2` 30, `rmse` 40, `mae` 50.
+The built-ins are `entityF1` 5, `accuracy` 10, `map50` 20, `rocAuc` 25, `r2` 30, `rmse` 40, `mae` 50, `rougeL` 60 and
+`silhouette` 70.

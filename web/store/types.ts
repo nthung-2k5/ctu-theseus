@@ -97,11 +97,16 @@ export type EvaluationReport = {
   perClass?: Record<string, PerClassStats> | Record<string, DetectionClassStats>
   overall: Record<string, number | null>
   topErrors?: TopError[]
-  /** Set to 'detection' for an object-detection report; absent for every other task. */
-  kind?: 'detection'
+  /** Set for a detection, clustering or anomaly report; absent for every other task. */
+  kind?: 'detection' | 'clustering' | 'anomaly'
   /** Detection only. */
   imageCount?: number
   instanceCount?: number
+  /** Clustering only: how many rows of the evaluated split landed in each cluster. */
+  clusters?: { label: string; size: number; share: number }[]
+  /** Anomaly detection only: the labelled rows the supervised numbers come from, and how the scores spread. */
+  labelled?: { rows: number; anomalies: number }
+  scores?: { min: number; median: number; p95: number; max: number }
 }
 
 export type RunEvaluation = {

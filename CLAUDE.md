@@ -88,7 +88,9 @@ for a leftover `pytest.exe` before re-running (Git Bash's `ps` cannot see native
   `validation`-split `loss` metric wherever possible, since `events/writer.py` uses the lowest
   validation loss so far as a task-agnostic definition of a run's best epoch.
 - **The scikit-learn backend (`plugins/backends/scikit/`, id `sklearn`) fits once, on a CPU.** Tabular classification and
-  regression (gradient-boosted trees, random forest, a linear model) and text classification (TF-IDF with logistic
+  regression (gradient-boosted trees, random forest, a linear model), tabular clustering (k-means, Gaussian mixture),
+  tabular anomaly detection (isolation forest, local outlier factor with `novelty=True, algorithm="brute"`, so skops
+  needs no new trusted type; the model stores the training rows) and text classification (TF-IDF with logistic
   regression or naive Bayes). There are no epochs, so the shared `epochs`/`batchSize`/`earlyStopPatience`/optimisation
   fields are refused in `compile`, while a knob that belongs to one model family (trees, regularisation) is ignored by
   the others so a sweep over the model and a knob still runs. A fit is reported as epoch 1 so the best-epoch logic works.
@@ -101,7 +103,15 @@ for a leftover `pytest.exe` before re-running (Git Bash's `ps` cannot see native
   and only runs in onnxruntime (it uses the `com.microsoft.Tokenizer` operator); a character-n-gram text model cannot be
   exported. skl2onnx needs `onnx.helper.make_attribute` patched for a tree ensemble with missing values (bools in an int
   list); the patch is scoped to one conversion.
-  It is the **default backend for the two tabular tasks** (`default_for`, honoured by `registry.preferred_first`: the
+  **The two unsupervised tasks** have `annotation.labels` `none` (clustering) and `optional` (anomaly; a new project
+  starts with the classes `normal` and `anomaly`, and `anomaly` is the positive one). Training never reads labels
+  (`data.prepare` keeps every row); `domain/clustering_report.py` and `domain/anomaly_report.py` score them (numpy,
+  held to `sklearn.metrics` by tests), and the best epoch's `loss` is inertia per row, negative mean log-likelihood or
+  mean `-score_samples`. Their output kinds are `cluster` (affinity per cluster, higher closer: probabilities or
+  negated distances, cluster names `0..k-1`) and `anomaly` (score = `-decision_function`, above `threshold` 0 is an
+  anomaly). Only the Python and TypeScript devkits implement them (`client_kind` returns `cluster` / `anomaly`); the
+  manifest uses `clusters`, never `classes`, so no client softmaxes affinities. No augmentation for either.
+  It is the **default backend for the four tabular tasks** (`default_for`, honoured by `registry.preferred_first`: the
   create-run list's first entry, and what a run uses when no backend is named). The PyTorch backend stays offered for them.
 - **The PyTorch backend (`plugins/backends/pytorch/`, id `pytorch`) is the code-defined general-purpose backend.** It trains
   image classification (torchvision classifiers with a new head; model ids:

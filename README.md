@@ -1,7 +1,7 @@
 # CTU OmniTrain
 
 An AutoML platform for training, evaluating, and exporting models (PyTorch for images, sounds, texts and tables,
-scikit-learn for quick tabular and text baselines, LoRA fine-tuning of a language model, torchvision video classifiers,
+scikit-learn for quick tabular and text baselines (classification, regression, clustering, anomaly detection), LoRA fine-tuning of a language model, torchvision video classifiers,
 and Ultralytics YOLO for image classification and object detection) without writing config by hand. A user creates a **project** bound to one of a fixed set of **tasks** (e.g. image
 classification, text classification, tabular regression); each task is pinned to one of five
 **modalities** (vision / text / audio / video / tabular). From there the flow is: upload data into the
@@ -157,6 +157,14 @@ rules live in `server/omnitrain/domain/boxes.py`; the snapshot's `boxes` column 
 `{label, x, y, w, h}` per image (`null` while unlabelled). A class belongs to one box, so the bulk "assign
 class" action does not apply; boxes are drawn on the image in the item drawer, or imported with their
 labels from a YOLO-format archive (Upload → Import YOLO dataset).
+
+#### Tasks without labels
+
+`tabular_clustering` has nothing to label: the Data page has no label column or class tab, and a model groups rows by
+their features alone. `tabular_anomaly_detection` takes optional labels: a new project starts with the classes
+`normal` and `anomaly`, training never reads them, and any labelled rows are used to score the model (ROC AUC,
+average precision, precision and recall). Both are trained by scikit-learn and export as ONNX, with a Python or
+TypeScript client.
 
 ### S3 key layout
 
