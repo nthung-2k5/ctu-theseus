@@ -1,22 +1,36 @@
 /**
  * The main path through the product, as a user takes it: sign up, make a tabular project, add labelled rows, freeze
- * a snapshot, train a model on it for real, try a prediction, and download the Python devkit.
+ * a snapshot, train a model on it for real, try a prediction, and download the Python devkit; then download the
+ * snapshot itself as a dataset.
  */
 
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { expect, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 import { unzipSync } from 'fflate'
-import { createProject, pollApi, register } from './support'
+import {
+  addCsvRows,
+  autoSplit,
+  buildSnapshot,
+  createProject,
+  predictRecord,
+  register,
+  trainWithDefaults,
+} from './support'
 
 const CSV = fileURLToPath(new URL('./fixtures/tabular.csv', import.meta.url))
 const ROWS = 60
+const text = (bytes: Uint8Array | undefined) => new TextDecoder().decode(bytes)
 
-interface ProjectDetail {
-  project: { dataset: { draft: { itemCount: number } | null; versions: { id: string; status: string }[] } }
+/** Clicks a download link and returns the zip's entries. */
+async function download(page: Page, link: Locator) {
+  await expect(link).toBeVisible({ timeout: 180_000 })
+  const downloading = page.waitForEvent('download')
+  await link.click()
+  return unzipSync(readFileSync(await (await downloading).path()))
 }
 
-test('train a tabular classifier and download it as a Python client', async ({ page }) => {
+test('train a tabular classifier, download its Python client, and export the snapshot', async ({ page }) => {
   await register(page)
   const projectId = await createProject(page, 'E2E tabular', 'Tabular', /^Tabular Classification/)
 
@@ -30,71 +44,42 @@ test('train a tabular classifier and download it as a Python client', async ({ p
   await page.getByRole('button', { name: 'Save classes' }).click()
   await expect(page.getByText('Classes saved')).toBeVisible()
 
-  await page.goto(`/project/${projectId}/data?add=true`)
-  const drawer = page.getByRole('dialog', { name: 'Add data' })
-  await drawer.locator('input[type="file"][accept*="csv"]').setInputFiles(CSV)
-  await drawer.getByRole('combobox', { name: 'Target column' }).click()
-  await page.getByRole('option', { name: 'size' }).click()
-  await drawer.getByRole('button', { name: `Add ${ROWS} row(s)` }).click()
-  await drawer.getByRole('button', { name: new RegExp(`^Upload ${ROWS} `) }).click()
-  await pollApi(page, `/api/projects/${projectId}`, (body) =>
-    (body as ProjectDetail).project.dataset.draft?.itemCount === ROWS ? true : undefined,
-  )
+  await addCsvRows(page, projectId, CSV, ROWS, 'size')
+  await autoSplit(page, projectId)
+  const versionId = await buildSnapshot(page, projectId, 'v1')
 
-  // A fresh split of the whole draft, so every split has rows of both classes.
-  await page.goto(`/project/${projectId}/data`)
-  await page.getByRole('button', { name: 'Auto-split' }).click()
-  await page.getByRole('button', { name: 'Apply split' }).click()
-  await expect(page.getByText('Auto-split complete')).toBeVisible()
-
-  await page.goto(`/project/${projectId}/snapshots/new`)
-  await page.getByLabel('Snapshot tag').fill('v1')
-  await page.getByRole('button', { name: 'Create snapshot' }).click()
-  await pollApi(page, `/api/projects/${projectId}`, (body) => {
-    const version = (body as ProjectDetail).project.dataset.versions[0]
-    expect(version?.status).not.toBe('failed')
-    return version?.status === 'ready' ? version.id : undefined
-  })
-
-  // The defaults: scikit-learn, the first model, the only snapshot.
-  await page.goto(`/project/${projectId}/training/new`)
-  await page.getByRole('textbox', { name: /^Run name/ }).fill('baseline')
-  const launched = page.waitForResponse((r) => r.url().endsWith('/train') && r.request().method() === 'POST')
-  await page.getByRole('button', { name: 'Launch run' }).click()
-  const response = await launched
-  expect(response.ok(), await response.text()).toBe(true)
-  const run = (await response.json()).run as { id: string }
-  const detail = await (await page.request.get(`/api/runs/${run.id}`)).json()
+  const runId = await trainWithDefaults(page, projectId)
+  const detail = await (await page.request.get(`/api/runs/${runId}`)).json()
   expect(detail.run.backend).toBe('sklearn')
-  await pollApi(page, `/api/runs/${run.id}/status`, (body) => {
-    const { status } = body as { status: string }
-    expect(['failed', 'canceled']).not.toContain(status)
-    return status === 'succeeded' ? status : undefined
-  })
 
-  await page.goto(`/project/${projectId}/training/${run.id}/try`)
-  await page
-    .getByPlaceholder('{"age": 34, "income": 52000}')
-    .fill(JSON.stringify({ length: 8.1, width: 7.9, height: 8.2, weight: 7.8 }))
-  const predicted = page.waitForResponse(
-    (r) => r.url().endsWith(`/api/inference/${run.id}`) && r.request().method() === 'POST',
-  )
-  await page.getByRole('button', { name: 'Run Inference' }).click()
-  const prediction = await (await predicted).json()
-  expect(prediction.output.classes[0].label).toBe('large')
+  const output = await predictRecord(page, projectId, runId, { length: 8.1, width: 7.9, height: 8.2, weight: 7.8 })
+  expect(output.classes[0].label).toBe('large')
   await expect(page.getByText('large').first()).toBeVisible()
 
-  await page.goto(`/project/${projectId}/training/${run.id}/export`)
+  await page.goto(`/project/${projectId}/training/${runId}/export`)
   const devkit = page.getByTestId('export-format-python_devkit')
   await devkit.getByRole('button', { name: 'Build' }).click()
-  const downloadLink = devkit.getByRole('link', { name: 'Download' })
-  await expect(downloadLink).toBeVisible({ timeout: 180_000 })
-  const downloading = page.waitForEvent('download')
-  await downloadLink.click()
-  const files = unzipSync(readFileSync(await (await downloading).path()))
-  expect(Object.keys(files)).toEqual(
+  const bundle = await download(page, devkit.getByRole('link', { name: 'Download' }))
+  expect(Object.keys(bundle)).toEqual(
     expect.arrayContaining(['model.onnx', 'preprocessing.json', 'omnitrain_client.py', 'verify.py', 'expected.json']),
   )
-  const labels = new TextDecoder().decode(files['labels.txt'])
-  expect(labels.split('\n').sort()).toEqual(['large', 'small'])
+  expect(text(bundle['labels.txt']).split('\n').sort()).toEqual(['large', 'small'])
+
+  // The snapshot as a table (the default format), then raw.
+  await page.goto(`/project/${projectId}/snapshots/${versionId}`)
+  await page.getByRole('button', { name: 'Export', exact: true }).click()
+  const table = await download(page, page.getByTestId('dataset-export-table').getByRole('link', { name: /^Download/ }))
+  expect(Object.keys(table)).toEqual(expect.arrayContaining(['train.csv', 'train.jsonl', 'README.md']))
+  // The label first, then the features, in the snapshot's order (Postgres's order of the stored JSON keys).
+  const header = text(table['train.csv']).split('\n')[0].split(',')
+  expect(header[0]).toBe('class')
+  expect(header.slice(1).sort()).toEqual(['height', 'length', 'weight', 'width'])
+
+  await page.getByRole('combobox', { name: 'Format' }).click()
+  await page.getByRole('option', { name: 'Raw snapshot' }).click()
+  await page.getByRole('button', { name: 'Export', exact: true }).click()
+  const raw = await download(page, page.getByTestId('dataset-export-raw').getByRole('link', { name: /^Download/ }))
+  const manifest = JSON.parse(text(raw['manifest.json']))
+  expect(manifest.itemCount).toBe(ROWS)
+  expect(Object.keys(raw)).toContain('dataset.parquet')
 })

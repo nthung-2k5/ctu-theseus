@@ -1,0 +1,45 @@
+name: Compose smoke test
+
+# Builds the production stack and checks it from outside, with self-signed certificates on localhost domains. Slow (the
+# server images are several GB), so it runs weekly or by hand rather than on every pull request.
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      - name: Write a throwaway .env
+        run: |
+          cat > deploy/.env <<EOF
+          OMNITRAIN_DOMAIN=app.localhost
+          OMNITRAIN_S3_DOMAIN=s3.localhost
+          OMNITRAIN_TLS=tls internal
+          POSTGRES_PASSWORD=$(openssl rand -hex 24)
+          S3_ACCESS_KEY=omnitrain
+          S3_SECRET_KEY=$(openssl rand -hex 24)
+          JWT_SECRET=$(openssl rand -hex 32)
+          OMNITRAIN_ADMIN_EMAIL=admin@example.test
+          OMNITRAIN_ADMIN_PASSWORD=$(openssl rand -hex 12)
+          EOF
+      - name: Build and start
+        run: docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env up -d --build --wait
+      - name: Check it
+        run: ./deploy/scripts/smoke.sh
+      - name: Back up and restore
+        run: |
+          ./deploy/scripts/backup.sh /tmp/backups
+          ./deploy/scripts/restore.sh /tmp/backups/* --yes
+          docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env up -d --wait
+          ./deploy/scripts/smoke.sh
+      - name: Logs
+        if: failure()
+        run: docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env logs --tail 200
