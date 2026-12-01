@@ -173,6 +173,7 @@ theseus-datasets/
   snapshots/{versionId}/manifest.json
   snapshots/{versionId}/preprocessed/...     preprocessed replacements built with that snapshot (not pooled)
   snapshots/{versionId}/augmented/...        augmented copies built with that snapshot (not pooled)
+  snapshots/{versionId}/exports/{id}.zip     dataset exports of that snapshot
   thumbnails/{size}/{original key}.jpg       cached JPEG thumbnails of image items, made on first request
 
 theseus-training/
@@ -314,6 +315,26 @@ hands off to bundle assembly, which zips (reproducibly: fixed timestamps, model 
 uncompressed), uploads, and records `ready` or `failed` with a checksum. Both final transitions
 are compare-and-swap on status, so a stale result never overwrites a row that startup recovery has
 already re-queued. Templates ship as package data under `omnitrain/plugins/export/templates/`.
+A bundle is never held in memory: the converted model is downloaded to disk, zipped there and uploaded multipart, so
+free disk space on the API host (checked first) is what limits its size.
+
+### Dataset export
+
+A ready snapshot can be downloaded as a dataset from its page ("Export dataset"), keeping its splits. Augmented copies
+are left out unless asked for. Each format is a plugin, one class in `server/omnitrain/plugins/dataset_export/formats/`,
+listed by `GET /api/dataset-export-formats?versionId=`; an administrator can switch formats off.
+
+| Format (id) | Tasks | Layout |
+|---|---|---|
+| CSV / JSON Lines (`table`) | all | `{split}.csv` and `{split}.jsonl`; files go beside them in `files/{split}/` |
+| YOLO (`yolo`) | object detection, image classification | `images/`+`labels/`+`data.yaml`, or `{split}/{class}/` folders; both import back into the platform |
+| COCO (`coco`) | object detection | `images/{split}/` and `annotations/instances_{split}.json`, pixel boxes |
+| Hugging Face datasets (`huggingface`) | image, audio, text, tabular | image/audio folders with a metadata file, or Parquet per split; `load_dataset(folder)` |
+| Raw snapshot (`raw`) | all | the snapshot's Parquet and manifest, with paths into the archive instead of `s3://` addresses |
+
+The job (`server/omnitrain/jobs/dataset_export.py`) is a lane of its own: it downloads the files a few at a time into a
+working folder, streams them into a zip on disk and uploads that to `snapshots/{versionId}/exports/`. Deleting the
+snapshot deletes its exports.
 
 ### Administration
 

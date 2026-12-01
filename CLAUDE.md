@@ -370,6 +370,15 @@ for a leftover `pytest.exe` before re-running (Git Bash's `ps` cannot see native
   zips it with `core/zipstream.py` (reproducible, ZIP64 when needed) and uploads the zip multipart, so a bundle is
   bounded by free disk space, which is checked first. A format must not read the model whole: use `ctx.place_model` or
   an `ArchiveMember` (see `formats/hf_model.py`).
+- **Dataset export formats are plugins** (`plugins/dataset_export/formats/`, one `DatasetExportFormat` per format;
+  `dataset_exports.format` is free text). A format is pure layout: `build(ctx)` yields zip members from the rows and a
+  file source it is handed (`ctx.files(uris)` fetches a few ahead and a path is only valid until the next one is asked
+  for, so read it and yield before moving on). The database and S3 work is the job's (`jobs/dataset_export.py`, lane
+  `dataset_export`, CAS `assembling -> ready`); the layering test keeps formats off `db` and `services.storage`. A
+  `ValueError` fails an export at once; anything else is retried. Augmented copies are excluded unless
+  `includeAugmented`. The YOLO layouts must stay importable by `web/lib/yoloImport.ts` and `web/lib/upload/layout.ts`
+  (`yoloImport.test.ts` feeds the importer the exporter's paths). Originals leave `dataset_items.augmentation` unset:
+  an explicit Python `None` stores JSON `null`, which `augmentation.is_(None)` does not match.
 - **Preprocessing and augmentation happen at snapshot creation, not training.** Two plugin packages,
   both driven by `build_snapshot` (`services/snapshot.py`), preprocessing first:
   - **Preprocessing** ops are deterministic and each is scoped to whichever splits (train/validation/

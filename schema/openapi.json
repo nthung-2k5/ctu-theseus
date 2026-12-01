@@ -4602,6 +4602,194 @@
           }
         }
       }
+    },
+    "/api/dataset-export-formats": {
+      "get": {
+        "tags": [
+          "dataset-export"
+        ],
+        "summary": "List Dataset Formats",
+        "description": "Installed formats in display order; with `versionId`, only those that suit that snapshot's task.",
+        "operationId": "list_dataset_formats",
+        "parameters": [
+          {
+            "name": "versionId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Versionid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetExportFormatListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/versions/{version_id}/exports": {
+      "post": {
+        "tags": [
+          "dataset-export"
+        ],
+        "summary": "Create Dataset Export",
+        "operationId": "create_dataset_export",
+        "parameters": [
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Version Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDatasetExportBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetExportAccepted"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "dataset-export"
+        ],
+        "summary": "List Version Exports",
+        "operationId": "list_version_exports",
+        "parameters": [
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Version Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetExportListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/dataset-exports/{export_id}": {
+      "get": {
+        "tags": [
+          "dataset-export"
+        ],
+        "summary": "Get Dataset Export",
+        "operationId": "get_dataset_export",
+        "parameters": [
+          {
+            "name": "export_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Export Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetExportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6225,6 +6413,24 @@
         ],
         "title": "CreateCustomModelBody"
       },
+      "CreateDatasetExportBody": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "title": "Format"
+          },
+          "includeAugmented": {
+            "type": "boolean",
+            "title": "Includeaugmented",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "format"
+        ],
+        "title": "CreateDatasetExportBody"
+      },
       "CreateExportBody": {
         "properties": {
           "format": {
@@ -6754,6 +6960,193 @@
           "model"
         ],
         "title": "CustomModelResponse"
+      },
+      "DatasetExportAccepted": {
+        "properties": {
+          "exportId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Exportid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exportId"
+        ],
+        "title": "DatasetExportAccepted"
+      },
+      "DatasetExportFormatListResponse": {
+        "properties": {
+          "formats": {
+            "items": {
+              "$ref": "#/components/schemas/DatasetExportFormatOut"
+            },
+            "type": "array",
+            "title": "Formats"
+          }
+        },
+        "type": "object",
+        "required": [
+          "formats"
+        ],
+        "title": "DatasetExportFormatListResponse"
+      },
+      "DatasetExportFormatOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "description"
+        ],
+        "title": "DatasetExportFormatOut"
+      },
+      "DatasetExportListResponse": {
+        "properties": {
+          "exports": {
+            "items": {
+              "$ref": "#/components/schemas/DatasetExportRow"
+            },
+            "type": "array",
+            "title": "Exports"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exports"
+        ],
+        "title": "DatasetExportListResponse"
+      },
+      "DatasetExportOptions": {
+        "properties": {
+          "includeAugmented": {
+            "type": "boolean",
+            "title": "Includeaugmented",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "DatasetExportOptions"
+      },
+      "DatasetExportResponse": {
+        "properties": {
+          "export": {
+            "$ref": "#/components/schemas/DatasetExportRow"
+          }
+        },
+        "type": "object",
+        "required": [
+          "export"
+        ],
+        "title": "DatasetExportResponse"
+      },
+      "DatasetExportRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "versionId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Versionid"
+          },
+          "format": {
+            "type": "string",
+            "title": "Format"
+          },
+          "options": {
+            "$ref": "#/components/schemas/DatasetExportOptions"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "assembling",
+              "ready",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "byteSize": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bytesize"
+          },
+          "checksum": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checksum"
+          },
+          "failedMessage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failedmessage"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "readyAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Readyat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "versionId",
+          "format",
+          "options",
+          "status",
+          "byteSize",
+          "checksum",
+          "failedMessage",
+          "createdAt",
+          "readyAt"
+        ],
+        "title": "DatasetExportRow"
       },
       "DatasetHealth": {
         "properties": {

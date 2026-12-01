@@ -18,6 +18,7 @@ from omnitrain.api.routers import (
     api_v1,
     auth,
     classes,
+    dataset_export,
     datasets,
     export,
     health,
@@ -77,6 +78,7 @@ def create_app() -> FastAPI:
     api.include_router(integrations.router)
     api.include_router(admin.router)
     api.include_router(worker.router)
+    api.include_router(dataset_export.router)
     app.include_router(api)
     app.include_router(health.router)
     return app

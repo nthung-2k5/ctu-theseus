@@ -28,6 +28,7 @@ from omnitrain.db.base import get_session, get_sessionmaker
 from omnitrain.db.models import (
     Annotation,
     ApiKey,
+    DatasetExport,
     DatasetItem,
     DatasetVersion,
     ModelExport,
@@ -207,6 +208,16 @@ async def owned_export(export_id: uuid.UUID, user_id: UserId, session: SessionDe
     return (await _owned(session, user_id, stmt, "Export not found"))[0]
 
 
+async def owned_dataset_export(export_id: uuid.UUID, user_id: UserId, session: SessionDep) -> DatasetExport:
+    stmt = (
+        sa.select(DatasetExport, Project)
+        .join(DatasetVersion, DatasetVersion.id == DatasetExport.version_id)
+        .join(Project, Project.id == DatasetVersion.dataset_id)
+        .where(DatasetExport.id == export_id)
+    )
+    return (await _owned(session, user_id, stmt, "Dataset export not found"))[0]
+
+
 @dataclass
 class DraftContext:
     draft: DatasetVersion
@@ -231,6 +242,7 @@ RunDep = Annotated[TrainingRun, Depends(owned_run)]
 ItemDep = Annotated[DatasetItem, Depends(owned_item)]
 AnnotationDep = Annotated[Annotation, Depends(owned_annotation)]
 ExportDep = Annotated[ModelExport, Depends(owned_export)]
+DatasetExportDep = Annotated[DatasetExport, Depends(owned_dataset_export)]
 DraftDep = Annotated[DraftContext, Depends(owned_draft)]
 
 

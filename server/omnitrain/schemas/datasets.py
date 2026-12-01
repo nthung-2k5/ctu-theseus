@@ -10,6 +10,7 @@ from pydantic import Field, model_validator
 from omnitrain.db.enums import (
     AnnotationType,
     AudioCodec,
+    DatasetExportStatus,
     DatasetModality,
     ImageFormat,
     SplitType,
@@ -46,6 +47,52 @@ class PreprocessingListResponse(ApiModel):
 
 class AugmentationListResponse(ApiModel):
     augmentations: list[AugmentationInfo]
+
+
+class DatasetExportFormatOut(ApiModel):
+    id: str
+    label: str
+    description: str
+
+
+class DatasetExportFormatListResponse(ApiModel):
+    formats: list[DatasetExportFormatOut]
+
+
+class CreateDatasetExportBody(ApiModel):
+    # An id from GET /api/dataset-export-formats.
+    format: str
+    # Augmented copies are left out unless asked for: they are not data anyone labelled.
+    include_augmented: bool = False
+
+
+class DatasetExportOptions(ApiModel):
+    include_augmented: bool = False
+
+
+class DatasetExportRow(ApiModel):
+    id: uuid.UUID
+    version_id: uuid.UUID
+    format: str
+    options: DatasetExportOptions
+    status: DatasetExportStatus
+    byte_size: int | None
+    checksum: str | None
+    failed_message: str | None
+    created_at: datetime
+    ready_at: datetime | None
+
+
+class DatasetExportAccepted(ApiModel):
+    export_id: uuid.UUID
+
+
+class DatasetExportResponse(ApiModel):
+    export: DatasetExportRow
+
+
+class DatasetExportListResponse(ApiModel):
+    exports: list[DatasetExportRow]
 
 
 class VersionCreatedResponse(ApiModel):

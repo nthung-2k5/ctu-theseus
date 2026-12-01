@@ -11,6 +11,7 @@ import { ItemsByModality } from '@public/components/dataset/ItemsByModality'
 import { type ItemOrigin, type ItemSort, ItemsFilterBar } from '@public/components/dataset/ItemsFilterBar'
 import { ItemsFooter } from '@public/components/dataset/ItemsFooter'
 import { opLabel } from '@public/components/dataset/items/ops'
+import { SnapshotExportPanel } from '@public/components/dataset/SnapshotExportPanel'
 import { SPLIT_TYPES, splitCounts } from '@public/components/dataset/VersionBrowsing'
 import {
   CopyField,
@@ -298,6 +299,10 @@ export function SnapshotDetailPage() {
             </Table>
           </Stack>
         </Paper>
+      )}
+
+      {version.status === 'ready' && (
+        <SnapshotExportPanel versionId={version.id} augmentedCount={version.augmentedCount} />
       )}
 
       <Stack gap="sm">
