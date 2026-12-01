@@ -451,6 +451,12 @@ checkpointing. Its one export is the **Hugging Face model** format: the merged f
 script (`pip install torch transformers`); a generative model has no fixed-shape ONNX graph, so the generated devkits and apps
 do not apply. It is the only backend for these tasks.
 
+## Production
+
+`deploy/` runs the whole platform on one Linux host with Docker Compose (Caddy with TLS in front of the web app, the
+API and the object store; Postgres 18; RustFS; optional NVIDIA GPU), with backup and restore scripts. Start with
+[`deploy/README.md`](deploy/README.md). Aspire, below, is for development only.
+
 ## Local development
 
 Requires [Bun](https://bun.sh), [uv](https://docs.astral.sh/uv/), Docker, and the

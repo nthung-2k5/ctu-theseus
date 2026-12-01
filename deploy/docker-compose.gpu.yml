@@ -1,0 +1,11 @@
+# Gives the API the host's NVIDIA GPUs (needs the NVIDIA driver and the NVIDIA container toolkit):
+#   docker compose -f docker-compose.prod.yml -f docker-compose.gpu.yml up -d --build
+services:
+  api:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

@@ -1,0 +1,51 @@
+# The public face of a production deployment: the web app and its API on one domain, the object store on another.
+# Caddy gets and renews TLS certificates for both domains itself. OMNITRAIN_TLS is normally empty; "tls internal" makes
+# Caddy sign them itself, for a trial run on a machine without public DNS.
+
+{$OMNITRAIN_DOMAIN} {
+	{$OMNITRAIN_TLS}
+
+	handle /api/* {
+		reverse_proxy api:8000 {
+			# Live run metrics are Server-Sent Events: pass each one on at once.
+			flush_interval -1
+		}
+	}
+
+	handle {
+		root * /srv
+		encode zstd gzip
+		# Built assets carry a content hash in their name, so they never change; the page itself must be re-checked.
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		@page not path /assets/*
+		header @page Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# Browsers fetch downloads, thumbnails and previews, and upload models, straight from the store with presigned URLs.
+# Those are signed for this host name, which Caddy passes through unchanged, so the signatures stay valid.
+{$OMNITRAIN_S3_DOMAIN} {
+	{$OMNITRAIN_TLS}
+
+	# The app's own origin may call the store from the page (a model upload is a presigned PUT). RustFS sends no CORS
+	# headers, so they are added here, and only for that origin.
+	@preflight method OPTIONS
+	handle @preflight {
+		header Access-Control-Allow-Origin "https://{$OMNITRAIN_DOMAIN}"
+		header Access-Control-Allow-Methods "GET, HEAD, PUT"
+		header Access-Control-Allow-Headers "*"
+		header Access-Control-Max-Age "3600"
+		respond 204
+	}
+
+	handle {
+		header Access-Control-Allow-Origin "https://{$OMNITRAIN_DOMAIN}"
+		header Access-Control-Expose-Headers "ETag"
+		reverse_proxy rustfs:9000 {
+			header_down -Access-Control-Allow-Origin
+		}
+	}
+}

@@ -1,0 +1,10 @@
+# Context is the repository root (see Dockerfile): send only what the build needs.
+*
+!web
+!schema
+!deploy/Caddyfile
+web/node_modules
+web/dist
+web/lib/api/generated
+web/test-results
+web/playwright-report

@@ -488,6 +488,14 @@ for a leftover `pytest.exe` before re-running (Git Bash's `ps` cannot see native
   `server/` is a separate `uv`-managed Python project; the web app talks to it only over HTTP,
   via a generated client (`web/lib/api/generated`, from `schema/openapi.json`).
 
+- **Production is `deploy/` (Docker Compose), Aspire is development only.** `server/Dockerfile` has `api` and
+  `worker` targets (non-root, plain Python base: torch's wheels carry CUDA); `web/Dockerfile` is the built SPA on
+  Caddy, which also proxies `/api` and gives RustFS its own subdomain (it adds the CORS headers RustFS lacks; presigned
+  URLs are path-style, so one subdomain is enough). One `api` replica, always. `/ready` (database, storage, event
+  writer, job lanes, reaper) is the container health check; `/health` stays liveness only, because Aspire waits on it.
+  A new lane or process-wide component belongs in `/ready`, and a new environment setting the API needs belongs in
+  `docker-compose.prod.yml` and `deploy/.env.example`.
+
 ## Git
 
 Follow the standing Claude Code git safety rules (no `--force`, no `--no-verify`, no amending

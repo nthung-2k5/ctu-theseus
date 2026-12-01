@@ -1,0 +1,108 @@
+# Production on one Linux host: the web app and its API behind Caddy (TLS), Postgres 18 and RustFS. See README.md here.
+#
+#   cd deploy && cp .env.example .env && $EDITOR .env
+#   docker compose -f docker-compose.prod.yml up -d --build
+#   (with an NVIDIA GPU: add -f docker-compose.gpu.yml)
+
+name: omnitrain
+
+services:
+  postgres:
+    # uuidv7() column defaults need Postgres 18, whose image keeps its data under /var/lib/postgresql.
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: omnitrain
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: omnitrain
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "omnitrain", "-d", "omnitrain"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  rustfs:
+    image: rustfs/rustfs:1.0.0
+    restart: unless-stopped
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in .env}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}
+    volumes:
+      - rustfs-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  api:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+      target: api
+    image: omnitrain-api
+    restart: unless-stopped
+    # Exactly ONE replica: the job queue, the event writer and the live console live in this process
+    # (omnitrain.api.lifespan.assert_single_process). Never scale it or set WEB_CONCURRENCY.
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rustfs:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: production
+      CTU_OMNITRAIN_DB_URI: postgres://omnitrain:${POSTGRES_PASSWORD}@postgres:5432/omnitrain
+      S3_ENDPOINT: http://rustfs:9000
+      # The address browsers reach the store at: download links are signed for it.
+      S3_PUBLIC_ENDPOINT: https://${OMNITRAIN_S3_DOMAIN:?set OMNITRAIN_S3_DOMAIN in .env}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      OMNITRAIN_SECRETS_KEY: ${OMNITRAIN_SECRETS_KEY:-}
+      OMNITRAIN_ADMIN_EMAIL: ${OMNITRAIN_ADMIN_EMAIL:-}
+      OMNITRAIN_ADMIN_PASSWORD: ${OMNITRAIN_ADMIN_PASSWORD:-}
+      OMNITRAIN_ADMIN_EMAILS: ${OMNITRAIN_ADMIN_EMAILS:-}
+      ALLOWED_ORIGINS: https://${OMNITRAIN_DOMAIN:?set OMNITRAIN_DOMAIN in .env}
+      # Only Caddy, on this network, may say who the client is (the rate limits count by client address).
+      FORWARDED_ALLOW_IPS: ${OMNITRAIN_SUBNET:-172.31.250.0/24}
+    volumes:
+      # Temporary files (exports are built here) and downloaded pretrained weights.
+      - api-data:/data
+
+  web:
+    build:
+      context: ..
+      dockerfile: web/Dockerfile
+    image: omnitrain-web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      OMNITRAIN_DOMAIN: ${OMNITRAIN_DOMAIN}
+      OMNITRAIN_S3_DOMAIN: ${OMNITRAIN_S3_DOMAIN}
+      OMNITRAIN_TLS: ${OMNITRAIN_TLS:-}
+    ports:
+      # The standard ports: download links are signed for https://<store domain> with no port in them.
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      # Certificates: keep them, or Caddy asks for new ones (and may hit Let's Encrypt's limits).
+      - caddy-data:/data
+      - caddy-config:/config
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${OMNITRAIN_SUBNET:-172.31.250.0/24}
+
+volumes:
+  postgres-data:
+  rustfs-data:
+  api-data:
+  caddy-data:
+  caddy-config:
