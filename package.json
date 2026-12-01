@@ -1,6 +1,6 @@
 {
   "name": "ctu-omnitrain",
-  "version": "1.0.50",
+  "version": "1.5.0",
   "private": true,
   "type": "module",
   "scripts": {
