@@ -93,6 +93,10 @@ dev = [
 # relative to server/ — same as how main.py resolves them at runtime.
 pythonpath = ["."]
 asyncio_mode = "auto"
+# The generated clients, compiled and run in their own languages: slow, and they need those toolchains. CI's `clients`
+# job runs them with `-m clients`, which replaces this filter.
+addopts = ["-m", "not clients"]
+markers = ["clients: compiles and runs the generated export clients (bun, dotnet, javac, mvn, flutter)"]
 
 [tool.uv.sources]
 torch = [{ index = "pytorch-cu130" }]

@@ -21,7 +21,8 @@ class CSharpDevkit(DevkitFormat):
         "files": "`OmniTrainClient.cs`, `DatasetOps.cs`, `Program.cs`",
         "dependencies": (
             "dotnet add package Microsoft.ML.OnnxRuntime --version 1.19.2\n"
-            "dotnet add package SixLabors.ImageSharp --version 3.2.0"
+            # Not 3.2.0 or later: those refuse to build without a Six Labors licence key.
+            "dotnet add package SixLabors.ImageSharp --version 3.1.12"
         ),
         "run_cmd": "dotnet run -- <path-to-image>",
         "verify_cmd": "dotnet run -- verify",

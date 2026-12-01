@@ -19,6 +19,7 @@ cd web    && bunx tsc --noEmit -p tsconfig.app.json
 cd web    && bun run build                   # tsc -b && vite build — the strongest single signal for web
 cd server && uv run pytest               # pytest, server/tests/** (needs a Postgres 18 test DB; DB tests skip cleanly without one)
 cd web    && OMNITRAIN_API_PROXY=http://127.0.0.1:8000 bun run e2e  # Playwright, web/e2e; needs `bun run build` and a running API
+cd server && uv run pytest -m clients tests/test_client_bundles.py  # compiles and runs the export clients (bun, dotnet, javac, mvn, flutter)
 bunx biome check .                           # lint/format from repo root
 ```
 
@@ -430,6 +431,11 @@ for a leftover `pytest.exe` before re-running (Git Bash's `ps` cannot see native
     end to end: TypeScript (real onnxruntime-node and sharp), C#, Java and the PWA (in the Browser pane) with an
     image bundle, TypeScript also with a table; Flutter passes `flutter analyze` and its ops pass in plain Dart,
     but its app was never run.
+- **The generated clients are compiled and run in CI** (`tests/test_client_bundles.py`, marker `clients`, excluded from
+  the default run; job `clients` with `OMNITRAIN_REQUIRE_TOOLCHAINS=1`). TypeScript runs an image classifier, a
+  detector and the four table models; C# and Java the classifier and detector; the PWA runs its self-check in Chromium
+  (`web/e2e/pwa-bundle.spec.ts`, bundles via `CLIENT_BUNDLES_DIR`); Flutter only `flutter analyze`. The C# devkit pins
+  `SixLabors.ImageSharp` 3.1.x: 3.2.0 refuses to build without a Six Labors licence key.
 - **Admin switches are a filter, not a registry change.** `services/plugin_settings.is_enabled(kind, id, task)`
   is how a disabled backend, built-in model, export format, preprocessing/augmentation op or task is hidden and
   refused. Apply it in **listings** and in **validation of new work**, never in a lookup that runs work that

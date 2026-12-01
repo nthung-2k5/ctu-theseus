@@ -9,6 +9,7 @@ skipped.
 import base64
 import io
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -155,6 +156,8 @@ def run(command, cwd, stdin=None, timeout=600):
 def need(tool: str) -> str:
     found = shutil.which(tool)
     if found is None:
+        if os.environ.get("OMNITRAIN_REQUIRE_TOOLCHAINS") == "1":  # CI: a missing toolchain is a broken job
+            pytest.fail(f"{tool} is not installed")
         pytest.skip(f"{tool} is not installed")
     return found
 

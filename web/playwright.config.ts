@@ -7,6 +7,8 @@ import { defineConfig, devices } from '@playwright/test'
  */
 export default defineConfig({
   testDir: './e2e',
+  // The exported PWA's own check has a config of its own (playwright.pwa.config.ts).
+  testIgnore: 'pwa-bundle.spec.ts',
   // Training and bundling run for real, so a step may take a while.
   timeout: 300_000,
   expect: { timeout: 30_000 },

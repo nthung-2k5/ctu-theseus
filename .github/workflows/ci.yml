@@ -88,6 +88,58 @@ jobs:
         run: bun run build
         working-directory: web
 
+  clients:
+    name: Generated clients (compile and verify)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      ENVIRONMENT: development
+      # A missing toolchain fails the job instead of skipping its tests.
+      OMNITRAIN_REQUIRE_TOOLCHAINS: "1"
+      CLIENT_BUNDLES_DIR: /tmp/client-bundles
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Sync server dependencies
+        run: uv sync --frozen
+        working-directory: server
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: server/omnitrain/plugins/export/formats/java_devkit.py
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      # Each bundle's own verify step against the platform's answer (Flutter: static analysis only).
+      - name: TypeScript, C#, Java and Flutter bundles
+        run: uv run pytest -m clients tests/test_client_bundles.py
+        working-directory: server
+      - name: Snapshot preprocessing in every client
+        run: uv run pytest tests/test_export_dataset_ops_clients.py
+        working-directory: server
+      - name: Install web deps
+        run: bun install --frozen-lockfile
+        working-directory: web
+      - name: Install Chromium
+        run: bunx playwright install --with-deps chromium
+        working-directory: web
+      - name: PWA bundles run their self-check in a browser
+        run: bunx playwright test -c playwright.pwa.config.ts
+        working-directory: web
+        env:
+          PWA_BUNDLE_DIR: /tmp/client-bundles
+
   e2e:
     name: End-to-end (Playwright)
     runs-on: ubuntu-latest
@@ -146,7 +198,7 @@ jobs:
         run: |
           nohup uv run python main.py > ../api.log 2>&1 &
           for _ in $(seq 1 120); do
-            curl -sf http://127.0.0.1:8000/health && exit 0
+            curl -sf http://127.0.0.1:8000/ready && exit 0
             sleep 2
           done
           cat ../api.log
