@@ -71,7 +71,15 @@ export const theme: MantineThemeOverride = createTheme({
   },
   fontFamily: "'Readex Pro', sans-serif",
   fontFamilyMonospace: MONO_STACK,
-  headings: { fontFamily: "'Readex Pro', sans-serif", fontWeight: '500' },
+  // Page titles (h3 size, used by PageHeader) are a clear step above the 14px body and the sidebar; they were the
+  // same size and nearly the same weight.
+  headings: {
+    fontFamily: "'Readex Pro', sans-serif",
+    fontWeight: '500',
+    sizes: {
+      h3: { fontSize: rem(22), lineHeight: '1.3', fontWeight: '600' },
+    },
+  },
   defaultRadius: 'sm',
   cursorType: 'pointer',
   black: '#0a0f1c',
@@ -85,7 +93,17 @@ export const theme: MantineThemeOverride = createTheme({
   },
   components: {
     Button: { defaultProps: { size: 'compact-md' } },
-    Badge: { defaultProps: { radius: 'sm', variant: 'light' } },
+    Badge: {
+      defaultProps: { radius: 'sm', variant: 'light' },
+      // Mantine's xs and sm badges are 9px and 10px, below what is comfortably readable (and where the dark
+      // scheme's contrast failures were). Keep the sizes' order but lift both to 11px.
+      styles: (_theme: unknown, props: { size?: unknown }) =>
+        props.size === 'xs'
+          ? { root: { fontSize: rem(11), height: rem(18) } }
+          : props.size === 'sm'
+            ? { root: { fontSize: rem(11), height: rem(20) } }
+            : {},
+    },
     Paper: { defaultProps: { withBorder: true, radius: 'md' } },
     Tabs: { defaultProps: { variant: 'default' } },
     SegmentedControl: { defaultProps: { size: 'xs' } },
@@ -103,7 +121,10 @@ const LIGHT_VARIANT_COLORS = [...Object.keys(DEFAULT_THEME.colors), 'primary', '
 
 export const cssVariablesResolver: CSSVariablesResolver = () => ({
   variables: {},
-  dark: {},
+  dark: {
+    // Small dimmed text on the raised surfaces (selected rows, hover tints) measured 4.0:1 with the stock value.
+    '--mantine-color-dimmed': '#a8b5c8',
+  },
   light: {
     // Cards and tables get their own slate tint (see the surface rules in global.css): Mantine's light cards are
     // the same near-white as the page, which left them indistinguishable. The page itself is unchanged.

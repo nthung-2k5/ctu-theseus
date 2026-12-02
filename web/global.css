@@ -90,6 +90,28 @@ body {
     margin-inline: auto;
   }
 
+  /* Form-like pages (Settings, the snapshot builder) read better narrower than the 1440px list pages. One width
+     for all of them, instead of each page spelling out its own max-width. */
+  .page-narrow {
+    width: 100%;
+    max-width: 72rem;
+    margin-inline: auto;
+  }
+
+  /* An input's error and description follow the input's size, which for size="xs" is 9px. Never go below 11px. */
+  .mantine-InputWrapper-error,
+  .mantine-InputWrapper-description {
+    font-size: max(var(--input-error-size, 0px), 0.6875rem);
+  }
+
+  /* A badge's label ellipsizes, which makes its minimum width zero, so in an auto-layout table the column collapsed to
+     "S…". In a fit column the badge keeps its whole text. */
+  .fit-cell .mantine-Badge-root,
+  .fit-cell .mantine-Badge-label {
+    overflow: visible;
+    text-overflow: clip;
+  }
+
   .card-elevated {
     background: var(--mantine-color-body);
     border: 1px solid var(--mantine-color-default-border);

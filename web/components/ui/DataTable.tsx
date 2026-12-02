@@ -9,6 +9,12 @@ export interface DataTableColumn<T> {
   render: (row: T) => ReactNode
 }
 
+/**
+ * A `fit` column takes the width of what is in it and never less (the `fit-cell` class, in global.css, stops a
+ * badge's label from being squeezed to "S…" on a narrow screen: the table scrolls sideways instead).
+ */
+const FIT_CELL = { width: 'fit-content', whiteSpace: 'nowrap' } as const
+
 /** Loading/empty/render-rows boilerplate shared by every table in the app (pool items, split items, ...). */
 export function DataTable<T>({
   columns,
@@ -34,7 +40,7 @@ export function DataTable<T>({
         <Table.Thead>
           <Table.Tr>
             {columns.map((c) => (
-              <Table.Th key={c.key} style={{ width: c.fit ? 'fit-content' : undefined }}>
+              <Table.Th key={c.key} className={c.fit ? 'fit-cell' : undefined} style={c.fit ? FIT_CELL : undefined}>
                 {c.header}
               </Table.Th>
             ))}
@@ -48,7 +54,7 @@ export function DataTable<T>({
               style={onRowClick ? { cursor: 'pointer' } : undefined}
             >
               {columns.map((c) => (
-                <Table.Td key={c.key} style={{ width: c.fit ? 'fit-content' : undefined }}>
+                <Table.Td key={c.key} className={c.fit ? 'fit-cell' : undefined} style={c.fit ? FIT_CELL : undefined}>
                   {c.render(row)}
                 </Table.Td>
               ))}

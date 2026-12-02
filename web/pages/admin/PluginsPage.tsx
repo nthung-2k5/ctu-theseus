@@ -26,6 +26,7 @@ export function PluginsPage() {
   return (
     <div className="flex flex-col gap-2">
       <PageHeader
+        sub
         title="Plugins & availability"
         description="Turn things off to stop new use. Existing runs, exports and projects keep working."
       />

@@ -15,7 +15,11 @@ export function ConfidenceBars({ classes }: { classes: { label: string; confiden
               {(c.confidence * 100).toFixed(1)}%
             </Text>
           </Group>
-          <MeterBar value={c.confidence * 100} color={i === 0 ? 'var(--mantine-color-cyan-5)' : '#475569'} height={8} />
+          <MeterBar
+            value={c.confidence * 100}
+            color={i === 0 ? undefined : 'light-dark(#64748b, #475569)'}
+            height={8}
+          />
         </div>
       ))}
     </div>

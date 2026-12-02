@@ -279,6 +279,7 @@ export function WorkersPage() {
   return (
     <div className="flex flex-col gap-2">
       <PageHeader
+        sub
         title="Workers"
         description="Remote GPU machines that train runs for this server. A new run goes to an idle worker that can train it, otherwise it trains here."
         actions={

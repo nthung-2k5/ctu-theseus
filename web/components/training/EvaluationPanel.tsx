@@ -24,10 +24,11 @@ import {
   Text,
   Title,
   Tooltip,
+  useComputedColorScheme,
 } from '@mantine/core'
 import { ChartBarIcon, MagnifyingGlassIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { DataTable, type DataTableColumn, EmptyState } from '@public/components/ui'
-import { heatmapColor } from '@public/lib/palette'
+import { heatmapColor, heatmapTextColor } from '@public/lib/palette'
 import { useRunEvaluation } from '@public/lib/queries'
 import type {
   DetectionClassStats,
@@ -112,6 +113,7 @@ function AnomalyScores({ report }: { report: EvaluationReport }) {
 }
 
 function ConfusionMatrix({ report }: { report: EvaluationReport }) {
+  const scheme = useComputedColorScheme('dark')
   const idx2str = report.idx2str ?? []
   const matrix = report.confusionMatrix
   if (!matrix || idx2str.length === 0) return null
@@ -155,10 +157,12 @@ function ConfusionMatrix({ report }: { report: EvaluationReport }) {
                       justifyContent: 'center',
                       borderRadius: 4,
                       fontSize: 11,
-                      backgroundColor: heatmapColor(intensity),
-                      color: intensity > 0.7 ? '#0a0f1c' : '#e2e8f0',
+                      backgroundColor: heatmapColor(intensity, scheme),
+                      color: heatmapTextColor(intensity, scheme),
                       // The diagonal is the correct predictions; outline it since colour alone is not the cue.
-                      outline: isDiagonal ? '1px solid rgba(226, 232, 240, 0.35)' : undefined,
+                      outline: isDiagonal
+                        ? `1px solid ${scheme === 'dark' ? 'rgba(226, 232, 240, 0.35)' : 'rgba(15, 23, 42, 0.45)'}`
+                        : undefined,
                     }}
                   >
                     {value > 0 ? value : ''}

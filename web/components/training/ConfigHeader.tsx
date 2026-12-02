@@ -4,7 +4,7 @@ import { LabelWithTip } from '@public/components/ui'
 import { isClassificationTask } from '@public/lib/tasks'
 import type { ProjectDetail } from '@public/store/types'
 import { Link } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 
 export const RUN_NAME_HELP =
   'A name so you can recognise this later in your list of training runs. It does not affect how the model trains.'
@@ -40,6 +40,7 @@ export function ConfigHeader({
   extras?: ReactNode
   right?: ReactNode
 }) {
+  const [nameTouched, setNameTouched] = useState(false)
   const versions = (project.dataset?.versions ?? []).filter((v) => v.status === 'ready')
   const selected = versions.find((v) => v.id === versionId)
   const classCount = project.dataset?.classes?.length ?? 0
@@ -55,7 +56,8 @@ export function ConfigHeader({
           style={hideSnapshot ? { flex: 1 } : undefined}
           value={name}
           onChange={(e) => onNameChange(e.currentTarget.value)}
-          error={name.trim() ? undefined : 'required'}
+          onBlur={() => setNameTouched(true)}
+          error={nameTouched && !name.trim() ? 'required' : undefined}
         />
         {!hideSnapshot && (
           <Select

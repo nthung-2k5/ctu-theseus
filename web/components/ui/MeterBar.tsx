@@ -1,8 +1,8 @@
-/** Thin horizontal bar on a dark track, used for per-class counts and confidence values. */
+/** Thin horizontal bar on a track that follows the colour scheme, used for per-class counts and confidence values. */
 export function MeterBar({
   value,
   max = 100,
-  color = 'var(--mantine-color-cyan-5)',
+  color = 'light-dark(var(--mantine-color-cyan-7), var(--mantine-color-cyan-5))',
   height = 6,
 }: {
   value: number
@@ -22,7 +22,7 @@ export function MeterBar({
         width: '100%',
         height,
         borderRadius: height / 2,
-        background: 'var(--mantine-color-dark-6)',
+        background: 'light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-6))',
         overflow: 'hidden',
       }}
     >

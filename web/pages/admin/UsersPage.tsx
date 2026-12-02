@@ -181,7 +181,7 @@ export function UsersPage() {
 
   return (
     <div className="flex flex-col gap-2">
-      <PageHeader title="Users" description={`${data?.total ?? 0} accounts`} />
+      <PageHeader sub title="Users" description={`${data?.total ?? 0} accounts`} />
       <Group gap="xs">
         <TextInput
           placeholder="Search name or email"

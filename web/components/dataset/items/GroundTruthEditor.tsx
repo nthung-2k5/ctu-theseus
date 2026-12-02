@@ -5,6 +5,7 @@ import { CaptionEditor } from './CaptionEditor'
 import { findGroundTruth, type GroundTruthSpec, groundTruthKind, targetValue } from './groundTruth'
 import { TagEditor } from './TagEditor'
 import type { CaptionEditing, DatasetListItem, ItemEditing } from './types'
+import { useReportUnsaved } from './unsavedChanges'
 
 /** A regression target: one number per item, stored as `labelStructured.value`. */
 const TargetEditor = ({
@@ -20,6 +21,8 @@ const TargetEditor = ({
   const [value, setValue] = useState<number | string>(targetValue(existing) ?? '')
   const [saved, setSaved] = useState<number | null>(targetValue(existing))
   const [saving, setSaving] = useState(false)
+  const next = typeof value === 'number' && Number.isFinite(value) ? value : null
+  useReportUnsaved(!!editing && next !== null && next !== saved)
 
   if (!editing) {
     return (
@@ -29,7 +32,6 @@ const TargetEditor = ({
     )
   }
 
-  const next = typeof value === 'number' && Number.isFinite(value) ? value : null
   const handleSave = async () => {
     if (next === null) return
     setSaving(true)

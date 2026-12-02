@@ -1,10 +1,13 @@
 import { ActionIcon, Drawer, Group, Text } from '@mantine/core'
 import { useHotkeys } from '@mantine/hooks'
+import { modals } from '@mantine/modals'
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react'
 import type { Modality } from '@public/store/types'
+import { useCallback, useRef } from 'react'
 import type { GroundTruthSpec } from './groundTruth'
 import { ItemDetail } from './ItemDetail'
 import type { CaptionEditing, DatasetListItem, ItemEditing } from './types'
+import { UnsavedChangesContext } from './unsavedChanges'
 
 /** Mounted only while the drawer is open, so j/k and the arrow keys aren't swallowed the rest of the time. */
 const StepHotkeys = ({ onPrev, onNext }: { onPrev?: () => void; onNext?: () => void }) => {
@@ -51,18 +54,43 @@ export function ItemDrawer({
   captionEditing?: CaptionEditing
   editing?: ItemEditing
 }) {
+  // Whether an editor in the open item holds text that is not saved. A ref, not state: nothing renders from it.
+  const unsaved = useRef(false)
+  const report = useCallback((dirty: boolean) => {
+    unsaved.current = dirty
+  }, [])
+  // Leaving the item (to the next, the previous, or out) drops that text, so ask first when there is some.
+  const guarded = (leave?: () => void) =>
+    leave &&
+    (() => {
+      if (!unsaved.current) return leave()
+      modals.openConfirmModal({
+        title: 'Discard unsaved changes?',
+        children: <Text size="sm">This item has changes that were not saved. Leaving it throws them away.</Text>,
+        labels: { confirm: 'Discard', cancel: 'Keep editing' },
+        confirmProps: { color: 'red' },
+        onConfirm: () => {
+          unsaved.current = false
+          leave()
+        },
+      })
+    })
+  const prev = guarded(onPrev)
+  const next = guarded(onNext)
+  const close = guarded(onClose) as () => void
+
   return (
     <Drawer
       opened={item !== null}
-      onClose={onClose}
+      onClose={close}
       position="right"
       size="md"
       title={
         <Group gap="xs" wrap="nowrap">
-          <ActionIcon variant="subtle" color="gray" onClick={onPrev} disabled={!onPrev} aria-label="Previous item (k)">
+          <ActionIcon variant="subtle" color="gray" onClick={prev} disabled={!prev} aria-label="Previous item (k)">
             <CaretLeftIcon size={16} />
           </ActionIcon>
-          <ActionIcon variant="subtle" color="gray" onClick={onNext} disabled={!onNext} aria-label="Next item (j)">
+          <ActionIcon variant="subtle" color="gray" onClick={next} disabled={!next} aria-label="Next item (j)">
             <CaretRightIcon size={16} />
           </ActionIcon>
           <Text fw={600} truncate maw={220}>
@@ -75,8 +103,8 @@ export function ItemDrawer({
       }
     >
       {item && (
-        <>
-          <StepHotkeys onPrev={onPrev} onNext={onNext} />
+        <UnsavedChangesContext.Provider value={report}>
+          <StepHotkeys onPrev={prev} onNext={next} />
           <ItemDetail
             key={item.id}
             item={item}
@@ -87,7 +115,7 @@ export function ItemDrawer({
             captionEditing={captionEditing}
             editing={editing}
           />
-        </>
+        </UnsavedChangesContext.Provider>
       )}
     </Drawer>
   )

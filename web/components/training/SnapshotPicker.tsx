@@ -23,7 +23,7 @@ export function SnapshotPicker({
   const newestFirst = [...versions].reverse()
 
   return (
-    <ScrollArea h={height} type="auto" offsetScrollbars>
+    <ScrollArea.Autosize mah={height} type="auto" offsetScrollbars>
       <Stack gap={6} role="radiogroup" aria-label="Dataset snapshot">
         {newestFirst.length === 0 && (
           <Text size="xs" c="dimmed">
@@ -69,6 +69,6 @@ export function SnapshotPicker({
           )
         })}
       </Stack>
-    </ScrollArea>
+    </ScrollArea.Autosize>
   )
 }

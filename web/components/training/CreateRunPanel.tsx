@@ -71,6 +71,8 @@ export function CreateRunPanel({ project, prefill, loading, onStartTraining }: C
 
   const [showAdvanced, setShowAdvanced] = useState(false)
   const [name, setName] = useState('')
+  // The field only complains once the person has been in it; the launch list below already says a name is missing.
+  const [nameTouched, setNameTouched] = useState(false)
   const [versionId, setVersionId] = useState<string | null>(null)
 
   // The chosen model decides the trainer backend: there is no separate backend choice.
@@ -182,7 +184,8 @@ export function CreateRunPanel({ project, prefill, loading, onStartTraining }: C
               placeholder="e.g. baseline"
               value={name}
               onChange={(e) => setName(e.currentTarget.value)}
-              error={name.trim() ? undefined : 'required'}
+              onBlur={() => setNameTouched(true)}
+              error={nameTouched && !name.trim() ? 'required' : undefined}
             />
           </Paper>
           <Paper p="sm">

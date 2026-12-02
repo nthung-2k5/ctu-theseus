@@ -1,4 +1,4 @@
-import { Button, type ButtonProps, Card, type CardProps } from '@mantine/core'
+import { Button, type ButtonProps, Card, type CardProps, NavLink, type NavLinkProps } from '@mantine/core'
 import { createLink } from '@tanstack/react-router'
 import { type AnchorHTMLAttributes, forwardRef } from 'react'
 
@@ -19,3 +19,13 @@ const CardAnchor = forwardRef<HTMLAnchorElement, Omit<CardProps, 'component'> & 
 ))
 CardAnchor.displayName = 'CardAnchor'
 export const LinkCard = createLink(CardAnchor)
+
+/**
+ * A sidebar entry that is a real link. Mantine's `NavLink` with only an `onClick` renders an `<a>` with no `href`,
+ * which the keyboard cannot reach, and which has no "open in new tab" either.
+ */
+const NavAnchor = forwardRef<HTMLAnchorElement, Omit<NavLinkProps, 'component'> & Anchor<NavLinkProps>>(
+  (props, ref) => <NavLink component="a" ref={ref} {...props} />,
+)
+NavAnchor.displayName = 'NavAnchor'
+export const LinkNavLink = createLink(NavAnchor)

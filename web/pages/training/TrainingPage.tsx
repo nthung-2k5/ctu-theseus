@@ -38,7 +38,7 @@ import { projectDetailQueryOptions, useProjectSweeps, useTrainingRuns } from '@p
 import { bestRun, goodness, headlineScore, isHeldOutScore, scoreOf } from '@public/lib/runScore'
 import type { SweepSummary, TrainingRunSummary } from '@public/store/types'
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
-import { getRouteApi } from '@tanstack/react-router'
+import { getRouteApi, Link } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 
 const routeApi = getRouteApi('/_app/project/$projectId/training/')
@@ -162,9 +162,20 @@ export function TrainingPage() {
       render: (run) => (
         <div>
           <Group gap={6} wrap="nowrap">
-            <Text size="sm" fw={500}>
+            {/* The row opens on click, but a click is mouse-only: the name is the link a keyboard reaches. */}
+            <Link
+              to="/project/$projectId/training/$runId"
+              params={{ projectId, runId: run.id }}
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                color: 'inherit',
+                textDecoration: 'none',
+                fontSize: 'var(--mantine-font-size-sm)',
+                fontWeight: 500,
+              }}
+            >
               {run.name}
-            </Text>
+            </Link>
             {run.id === bestRunId && (
               <Tooltip label={`Best ${scoreLabel} in this project`}>
                 <TrophyIcon size={14} weight="fill" color="var(--mantine-color-yellow-6)" />
@@ -273,9 +284,14 @@ export function TrainingPage() {
       key: 'name',
       header: 'Sweep',
       render: (sweep) => (
-        <Text size="sm" fw={500}>
+        <Link
+          to="/project/$projectId/training/sweeps/$sweepId"
+          params={{ projectId, sweepId: sweep.id }}
+          onClick={(e) => e.stopPropagation()}
+          style={{ color: 'inherit', textDecoration: 'none', fontSize: 'var(--mantine-font-size-sm)', fontWeight: 500 }}
+        >
           {sweep.name}
-        </Text>
+        </Link>
       ),
     },
     {

@@ -5,6 +5,33 @@
     <title>CTU OmniTrain</title>
     <meta name="description" content="Train, label, augment, and deploy AI models with an intuitive web interface.">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark light">
+    <!--
+      Pick the colour scheme before the first paint, the way MantineProvider will a moment later: the saved choice,
+      else the operating system's. Without this the page paints with no background until the bundle has loaded.
+      The two backgrounds are the theme's page colours (theme.ts: dark[7] and `white`).
+    -->
+    <script>
+      ;(() => {
+        try {
+          const saved = localStorage.getItem('mantine-color-scheme-value')
+          const dark = saved === 'dark' || (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+          document.documentElement.setAttribute('data-mantine-color-scheme', dark ? 'dark' : 'light')
+        } catch {
+          // storage blocked: MantineProvider still sets the scheme once it loads
+        }
+      })()
+    </script>
+    <style>
+      html[data-mantine-color-scheme='dark'] {
+        background: #172033;
+        color-scheme: dark;
+      }
+      html[data-mantine-color-scheme='light'] {
+        background: #f8fafc;
+        color-scheme: light;
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>

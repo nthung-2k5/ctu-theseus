@@ -16,10 +16,13 @@ export function StatusBadge({
   fallbackColor?: string
 } & Omit<BadgeProps, 'color' | 'children'>) {
   const color = colorMap[value] ?? fallbackColor
-  // A raw hex colour (the chart palette) is used as the light variant's text colour as-is, which
-  // is too pale on its tint in the light scheme. Darken it there; dark keeps the bright colour.
+  // A raw hex colour (the chart palette) is used as the light variant's text colour as-is. That is too pale on its
+  // tint in the light scheme, and, for the deeper partition colours (train blue, test violet), too dark on the dark
+  // scheme's tint (3:1). So darken it in light and lighten it in dark.
   const style = color.startsWith('#')
-    ? ({ '--badge-color': `light-dark(color-mix(in srgb, ${color}, black 50%), ${color})` } as React.CSSProperties)
+    ? ({
+        '--badge-color': `light-dark(color-mix(in srgb, ${color}, black 50%), color-mix(in srgb, ${color}, white 40%))`,
+      } as React.CSSProperties)
     : undefined
   return (
     <Badge variant="light" color={color} tt="capitalize" style={style} {...badgeProps}>

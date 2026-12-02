@@ -17,6 +17,7 @@ export function AdminModelsPage() {
   return (
     <div className="flex flex-col gap-2">
       <PageHeader
+        sub
         title="Models"
         description="Which base models users can fine-tune. A model has to be Ready, enabled, and offered for the task."
       />

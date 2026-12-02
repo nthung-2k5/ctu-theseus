@@ -15,6 +15,7 @@ import {
   tagsForWords,
 } from './tagEditing'
 import type { DatasetListItem, ItemEditing } from './types'
+import { useReportUnsaved } from './unsavedChanges'
 
 const NEUTRAL = 'var(--mantine-color-default-border)'
 
@@ -50,6 +51,9 @@ export const TagEditor = ({
   const colorOf = (tag: string) => options.find((c) => c.name === tag)?.uiColorHex ?? classColorById?.get(tag) ?? null
   const hasOutside = options.some((c) => c.name === OUTSIDE)
 
+  const dirty = !sameTags(tags, saved)
+  useReportUnsaved(!!editing && dirty)
+
   if (words.length === 0) {
     return (
       <Text size="sm" c="dimmed">
@@ -70,7 +74,6 @@ export const TagEditor = ({
   }
 
   const complete = isComplete(tags)
-  const dirty = !sameTags(tags, saved)
   const stray = strayInside(tags)
   const handleSave = async () => {
     if (!editing || !complete) return

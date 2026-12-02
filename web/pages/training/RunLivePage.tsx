@@ -5,7 +5,7 @@ import { formatMetricLabel, STATUS_COLORS } from '@public/components/training/co
 import { useRunContext } from '@public/components/training/RunContext'
 import { useRunMetrics } from '@public/components/training/useRunMetrics'
 import { EmptyState, SectionLabel, StatusBadge } from '@public/components/ui'
-import { SERIES_COLORS, VALIDATION_DASH } from '@public/lib/palette'
+import { readableText, SERIES_COLORS, VALIDATION_DASH } from '@public/lib/palette'
 import { useTrainingRunDetail } from '@public/lib/queries'
 import type { SplitType } from '@public/store/types'
 
@@ -126,7 +126,7 @@ function KpiTile({ label, value, color }: { label: string; value: string; color?
   return (
     <Paper p="sm">
       <SectionLabel>{label}</SectionLabel>
-      <Text fw={600} size="xl" className="tnum" style={color ? { color } : undefined}>
+      <Text fw={600} size="xl" className="tnum" style={color ? { color: readableText(color) } : undefined}>
         {value}
       </Text>
     </Paper>

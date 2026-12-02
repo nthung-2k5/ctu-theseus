@@ -28,7 +28,7 @@ export function OverviewPage() {
 
   return (
     <div className="flex flex-col gap-3">
-      <PageHeader title="Overview" description="The platform at a glance." />
+      <PageHeader sub title="Overview" description="The platform at a glance." />
       <QueryBoundary isLoading={isLoading} isError={isError} onRetry={() => refetch()}>
         {data && counts && (
           <>

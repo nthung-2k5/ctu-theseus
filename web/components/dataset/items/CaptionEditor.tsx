@@ -2,6 +2,7 @@ import { Box, Button, Group, Textarea } from '@mantine/core'
 import { CheckIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { type CaptionEditing, type DatasetListItem, findTextSequenceAnnotation } from './types'
+import { useReportUnsaved } from './unsavedChanges'
 
 export const CaptionEditor = ({ item, captionEditing }: { item: DatasetListItem; captionEditing: CaptionEditing }) => {
   const existing = findTextSequenceAnnotation(item.annotations)
@@ -24,6 +25,7 @@ export const CaptionEditor = ({ item, captionEditing }: { item: DatasetListItem;
   }
 
   const dirty = text !== savedText
+  useReportUnsaved(dirty)
 
   return (
     <Box mt="md">

@@ -299,7 +299,7 @@ export function JobsPage() {
   const [tab, setTab] = useState<string>('runs')
   return (
     <div className="flex flex-col gap-2">
-      <PageHeader title="Jobs" description="Every user's training runs and exports." />
+      <PageHeader sub title="Jobs" description="Every user's training runs and exports." />
       <Tabs value={tab} onChange={(v) => v && setTab(v)}>
         <Tabs.List>
           <Tabs.Tab value="runs">Training runs</Tabs.Tab>

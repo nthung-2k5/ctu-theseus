@@ -36,7 +36,9 @@ function ProjectLink({ p }: { p: ProjectSummary }) {
       to="/project/$projectId"
       params={{ projectId: p.id }}
       className="stretched-link"
-      style={{ color: 'inherit', textDecoration: 'none', fontWeight: 600 }}
+      // `minWidth: 0` lets a flex row shrink the link below its text's width, which is what makes `truncate` work.
+      // Without it a long name pushed the stats over itself, and widened a phone's whole page.
+      style={{ color: 'inherit', textDecoration: 'none', fontWeight: 600, display: 'block', minWidth: 0 }}
     >
       <Text component="span" fw={600} truncate="end" style={{ display: 'block' }}>
         {p.name}
@@ -133,13 +135,13 @@ export function ProjectRow({ p }: { p: ProjectSummary }) {
           <Text size="xs" c="dimmed" truncate>
             {p.description || 'No description'}
           </Text>
-          <Text size="xs" c="dimmed" className="tnum" hiddenFrom="md">
+          <Text size="xs" c="dimmed" className="tnum" hiddenFrom="lg">
             {plural(p.itemCount ?? 0, 'item')} · {plural(p.snapshotCount ?? 0, 'snapshot')} ·{' '}
             {plural(p.runCount ?? 0, 'run')}
           </Text>
         </div>
 
-        <Group gap="lg" wrap="nowrap" visibleFrom="md">
+        <Group gap="lg" wrap="nowrap" visibleFrom="lg">
           <Stat label="Items" w={64}>
             {(p.itemCount ?? 0).toLocaleString()}
           </Stat>

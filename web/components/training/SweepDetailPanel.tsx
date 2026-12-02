@@ -8,7 +8,7 @@
  */
 
 import { ScatterChart } from '@mantine/charts'
-import { Badge, Button, Card, Group, Select, Stack, Table, Text, Title } from '@mantine/core'
+import { Anchor, Badge, Button, Card, Group, Select, Stack, Table, Text, Title } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { ArrowLeftIcon, StopIcon, TrophyIcon } from '@phosphor-icons/react'
 import { EmptyState, QueryBoundary, StatusBadge } from '@public/components/ui'
@@ -179,9 +179,21 @@ export function SweepDetailPanel({
                         <Table.Tr key={trial.id} onClick={() => onOpenRun(trial.id)} style={{ cursor: 'pointer' }}>
                           <Table.Td>
                             <Group gap={6} wrap="nowrap">
-                              <Text size="sm" fw={600}>
+                              {/* The row opens on click; this button is how a keyboard gets to the run. */}
+                              <Anchor
+                                component="button"
+                                type="button"
+                                size="sm"
+                                fw={600}
+                                c="inherit"
+                                underline="never"
+                                onClick={(e: React.MouseEvent) => {
+                                  e.stopPropagation()
+                                  onOpenRun(trial.id)
+                                }}
+                              >
                                 {trial.name}
-                              </Text>
+                              </Anchor>
                               {trial.id === bestTrialId && (
                                 <TrophyIcon size={14} weight="fill" color="var(--mantine-color-yellow-6)" />
                               )}

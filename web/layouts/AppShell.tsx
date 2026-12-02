@@ -12,6 +12,7 @@ import {
   Stack,
   Text,
   UnstyledButton,
+  useComputedColorScheme,
   useMantineColorScheme,
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
@@ -31,13 +32,13 @@ import {
 } from '@phosphor-icons/react'
 import Logo from '@public/assets/CTU_logo.png'
 import { UploadTray } from '@public/components/dataset/UploadTray'
-import { SectionLabel } from '@public/components/ui'
+import { LinkNavLink, SectionLabel } from '@public/components/ui'
 import { logout } from '@public/lib/api/generated/auth/auth'
 import { isAdmin, sessionQueryOptions } from '@public/lib/auth'
 import { projectDetailQueryOptions, useProjects } from '@public/lib/queries'
 import type { ProjectDetail } from '@public/store/types'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useLocation, useMatch, useNavigate } from '@tanstack/react-router'
+import { Link, useLocation, useMatch, useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { ADMIN_NAV_ITEMS, isAdminNavActive } from './adminNav'
 
@@ -70,7 +71,16 @@ const PROJECT_NAV_ITEMS: ProjectNavItem[] = [
   },
 ]
 
-function ProjectSwitcher({ projectId }: { projectId: string | undefined }) {
+function ProjectSwitcher({
+  projectId,
+  fullWidth = false,
+  onSwitched,
+}: {
+  projectId: string | undefined
+  /** Fill the container (the phone sidebar) instead of the header's fixed width. */
+  fullWidth?: boolean
+  onSwitched?: () => void
+}) {
   const navigate = useNavigate()
   const { data } = useProjects()
   const projects = data?.projects ?? []
@@ -79,14 +89,18 @@ function ProjectSwitcher({ projectId }: { projectId: string | undefined }) {
     <Group gap="xs" wrap="nowrap">
       <Select
         size="xs"
-        w={220}
+        w={fullWidth ? '100%' : 220}
         searchable
         placeholder="Select project"
         aria-label="Switch project"
         leftSection={<FoldersIcon size={14} />}
         data={projects.map((p) => ({ value: p.id, label: p.name }))}
         value={projectId ?? null}
-        onChange={(id) => id && navigate({ to: '/project/$projectId', params: { projectId: id } })}
+        onChange={(id) => {
+          if (!id) return
+          navigate({ to: '/project/$projectId', params: { projectId: id } })
+          onSwitched?.()
+        }}
         nothingFoundMessage="No projects"
       />
     </Group>
@@ -98,10 +112,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
-  const [mobileOpened, { toggle: toggleMobile }] = useDisclosure()
+  const [mobileOpened, { toggle: toggleMobile, close: closeMobile }] = useDisclosure()
   const [desktopOpened, { toggle: toggleDesktop }] = useDisclosure(true)
   const { data: user } = useQuery(sessionQueryOptions)
-  const { colorScheme, setColorScheme } = useMantineColorScheme()
+  const { setColorScheme } = useMantineColorScheme()
+  // "auto" follows the operating system, so the scheme actually on screen is the computed one; the toggle flips that.
+  const colorScheme = useComputedColorScheme('dark')
   // An admin's shell is the admin area only: no project switcher, project nav, models or settings.
   const adminOnly = isAdmin(user ?? null)
   const toggleColorScheme = () => setColorScheme(colorScheme === 'dark' ? 'light' : 'dark')
@@ -156,9 +172,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <ListIcon size={18} />
             </ActionIcon>
-            <UnstyledButton
-              onClick={() => navigate({ to: adminOnly ? '/admin' : '/projects' })}
+            <Link
+              to={adminOnly ? '/admin' : '/projects'}
               aria-label="CTU OmniTrain home"
+              style={{ color: 'inherit', textDecoration: 'none' }}
             >
               <Group gap={8} wrap="nowrap">
                 <Image src={Logo} alt="" w={28} h={28} fit="contain" flex="none" />
@@ -166,8 +183,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                   CTU OmniTrain
                 </Text>
               </Group>
-            </UnstyledButton>
-            {!adminOnly && <ProjectSwitcher projectId={projectId} />}
+            </Link>
+            {/* On a phone the header has no room for it: the same switcher is at the top of the sidebar. */}
+            {!adminOnly && (
+              <Box visibleFrom="sm">
+                <ProjectSwitcher projectId={projectId} />
+              </Box>
+            )}
           </Group>
 
           <Group gap="xs" wrap="nowrap">
@@ -211,36 +233,49 @@ export function AppShell({ children }: { children: ReactNode }) {
       <MantineAppShell.Navbar p="xs">
         <MantineAppShell.Section grow component={ScrollArea} scrollbarSize={4}>
           <Stack gap={2}>
+            {!adminOnly && (
+              <Box hiddenFrom="sm" pb={4}>
+                <ProjectSwitcher projectId={projectId} fullWidth onSwitched={closeMobile} />
+              </Box>
+            )}
             {adminOnly ? (
               <>
                 <SectionLabel px="xs" pb={2}>
                   Administration
                 </SectionLabel>
-                {ADMIN_NAV_ITEMS.map((item) => (
-                  <NavLink
-                    key={item.to}
-                    label={item.label}
-                    leftSection={<item.icon size={18} />}
-                    active={isAdminNavActive(item, location.pathname)}
-                    onClick={() => navigate({ to: item.to })}
-                    variant="light"
-                  />
-                ))}
+                {ADMIN_NAV_ITEMS.map((item) => {
+                  const active = isAdminNavActive(item, location.pathname)
+                  return (
+                    <LinkNavLink
+                      key={item.to}
+                      to={item.to}
+                      // The Overview entry is the index route: it must not count as "current" on every sub-page.
+                      activeOptions={{ exact: item.to === '/admin' }}
+                      label={item.label}
+                      leftSection={<item.icon size={18} />}
+                      active={active}
+                      onClick={closeMobile}
+                      variant="light"
+                    />
+                  )
+                })}
               </>
             ) : (
               <>
-                <NavLink
+                <LinkNavLink
+                  to="/projects"
                   label="All projects"
                   leftSection={<FoldersIcon size={18} />}
                   active={location.pathname === '/projects' || location.pathname === '/projects/'}
-                  onClick={() => navigate({ to: '/projects' })}
+                  onClick={closeMobile}
                   variant="light"
                 />
-                <NavLink
+                <LinkNavLink
+                  to="/imported-models"
                   label="Imported models"
                   leftSection={<CubeIcon size={18} />}
                   active={location.pathname === '/imported-models' || location.pathname.startsWith('/imported-models/')}
-                  onClick={() => navigate({ to: '/imported-models' })}
+                  onClick={closeMobile}
                   variant="light"
                 />
               </>
@@ -256,15 +291,31 @@ export function AppShell({ children }: { children: ReactNode }) {
                     ? location.pathname === resolvedPath || location.pathname === `${resolvedPath}/`
                     : location.pathname === resolvedPath || location.pathname.startsWith(`${resolvedPath}/`)
 
+                  // Not available yet (Training before a snapshot is ready): a plain, disabled row. A link would
+                  // still be focusable and would open a page that has nothing to show.
+                  if (item.disabled?.(activeProject)) {
+                    return (
+                      <NavLink
+                        key={item.to}
+                        label={item.label}
+                        leftSection={<item.icon size={18} />}
+                        variant="light"
+                        disabled
+                      />
+                    )
+                  }
                   return (
-                    <NavLink
+                    <LinkNavLink
                       key={item.to}
+                      to={item.to}
+                      params={{ projectId: activeProject.id }}
+                      // Overview is the project's index route: exact, or it is "current" on every page of the project.
+                      activeOptions={{ exact: !!item.exact }}
                       label={item.label}
                       leftSection={<item.icon size={18} />}
                       active={isActive}
-                      onClick={() => navigate({ to: item.to, params: { projectId: activeProject.id } })}
+                      onClick={closeMobile}
                       variant="light"
-                      disabled={item.disabled?.(activeProject)}
                     />
                   )
                 })}
