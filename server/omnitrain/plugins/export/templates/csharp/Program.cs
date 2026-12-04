@@ -1,4 +1,5 @@
 // Usage: dotnet run -- <path-to-image | path-to-wav-file | "text to classify | text to tag">
+//        dotnet run -- '{"column": value, ...}'   (a table model: one row as JSON, or the path of a .json file)
 //        dotnet run -- verify
 
 using System.Text.Json;
@@ -29,6 +30,22 @@ if (client.IsDetector)
     return 0;
 }
 
+if (client.IsTabular)
+{
+    var row = ReadRecord(File.Exists(args[0]) ? File.ReadAllText(args[0]) : args[0]);
+    if (client.OutputType == "anomaly")
+    {
+        var result = client.Anomaly(row);
+        Console.WriteLine($"anomaly score: {result.AnomalyScore:F4} ({(result.IsAnomaly ? "an anomaly" : "normal")})");
+        return 0;
+    }
+    foreach (var (name, value) in client.Predict(row))
+    {
+        Console.WriteLine($"{name}: {value:F4}");
+    }
+    return 0;
+}
+
 if (client.IsTagger)
 {
     // One line per word: the word, its tag and the model's confidence (in the console's encoding: for anything but
@@ -49,9 +66,22 @@ foreach (var (className, probability) in predictions)
 }
 return 0;
 
+// One table row from JSON: {"column": value}, each value a number, a string, a bool or null.
+static Dictionary<string, object?> ReadRecord(string json)
+{
+    var fields = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)
+        ?? throw new InvalidDataException("The row is not a JSON object");
+    return fields.ToDictionary(f => f.Key, f => (object?)f.Value);
+}
+
 static int Verify(OmniTrainClient client)
 {
     const double tolerance = 1e-3;
+    // For numbers that are not probabilities (a regression value, a distance): relative to their size, since the model
+    // runs in 32-bit floats.
+    const double relativeTolerance = 1e-4;
+    static bool Close(double expected, double actual) =>
+        Math.Abs(actual - expected) <= Math.Max(tolerance, relativeTolerance * Math.Abs(expected));
     var here = AppContext.BaseDirectory;
     var expectedPath = Path.Combine(here, "expected.json");
     if (!File.Exists(expectedPath))
@@ -108,9 +138,47 @@ static int Verify(OmniTrainClient client)
         return 0;
     }
 
-    // A text model takes the text in the sample file, not the path to it.
-    var sampleInput = client.IsText ? File.ReadAllText(samplePath, System.Text.Encoding.UTF8) : samplePath;
-    var actual = client.Predict(sampleInput, Math.Max(expected.Predictions.Count, 5));
+    var topK = Math.Max(expected.Predictions.Count, 5);
+    Dictionary<string, double> actual;
+    if (client.IsTabular)
+    {
+        // A table model takes the row in the sample file.
+        var row = ReadRecord(File.ReadAllText(samplePath, System.Text.Encoding.UTF8));
+        if (client.OutputType == "anomaly")
+        {
+            var want = expected.Predictions["anomalyScore"];
+            var result = client.Anomaly(row);
+            var same = Close(want, result.AnomalyScore);
+            Console.WriteLine(same
+                ? $"OK — anomaly score {result.AnomalyScore:F4} matches the platform's {want:F4}."
+                : $"MISMATCH anomaly score: expected {want:F4}, got {result.AnomalyScore:F4}");
+            if (result.IsAnomaly != want > client.Threshold)
+            {
+                same = false;
+                Console.WriteLine($"MISMATCH isAnomaly: expected {want > client.Threshold}, got {result.IsAnomaly}");
+            }
+            return same ? 0 : 1;
+        }
+        actual = client.Predict(row, topK);
+    }
+    else
+    {
+        // A text model takes the text in the sample file, not the path to it.
+        var sampleInput = client.IsText ? File.ReadAllText(samplePath, System.Text.Encoding.UTF8) : samplePath;
+        actual = client.Predict(sampleInput, topK);
+    }
+
+    if (client.OutputType == "number")
+    {
+        // Regression: the platform names the value after the target, this client calls it "value".
+        var want = expected.Predictions.Values.First();
+        var got = actual["value"];
+        var same = Close(want, got);
+        Console.WriteLine(same
+            ? $"OK — value {got:F4} matches the platform's {want:F4}."
+            : $"MISMATCH value: expected {want:F4}, got {got:F4}");
+        return same ? 0 : 1;
+    }
 
     var expectedTop1 = expected.Predictions.OrderByDescending(p => p.Value).First().Key;
     var actualTop1 = actual.Count > 0 ? actual.OrderByDescending(p => p.Value).First().Key : null;
@@ -131,7 +199,7 @@ static int Verify(OmniTrainClient client)
             continue;
         }
         var diff = Math.Abs(actualProb - expectedProb);
-        if (diff > tolerance)
+        if (!Close(expectedProb, actualProb))
         {
             ok = false;
             Console.WriteLine($"MISMATCH class '{className}': expected {expectedProb:F4}, got {actualProb:F4} (diff {diff:F4})");

@@ -58,7 +58,11 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _audioName;
   // A text classifier reads what is typed here.
   final _textController = TextEditingController();
+  // A table model reads one field per column.
+  final Map<String, TextEditingController> _columnControllers = {};
   Map<String, double>? _predictions;
+  // An anomaly detector's result.
+  AnomalyResult? _anomaly;
   // A token classifier's result: a tag for every word.
   List<TaggedWord>? _tagged;
   // An object detector's result: the boxes, and the picture's size to lay them over it.
@@ -70,7 +74,14 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _client.load().then(
-      (_) => setState(() => _loading = false),
+      (_) => setState(() {
+        _loading = false;
+        if (_client.isTabular) {
+          for (final (column, _) in _client.columns) {
+            _columnControllers[column] = TextEditingController();
+          }
+        }
+      }),
       onError: (Object e) => setState(() {
         _loading = false;
         _error = e.toString();
@@ -81,6 +92,9 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _textController.dispose();
+    for (final controller in _columnControllers.values) {
+      controller.dispose();
+    }
     _client.dispose();
     super.dispose();
   }
@@ -107,6 +121,45 @@ class _HomeScreenState extends State<HomeScreen> {
         });
       } else {
         final predictions = await _client.predict(bytes);
+        setState(() => _predictions = predictions);
+      }
+    } catch (e) {
+      setState(() => _error = e.toString());
+    } finally {
+      setState(() => _predicting = false);
+    }
+  }
+
+  /// The form's row: a number column's text read as a number (blank is null), a text column's text as it is.
+  Map<String, Object?> _tableRow() {
+    final row = <String, Object?>{};
+    for (final (column, isNumber) in _client.columns) {
+      final text = _columnControllers[column]!.text;
+      if (!isNumber) {
+        row[column] = text;
+      } else if (text.trim().isEmpty) {
+        row[column] = null;
+      } else {
+        row[column] = double.tryParse(text.trim()) ?? (throw FormatException("'$text' in $column is not a number"));
+      }
+    }
+    return row;
+  }
+
+  Future<void> _predictRow() async {
+    setState(() {
+      _predicting = true;
+      _predictions = null;
+      _anomaly = null;
+      _error = null;
+    });
+    try {
+      final row = _tableRow();
+      if (_client.outputType == 'anomaly') {
+        final result = await _client.anomaly(row);
+        setState(() => _anomaly = result);
+      } else {
+        final predictions = await _client.predictRecord(row);
         setState(() => _predictions = predictions);
       }
     } catch (e) {
@@ -196,7 +249,27 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(height: 4),
                         const Text('Runs fully on-device — nothing is uploaded.', style: TextStyle(fontSize: 12, color: Colors.grey)),
                         const SizedBox(height: 16),
-                        if (_client.isText || _client.isTagger) ...[
+                        if (_client.isTabular) ...[
+                          for (final (column, isNumber) in _client.columns) ...[
+                            TextField(
+                              controller: _columnControllers[column],
+                              keyboardType: isNumber
+                                  ? const TextInputType.numberWithOptions(decimal: true, signed: true)
+                                  : TextInputType.text,
+                              decoration: InputDecoration(
+                                border: const OutlineInputBorder(),
+                                labelText: column,
+                                hintText: isNumber ? 'A number, or blank if unknown' : 'Text, or blank if unknown',
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                          FilledButton.icon(
+                            onPressed: _predicting ? null : _predictRow,
+                            icon: const Icon(Icons.table_rows_outlined),
+                            label: const Text('Predict'),
+                          ),
+                        ] else if (_client.isText || _client.isTagger) ...[
                           TextField(
                             controller: _textController,
                             minLines: 4,
@@ -320,6 +393,20 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                             ),
                           ),
+                        if (_anomaly != null)
+                          Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(_anomaly!.isAnomaly ? 'An anomaly' : 'Normal',
+                                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                                  Text('score ${_anomaly!.anomalyScore.toStringAsFixed(4)}'),
+                                ],
+                              ),
+                            ),
+                          ),
                         if (_predictions != null)
                           Card(
                             child: Padding(
@@ -393,6 +480,11 @@ class VerifyScreen extends StatefulWidget {
 
 class _VerifyScreenState extends State<VerifyScreen> {
   static const _tolerance = 1e-3;
+  // For numbers that are not probabilities (a regression value, a distance): relative to their size, since the model
+  // runs in 32-bit floats.
+  static const _relativeTolerance = 1e-4;
+  static bool _close(double expected, double actual) =>
+      (actual - expected).abs() <= math.max(_tolerance, _relativeTolerance * expected.abs());
 
   // Object detection. The platform's prediction comes from the original weights through Ultralytics, which pads an
   // image only up to a multiple of 32 before the network; this client pads to the full square the exported graph was
@@ -525,13 +617,42 @@ class _VerifyScreenState extends State<VerifyScreen> {
       }
       final sampleBytes = (await rootBundle.load(sampleFile)).buffer.asUint8List();
 
-      // A text model is given the text in the sample file (UTF-8), the rest the bytes of the file.
+      // A text model is given the text in the sample file (UTF-8), a table model the row in it, the rest the bytes of
+      // the file.
       final topK = expectedPredictions.isEmpty ? 5 : expectedPredictions.length;
-      final actual = widget.client.isText
-          ? await widget.client.predictText(utf8.decode(sampleBytes), topK: topK)
-          : await widget.client.predict(sampleBytes, topK: topK);
+      final client = widget.client;
+      Map<String, Object?>? row;
+      if (client.isTabular) row = Map<String, Object?>.from(jsonDecode(utf8.decode(sampleBytes)) as Map);
+      if (client.isTabular && client.outputType == 'anomaly') {
+        final want = expectedPredictions['anomalyScore']!;
+        final result = await client.anomaly(row!);
+        ok = _close(want, result.anomalyScore) && result.isAnomaly == want > client.threshold;
+        lines.add(ok
+            ? "OK — anomaly score ${result.anomalyScore.toStringAsFixed(4)} matches the platform's ${want.toStringAsFixed(4)}."
+            : 'MISMATCH anomaly score: expected ${want.toStringAsFixed(4)}, got ${result.anomalyScore.toStringAsFixed(4)}'
+                ' (an anomaly: ${result.isAnomaly})');
+        setState(() {
+          _lines = lines;
+          _ok = ok;
+          _running = false;
+        });
+        return;
+      }
+      final actual = client.isTabular
+          ? await client.predictRecord(row!, topK: topK)
+          : client.isText
+              ? await client.predictText(utf8.decode(sampleBytes), topK: topK)
+              : await client.predict(sampleBytes, topK: topK);
 
-      if (expectedPredictions.isEmpty) {
+      if (client.outputType == 'number' && expectedPredictions.isNotEmpty) {
+        // Regression: the platform names the value after the target, this app calls it "value".
+        final want = expectedPredictions.values.first;
+        final got = actual['value'] ?? double.nan;
+        ok = _close(want, got);
+        lines.add(ok
+            ? "OK — value ${got.toStringAsFixed(4)} matches the platform's ${want.toStringAsFixed(4)}."
+            : 'MISMATCH value: expected ${want.toStringAsFixed(4)}, got ${got.toStringAsFixed(4)}');
+      } else if (expectedPredictions.isEmpty) {
         lines.add('expected.json has no predictions to compare against.');
       } else {
         final expectedTop1 = expectedPredictions.entries.reduce((a, b) => b.value > a.value ? b : a).key;
@@ -549,7 +670,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
             continue;
           }
           final diff = (actualProb - entry.value).abs();
-          if (diff > _tolerance) {
+          if (!_close(entry.value, actualProb)) {
             ok = false;
             lines.add(
               "MISMATCH class '${entry.key}': expected ${entry.value.toStringAsFixed(4)}, "

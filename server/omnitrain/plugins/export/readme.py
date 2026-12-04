@@ -9,10 +9,41 @@ from dataclasses import dataclass
 from typing import Any
 
 LIMITATION_FULL = (
-    "Implements preprocessing for **image classification/regression** and **tabular (numeric-only) inputs**. "
-    "For other input types (text, audio), `preprocessing.json` still has the exact parameters the platform used "
+    "Implements preprocessing for **image classification/regression** and **tables** (number and text columns). "
+    "For other input types, `preprocessing.json` still has the exact parameters the platform used "
     "(`inputs[0].imageSize`); the client raises a clear error rather than silently producing wrong "
     "predictions. Adapt the client's preprocessing method for your input type."
+)
+
+
+def table_limitation(call: str) -> str:
+    """A table classifier or regressor, for a client whose method for a row is `call`."""
+    return (
+        f'A table: `{call}({{column: value, ...}})` takes one row, a number for a number column (`type: "number"` '
+        'in `preprocessing.json`) and text for a text column (`type: "string"`), and returns `{class: probability}` '
+        "or, for a regressor, `{value}`. A missing number is NaN and a missing or blank text is `missing`; a number "
+        'given to a text column is spelled as the platform stored it (7.0 as "7"), so it matches the categories the '
+        "model learned. Imputation, scaling and the encoding of text columns are inside the model, so give it raw "
+        "values."
+    )
+
+
+TABLE_LIMITATION = table_limitation("predict")
+TABLE_APP_LIMITATION = (
+    "A table: the app shows a field per column (`inputs` in `preprocessing.json`): type a number into a number "
+    "column, text into a text column, or leave a field blank when the value is unknown, as training did. It shows "
+    "the class probabilities or, for a regressor, the predicted value."
+)
+# A scikit-learn text model: TF-IDF inside the graph, which onnxruntime's own operators run.
+RAW_TEXT_LIMITATION = (
+    "Text classification with a scikit-learn model: the graph does the tokenising and the TF-IDF itself, with "
+    "onnxruntime's `com.microsoft.Tokenizer` operator, so the client gives it the raw text as a `[1, 1]` string "
+    "tensor (`inputs[0].textInput` in `preprocessing.json`). Only an onnxruntime build that has that operator can "
+    "run it: the full CPU builds do, a reduced mobile build may not."
+)
+RAW_TEXT_APP_LIMITATION = (
+    "Text classification with a scikit-learn model: type or paste a text; the model tokenises it itself with "
+    "onnxruntime's `com.microsoft.Tokenizer` operator, which a reduced mobile build of onnxruntime may not have."
 )
 LIMITATION_IMAGE_ONLY = (
     "Only implements preprocessing for **image classification** inputs today. For other input types, "
@@ -20,17 +51,39 @@ LIMITATION_IMAGE_ONLY = (
     "client raises a clear error rather than silently producing wrong predictions. Adapt the client's "
     "preprocessing method for your input type."
 )
-CLUSTER_LIMITATION = (
-    "Clustering of a table: `predict({column: value, ...})` returns `{cluster: affinity}`, the highest being the "
-    'closest cluster, with clusters named "0" to "k-1" as the model numbers them. `outputs[0].affinity` in `preprocessing.json` says what '
-    "the number is: a probability (Gaussian mixture) or minus the distance to the cluster's centre (k-means). "
-    "Imputation and scaling are inside the model, so give it raw numbers; a missing value is NaN."
+
+
+def cluster_limitation(call: str) -> str:
+    """Clustering, for a client whose method for a row is `call`."""
+    return (
+        f"Clustering of a table: `{call}({{column: value, ...}})` returns `{{cluster: affinity}}`, the highest being "
+        'the closest cluster, with clusters named "0" to "k-1" as the model numbers them. `outputs[0].affinity` in '
+        "`preprocessing.json` says what the number is: a probability (Gaussian mixture) or minus the distance to the "
+        "cluster's centre (k-means). Imputation and scaling are inside the model, so give it raw numbers; a missing "
+        "value is NaN."
+    )
+
+
+def anomaly_limitation(call: str, result: str = "{anomalyScore, isAnomaly}") -> str:
+    """Anomaly detection, for a client whose method for a row is `call`."""
+    return (
+        f"Anomaly detection on a table: `{call}({{column: value, ...}})` returns `{result}`; a score above "
+        "`outputs[0].threshold` in `preprocessing.json` is an anomaly, and a higher score is more unusual. Scores "
+        "compare only within this model. Imputation and scaling are inside the model, so give it raw numbers; a "
+        "missing value is NaN."
+    )
+
+
+CLUSTER_LIMITATION = cluster_limitation("predict")
+ANOMALY_LIMITATION = anomaly_limitation("predict")
+CLUSTER_APP_LIMITATION = (
+    "Clustering of a table: fill in a field per column (blank when unknown); the app lists the clusters closest "
+    'first, named "0" to "k-1" as the model numbers them, with their affinity (`outputs[0].affinity` in '
+    "`preprocessing.json`: a probability, or minus the distance to the cluster's centre)."
 )
-ANOMALY_LIMITATION = (
-    "Anomaly detection on a table: `predict({column: value, ...})` returns `{anomalyScore, isAnomaly}`; a score above "
-    "`outputs[0].threshold` in `preprocessing.json` is an anomaly, and a higher score is more unusual. Scores compare "
-    "only within this model. Imputation and scaling are inside the model, so give it raw numbers; a missing value is "
-    "NaN."
+ANOMALY_APP_LIMITATION = (
+    "Anomaly detection on a table: fill in a field per column (blank when unknown); the app shows the anomaly score, "
+    "higher being more unusual, and whether it is above `outputs[0].threshold` in `preprocessing.json`."
 )
 # For a devkit whose client implements object detection (see `formats/_kits.client_kind`).
 DETECTION_LIMITATION = (
@@ -141,7 +194,8 @@ class ReadmeVars:
     format: str  # the export format's display label
     artifact: str  # model file name inside the bundle, e.g. model.onnx
     has_verify: bool
-    # What the client does: "standard", "detection", "video", "audio", "text" or "hf_text" (see BundleContext.kind).
+    # What the client does: "standard", "table", "cluster", "anomaly", "detection", "video", "audio", "text",
+    # "raw_text", "hf_text", "tags" or "hf_tags" (see BundleContext.kind).
     kind: str = "standard"
     # The ids of the snapshot preprocessing ops in `datasetPreprocessing`, in order.
     dataset_ops: tuple[str, ...] = ()

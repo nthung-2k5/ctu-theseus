@@ -1,5 +1,6 @@
 // Usage (once compiled alongside OmniTrainClient.java, or copied into your own project):
-//   java Main <path-to-image | path-to-wav-file>
+//   java Main <path-to-image | path-to-wav-file | "text to classify">
+//   java Main '{"column": value, ...}'   (a table model: one row as JSON, or the path of a .json file)
 //   java Main verify
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -15,6 +16,25 @@ import java.util.Objects;
 
 public final class Main {
     private static final double TOLERANCE = 1e-3;
+    // For numbers that are not probabilities (a regression value, a distance): relative to their size, since the model
+    // runs in 32-bit floats.
+    private static final double RELATIVE_TOLERANCE = 1e-4;
+
+    private static boolean close(double expected, double actual) {
+        return Math.abs(actual - expected) <= Math.max(TOLERANCE, RELATIVE_TOLERANCE * Math.abs(expected));
+    }
+
+    /** One table row from JSON: {"column": value}, each value a number, a string, a boolean or null. */
+    private static Map<String, Object> readRecord(String json) throws java.io.IOException {
+        JsonNode node = new ObjectMapper().readTree(json);
+        if (node == null || !node.isObject()) throw new IllegalArgumentException("The row is not a JSON object");
+        Map<String, Object> row = new java.util.LinkedHashMap<>();
+        node.fields().forEachRemaining(f -> {
+            JsonNode v = f.getValue();
+            row.put(f.getKey(), v.isNumber() ? (Object) v.asDouble() : v.isTextual() ? v.asText() : v.isBoolean() ? (Object) v.asBoolean() : null);
+        });
+        return row;
+    }
 
     // Object detection. The platform's prediction comes from the original weights through Ultralytics, which pads an
     // image only up to a multiple of 32 before the network; this client pads to the full square the exported graph
@@ -45,6 +65,18 @@ public final class Main {
                     System.out.printf("%s: %.4f  x=%.3f y=%.3f w=%.3f h=%.3f%n", d.label(), d.confidence(), b.x(), b.y(), b.w(), b.h());
                 }
                 if (found.isEmpty()) System.out.println("No objects found.");
+                return;
+            }
+            if (client.isTabular()) {
+                Path file = Path.of(args[0]);
+                Map<String, Object> row = readRecord(
+                    args[0].endsWith(".json") && java.nio.file.Files.isRegularFile(file) ? java.nio.file.Files.readString(file) : args[0]);
+                if ("anomaly".equals(client.outputType())) {
+                    OmniTrainClient.AnomalyResult result = client.anomaly(row);
+                    System.out.printf("anomaly score: %.4f (%s)%n", result.anomalyScore(), result.isAnomaly() ? "an anomaly" : "normal");
+                } else {
+                    client.predict(row, 5).forEach((name, value) -> System.out.printf("%s: %.4f%n", name, value));
+                }
                 return;
             }
             if (client.isTagger()) {
@@ -160,11 +192,40 @@ public final class Main {
             return 0;
         }
 
-        // A text model takes the text in the sample file, not the path to it.
         int topK = Math.max(expectedPredictions.size(), 5);
-        Map<String, Double> actual = client.isText()
-            ? client.predictText(java.nio.file.Files.readString(samplePath, java.nio.charset.StandardCharsets.UTF_8), topK)
-            : client.predict(samplePath, topK);
+        Map<String, Double> actual;
+        if (client.isTabular()) {
+            // A table model takes the row in the sample file.
+            Map<String, Object> row = readRecord(java.nio.file.Files.readString(samplePath, java.nio.charset.StandardCharsets.UTF_8));
+            if ("anomaly".equals(client.outputType())) {
+                double want = expectedPredictions.get("anomalyScore").asDouble();
+                OmniTrainClient.AnomalyResult result = client.anomaly(row);
+                boolean same = close(want, result.anomalyScore());
+                if (same) System.out.printf("OK — anomaly score %.4f matches the platform's %.4f.%n", result.anomalyScore(), want);
+                else System.out.printf("MISMATCH anomaly score: expected %.4f, got %.4f%n", want, result.anomalyScore());
+                if (result.isAnomaly() != want > client.threshold()) {
+                    same = false;
+                    System.out.printf("MISMATCH isAnomaly: expected %s, got %s%n", want > client.threshold(), result.isAnomaly());
+                }
+                return same ? 0 : 1;
+            }
+            actual = client.predict(row, topK);
+        } else {
+            // A text model takes the text in the sample file, not the path to it.
+            actual = client.isText()
+                ? client.predictText(java.nio.file.Files.readString(samplePath, java.nio.charset.StandardCharsets.UTF_8), topK)
+                : client.predict(samplePath, topK);
+        }
+
+        if ("number".equals(client.outputType())) {
+            // Regression: the platform names the value after the target, this client calls it "value".
+            double want = expectedPredictions.elements().next().asDouble();
+            double got = actual.get("value");
+            boolean same = close(want, got);
+            if (same) System.out.printf("OK — value %.4f matches the platform's %.4f.%n", got, want);
+            else System.out.printf("MISMATCH value: expected %.4f, got %.4f%n", want, got);
+            return same ? 0 : 1;
+        }
 
         String expectedTop1 = null;
         double expectedTop1Prob = Double.NEGATIVE_INFINITY;
@@ -200,7 +261,7 @@ public final class Main {
                 continue;
             }
             double diff = Math.abs(actualProb - expectedProb);
-            if (diff > TOLERANCE) {
+            if (!close(expectedProb, actualProb)) {
                 ok = false;
                 System.out.printf("MISMATCH class '%s': expected %.4f, got %.4f (diff %.4f)%n", className, expectedProb, actualProb, diff);
             }

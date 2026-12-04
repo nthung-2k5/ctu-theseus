@@ -86,6 +86,37 @@ h1 {
 .text-input[hidden] {
   display: none;
 }
+.table-input {
+  margin: 1rem 0;
+}
+.table-input[hidden] {
+  display: none;
+}
+/* One row per column: its name, then its field. */
+.table-fields {
+  display: grid;
+  grid-template-columns: minmax(6rem, max-content) 1fr;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+.table-fields label {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.table-fields input {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.45rem 0.6rem;
+}
+.table-fields input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
 #preview {
   max-width: 100%;
   border-radius: 8px;

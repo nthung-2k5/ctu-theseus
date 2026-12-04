@@ -50,6 +50,22 @@ while (Console.ReadLine() is { } line)
                 channels = done.Select(c => Convert.ToBase64String(MemoryMarshal.AsBytes<float>(c))).ToArray(),
             };
         }
+        else if (kind == "record")
+        {
+            var record = new Dictionary<string, object?>();
+            foreach (var field in root.GetProperty("record").EnumerateObject())
+            {
+                record[field.Name] = field.Value.ValueKind switch
+                {
+                    JsonValueKind.Number => field.Value.GetDouble(),
+                    JsonValueKind.String => field.Value.GetString(),
+                    JsonValueKind.True => true,
+                    JsonValueKind.False => false,
+                    _ => null,
+                };
+            }
+            answer = new { record = DatasetOps.ReplayRecord(record, ops) };
+        }
         else
         {
             var text = Encoding.UTF8.GetString(root.GetProperty("data").GetBytesFromBase64());

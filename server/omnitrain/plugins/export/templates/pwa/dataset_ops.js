@@ -5,6 +5,7 @@
 
 const SUPPORTED = new Set([
   'image_resize', 'image_grayscale', 'text_lowercase', 'text_normalize_whitespace', 'audio_resample', 'audio_to_mono',
+  'tabular_standardize', 'tabular_min_max',
 ])
 
 /**
@@ -214,4 +215,33 @@ export function replayAudio(audio, ops) {
     channel.map((v) => Math.trunc(Math.fround(Math.min(Math.max(v, -1), 1) * 32767)) / 32767),
   )
   return { channels: stored, rate }
+}
+
+// -- Tables --------------------------------------------------------------------------------------------------------
+
+const DECIMAL = /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/
+
+/**
+ * One row after the ops. A number given as text is read as a number for the columns an op was fitted on, so it
+ * cannot reach the model unscaled.
+ */
+export function replayRecord(record, ops) {
+  const out = { ...record }
+  const fitted = new Set(ops.flatMap((op) => Object.keys(op.state ?? {})))
+  for (const [key, value] of Object.entries(out)) {
+    if (fitted.has(key) && typeof value === 'string' && DECIMAL.test(value.trim())) out[key] = Number(value.trim())
+  }
+  for (const op of ops) {
+    for (const [key, value] of Object.entries(out)) {
+      const fit = op.state?.[key]
+      if (typeof value !== 'number' || !Number.isFinite(value) || !fit) continue
+      const [first, second] = fit
+      if (op.id === 'tabular_standardize') {
+        if (second > 0) out[key] = (value - first) / second
+      } else if (op.id === 'tabular_min_max') {
+        if (second > first) out[key] = (value - first) / (second - first)
+      }
+    }
+  }
+  return out
 }

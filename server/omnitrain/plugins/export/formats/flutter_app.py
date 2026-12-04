@@ -1,11 +1,15 @@
 from omnitrain.plugins.export.common import dart_package_name, render, template
-from omnitrain.plugins.export.formats._kits import AUDIO, DETECTION, STANDARD, AppFormat
+from omnitrain.plugins.export.formats._kits import ANOMALY, AUDIO, CLUSTER, DETECTION, STANDARD, AppFormat
 from omnitrain.plugins.export.formats.base import BundleContext
 from omnitrain.plugins.export.readme import (
+    ANOMALY_APP_LIMITATION,
     AUDIO_APP_LIMITATION,
+    CLUSTER_APP_LIMITATION,
     DETECTION_LIMITATION,
     HF_TAGS_OTHER_LIMITATION,
     HF_TEXT_OTHER_LIMITATION,
+    RAW_TEXT_APP_LIMITATION,
+    TABLE_APP_LIMITATION,
     TAGS_APP_LIMITATION,
     TEXT_APP_LIMITATION,
 )
@@ -16,7 +20,7 @@ class FlutterApp(AppFormat):
     label = "Flutter app"
     description = "A Flutter project running the ONNX model on-device (Android, iOS, desktop). No server."
     order = 20
-    handles = frozenset({STANDARD, DETECTION, AUDIO})
+    handles = frozenset({STANDARD, DETECTION, AUDIO, CLUSTER, ANOMALY})
     readme_info = {
         "label": "Flutter app",
         "setup_cmd": "flutter pub get",
@@ -29,6 +33,10 @@ class FlutterApp(AppFormat):
             "tags": {"limitation": TAGS_APP_LIMITATION},
             "hf_tags": {"limitation": HF_TAGS_OTHER_LIMITATION},
             "text": {"limitation": TEXT_APP_LIMITATION},
+            "raw_text": {"limitation": RAW_TEXT_APP_LIMITATION},
+            "table": {"limitation": TABLE_APP_LIMITATION},
+            "cluster": {"limitation": CLUSTER_APP_LIMITATION},
+            "anomaly": {"limitation": ANOMALY_APP_LIMITATION},
         },
     }
 

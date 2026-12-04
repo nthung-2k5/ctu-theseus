@@ -26,6 +26,13 @@
 //
 // A `text` input that carries a `tagWords` recipe and a `tags` output (token classification) is supported
 // too: `Tag()` takes the text itself and returns a tag for every word.
+//
+// A `text` input that carries `textInput` (a scikit-learn text model, whose graph tokenises the text itself) takes
+// the raw string: `Predict()` sends it as a [1, 1] string tensor.
+//
+// A table (`number` and `string` inputs, one per column) is supported: `Predict(record)` takes a
+// {column: value} dictionary and returns class probabilities, {"value": x} for a regressor or the affinity of each
+// cluster (higher is closer) for a clustering model; an anomaly detector is `Anomaly(record)`.
 
 using System.Buffers.Binary;
 using System.Text.Json;
@@ -110,8 +117,22 @@ internal sealed class TagRecipe
     public List<string> Vocabulary { get; set; } = [];
 }
 
+/// <summary>`inputs[i].numberNormalization`: a scaling the graph does not do itself.</summary>
+internal sealed class NumberNormalization
+{
+    public string Type { get; set; } = "";
+    public double? Mean { get; set; }
+    public double? Std { get; set; }
+    public double? Min { get; set; }
+    public double? Max { get; set; }
+    public double? Q1 { get; set; }
+    public double? Q2 { get; set; }
+    public double? Q3 { get; set; }
+}
+
 internal sealed class PreprocessingInput
 {
+    public string Name { get; set; } = "";
     public string Type { get; set; } = "";
     public string Column { get; set; } = "";
     public AudioRecipe? AudioSpectrogram { get; set; }
@@ -121,6 +142,11 @@ internal sealed class PreprocessingInput
     // Absent: squash the whole image to height x width.
     public Dictionary<string, JsonElement>? ImageResize { get; set; }
     public ImageNormalization? ImageNormalization { get; set; }
+    // A table's `string` column: what a missing value is sent as.
+    public string? Missing { get; set; }
+    public NumberNormalization? NumberNormalization { get; set; }
+    // A scikit-learn text model: the raw string goes in, the graph tokenises it.
+    public JsonElement? TextInput { get; set; }
 }
 
 internal sealed class PreprocessingOutput
@@ -129,6 +155,10 @@ internal sealed class PreprocessingOutput
     public string Column { get; set; } = "";
     public List<string>? Classes { get; set; }
     public Dictionary<string, JsonElement>? YoloOutput { get; set; }
+    // A clustering model's cluster names, in the order of its output.
+    public List<string>? Clusters { get; set; }
+    // An anomaly detector's line: a score above it is an anomaly.
+    public double? Threshold { get; set; }
 }
 
 /// <summary>A box as fractions (0..1) of the image: the top-left corner and the size.</summary>
@@ -136,6 +166,9 @@ public sealed record Box(double X, double Y, double W, double H);
 
 /// <summary>One object found in an image.</summary>
 public sealed record Detection(string Label, double Confidence, Box Box);
+
+/// <summary>An anomaly detector's answer: higher is more unusual, and above the model's threshold is an anomaly.</summary>
+public sealed record AnomalyResult(double AnomalyScore, bool IsAnomaly);
 
 /// <summary>One word of a tagged text, the tag the model gave it and how sure it was (0..1).</summary>
 public sealed record TaggedWord(string Token, string Tag, double Confidence);
@@ -375,6 +408,9 @@ public sealed class OmniTrainClient : IDisposable
 
     private readonly InferenceSession _session;
     private readonly PreprocessingInput _inputSpec;
+    private readonly List<PreprocessingInput> _inputSpecs;
+    // The graph's tensor for each input, by the input's name in preprocessing.json.
+    private readonly Dictionary<string, string> _onnxInputNames = new(StringComparer.Ordinal);
     private readonly PreprocessingOutput _outputSpec;
     private readonly string _onnxInputName;
     private readonly string _onnxOutputName;
@@ -388,7 +424,16 @@ public sealed class OmniTrainClient : IDisposable
     public bool IsAudio => _inputSpec.Type == "audio" && _inputSpec.AudioSpectrogram is not null;
 
     /// <summary>A text classifier: <see cref="Predict"/> takes the text itself, not a path.</summary>
-    public bool IsText => _inputSpec.Type == "text" && _inputSpec.TextTokens is not null;
+    public bool IsText => _inputSpec.Type == "text" && (_inputSpec.TextTokens is not null || _inputSpec.TextInput is not null);
+
+    /// <summary>A table model: <see cref="Predict(IReadOnlyDictionary{string, object?}, int)"/> (or <see cref="Anomaly"/>) takes a {column: value} record.</summary>
+    public bool IsTabular => _inputSpecs.Count > 1 || _inputSpec.Type is "number" or "string";
+
+    /// <summary>What the model predicts, as preprocessing.json names it: category, number, cluster, anomaly, detections, tags.</summary>
+    public string OutputType => _outputSpec.Type;
+
+    /// <summary>An anomaly detector's line: a score above it is an anomaly.</summary>
+    public double Threshold => _outputSpec.Threshold ?? 0;
 
     /// <summary>A token classifier: call <see cref="Tag"/> with the text, which returns a tag for every word.</summary>
     public bool IsTagger => _inputSpec.Type == "text" && _inputSpec.TagWords is not null && _outputSpec.Type == "tags";
@@ -406,12 +451,18 @@ public sealed class OmniTrainClient : IDisposable
 
         var manifest = JsonSerializer.Deserialize<PreprocessingManifest>(File.ReadAllText(preprocessingPath), JsonOpts)
             ?? throw new InvalidDataException("preprocessing.json is empty or invalid");
+        _inputSpecs = manifest.Inputs;
         _inputSpec = manifest.Inputs[0];
         _outputSpec = manifest.Outputs[0];
         _ops = DatasetOps.Parse(manifest.DatasetPreprocessing);
 
         _session = new InferenceSession(modelPath);
         _onnxInputName = MatchTensorName(_session.InputMetadata.Keys, _inputSpec.Column);
+        foreach (var spec in _inputSpecs)
+        {
+            var key = spec.Name.Length > 0 ? spec.Name : spec.Column;
+            _onnxInputNames[key] = MatchTensorName(_session.InputMetadata.Keys, key);
+        }
         _onnxOutputName = MatchTensorName(_session.OutputMetadata.Keys, _outputSpec.Column);
         if (IsAudio && _inputSpec.AudioSpectrogram!.Recipe != "log_mel_v1")
         {
@@ -419,7 +470,7 @@ public sealed class OmniTrainClient : IDisposable
                 $"Unknown audio recipe '{_inputSpec.AudioSpectrogram.Recipe}'. " +
                 "See preprocessing.json's inputs[0].audioSpectrogram and adapt this client.");
         }
-        if (IsText)
+        if (IsText && _inputSpec.TextTokens is not null)
         {
             var recipe = _inputSpec.TextTokens!;
             if (recipe.Recipe != "word_ids_v1")
@@ -736,16 +787,199 @@ public sealed class OmniTrainClient : IDisposable
     /// <summary>Class probabilities of a text: the logits of its one row through a softmax.</summary>
     private Dictionary<string, double> ClassifyText(string text, int topK)
     {
-        var inputs = new List<NamedOnnxValue> { NamedOnnxValue.CreateFromTensor(_onnxInputName, TextTokens(text)) };
+        // Word ids by the recipe, or (a scikit-learn model, whose graph tokenises) the text itself as a [1, 1] string tensor.
+        var input = _inputSpec.TextTokens is not null
+            ? NamedOnnxValue.CreateFromTensor(_onnxInputName, TextTokens(text))
+            : NamedOnnxValue.CreateFromTensor(_onnxInputName, new DenseTensor<string>(new[] { text }, [1, 1]));
+        return Rank(Run([input]), topK);
+    }
+
+    private float[] Run(List<NamedOnnxValue> inputs)
+    {
         using var results = _session.Run(inputs);
-        var logits = results.First(r => r.Name == _onnxOutputName).AsEnumerable<float>().ToArray();
-        var classes = _outputSpec.Classes ?? [];
-        var probs = Softmax(logits);
-        return classes
-            .Select((name, i) => (name, prob: probs[i]))
-            .OrderByDescending(p => p.prob)
-            .Take(topK)
-            .ToDictionary(p => p.name, p => (double)MathF.Round(p.prob, 4));
+        return results.First(r => r.Name == _onnxOutputName).AsEnumerable<float>().ToArray();
+    }
+
+    /// <summary>
+    /// The model's output for one example: class -&gt; probability (softmax, most likely first), cluster -&gt; affinity
+    /// (closest first, no softmax) or {"value": x}.
+    /// </summary>
+    private Dictionary<string, double> Rank(float[] logits, int topK)
+    {
+        if (_outputSpec.Type == "cluster")
+        {
+            return (_outputSpec.Clusters ?? [])
+                .Select((name, i) => (name, value: logits[i]))
+                .OrderByDescending(p => p.value)
+                .Take(topK)
+                .ToDictionary(p => p.name, p => Math.Round(p.value, 4));
+        }
+        var classes = _outputSpec.Classes;
+        if (classes is { Count: > 0 } && classes.Count == logits.Length)
+        {
+            var probs = Softmax(logits);
+            return classes
+                .Select((name, i) => (name, prob: probs[i]))
+                .OrderByDescending(p => p.prob)
+                .Take(topK)
+                .ToDictionary(p => p.name, p => (double)MathF.Round(p.prob, 4));
+        }
+        return new Dictionary<string, double> { ["value"] = logits[0] };
+    }
+
+    // -- Tables ------------------------------------------------------------------------------------------------------
+
+    /// <summary>A value as the client works with it: a double, a string, a bool or null (a JsonElement is unwrapped).</summary>
+    private static object? Plain(object? value) => value switch
+    {
+        JsonElement { ValueKind: JsonValueKind.Number } e => e.GetDouble(),
+        JsonElement { ValueKind: JsonValueKind.String } e => e.GetString(),
+        JsonElement { ValueKind: JsonValueKind.True } => true,
+        JsonElement { ValueKind: JsonValueKind.False } => false,
+        JsonElement => null,
+        _ => DatasetOps.AsNumber(value) is { } number ? number : value,
+    };
+
+    /// <summary>
+    /// A text column's value as the platform stored it: a whole number without ".0" (7.0 is "7"), any other number in
+    /// its shortest round-trip form, a bool as "true"/"false", a missing or blank value as the manifest's `missing`.
+    /// </summary>
+    private static string ColumnText(object? value, PreprocessingInput spec)
+    {
+        var missing = spec.Missing ?? "";
+        return value switch
+        {
+            null => missing,
+            double d when double.IsNaN(d) => missing,
+            string text => text.Trim().Length == 0 ? missing : text,
+            bool b => b ? "true" : "false",
+            double d when Math.Floor(d) == d && Math.Abs(d) < 1e15 => ((long)d).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            double d => PythonRepr(d),
+            _ => Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? missing,
+        };
+    }
+
+    /// <summary>
+    /// Python's `repr` of a float: the shortest digits that read back as the same number, positional from 1e-4 up to
+    /// 1e16 (with ".0" when whole), else "d.ddde+XX". The platform spells a number in a text column this way.
+    /// </summary>
+    internal static string PythonRepr(double d)
+    {
+        if (double.IsInfinity(d)) return d > 0 ? "inf" : "-inf";
+        var r = Math.Abs(d).ToString("R", System.Globalization.CultureInfo.InvariantCulture); // shortest round trip
+        var exponent = 0;
+        var e = r.IndexOf('E');
+        if (e >= 0)
+        {
+            exponent = int.Parse(r[(e + 1)..], System.Globalization.CultureInfo.InvariantCulture);
+            r = r[..e];
+        }
+        var dot = r.IndexOf('.');
+        var whole = dot < 0 ? r : r[..dot];
+        var fraction = dot < 0 ? "" : r[(dot + 1)..];
+        var lead = whole.TrimStart('0');
+        var point = lead.Length == 0 ? exponent - (fraction.Length - fraction.TrimStart('0').Length) : lead.Length + exponent;
+        var digits = (whole + fraction).TrimStart('0').TrimEnd('0');
+        if (digits.Length == 0) return double.IsNegative(d) ? "-0.0" : "0.0";
+        var scientific = point - 1;
+        string body;
+        if (scientific < -4 || scientific >= 16)
+        {
+            body = digits[0] + (digits.Length > 1 ? "." + digits[1..] : "") + "e" + (scientific < 0 ? "-" : "+") +
+                Math.Abs(scientific).ToString("00", System.Globalization.CultureInfo.InvariantCulture);
+        }
+        else if (point <= 0) body = "0." + new string('0', -point) + digits;
+        else if (point >= digits.Length) body = digits + new string('0', point - digits.Length) + ".0";
+        else body = digits[..point] + "." + digits[point..];
+        return (d < 0 ? "-" : "") + body;
+    }
+
+    /// <summary>A number column's value, scaled as `numberNormalization` says (the scikit-learn graphs scale inside).</summary>
+    private static float ColumnNumber(object? value, PreprocessingInput spec)
+    {
+        // A missing number is NaN, which the graph fills in as training did.
+        var x = value switch
+        {
+            null => double.NaN,
+            bool b => b ? 1 : 0,
+            string text => double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var parsed)
+                ? parsed
+                : throw new FormatException($"'{text}' in column '{spec.Column}' is not a number"),
+            _ => (double)Plain(value)!,
+        };
+        if (spec.NumberNormalization is { } norm)
+        {
+            if (norm.Type == "zscore" && norm.Std is { } std && std != 0) x = (x - (norm.Mean ?? 0)) / std;
+            else if (norm.Type == "minmax" && norm.Min is { } min && norm.Max is { } max) x = max != min ? (x - min) / (max - min) : 0;
+            else if (norm.Type == "log1p") x = Math.Log(1 + x);
+            else if (norm.Type == "iq" && norm.Q2 is { } q2)
+            {
+                var span = (norm.Q3 ?? 0) - (norm.Q1 ?? 0);
+                x = span != 0 ? (x - q2) / span : x - q2;
+            }
+            // Any other type is passed through unchanged: check preprocessing.json's numberNormalization.
+        }
+        return (float)x;
+    }
+
+    /// <summary>The model's raw output for one row: one 1-D tensor of length 1 per column.</summary>
+    private float[] RunRecord(IReadOnlyDictionary<string, object?> record)
+    {
+        if (!IsTabular)
+        {
+            throw new NotSupportedException("This model does not take a table row: call Predict() with a path or text.");
+        }
+        var row = new Dictionary<string, object?>(StringComparer.Ordinal);
+        foreach (var (key, value) in record) row[key] = Plain(value);
+        if (_ops.Count > 0) row = DatasetOps.ReplayRecord(row, _ops);
+
+        var inputs = new List<NamedOnnxValue>();
+        foreach (var spec in _inputSpecs)
+        {
+            var name = _onnxInputNames[spec.Name.Length > 0 ? spec.Name : spec.Column];
+            if (spec.Type == "string")
+            {
+                row.TryGetValue(spec.Column, out var value);
+                inputs.Add(NamedOnnxValue.CreateFromTensor(name, new DenseTensor<string>(new[] { ColumnText(value, spec) }, [1])));
+            }
+            else if (spec.Type == "number")
+            {
+                if (!row.TryGetValue(spec.Column, out var value)) throw new KeyNotFoundException($"Missing required field '{spec.Column}'");
+                inputs.Add(NamedOnnxValue.CreateFromTensor(name, new DenseTensor<float>(new[] { ColumnNumber(value, spec) }, [1])));
+            }
+            else
+            {
+                throw new NotSupportedException(
+                    $"No preprocessing implemented for input type '{spec.Type}' in a multi-input model. " +
+                    "See preprocessing.json and adapt this client.");
+            }
+        }
+        return Run(inputs);
+    }
+
+    /// <summary>
+    /// A table model's answer for one row ({column: value}; a number, a string, a bool or null, or a JsonElement):
+    /// class -&gt; probability (most likely first), {"value": x} for a regressor, or cluster -&gt; affinity (closest first)
+    /// for a clustering model. An anomaly detector is <see cref="Anomaly"/>.
+    /// </summary>
+    public Dictionary<string, double> Predict(IReadOnlyDictionary<string, object?> record, int topK = 5)
+    {
+        if (_outputSpec.Type == "anomaly")
+        {
+            throw new NotSupportedException("This model is an anomaly detector: call Anomaly(), which returns its score.");
+        }
+        return Rank(RunRecord(record), topK);
+    }
+
+    /// <summary>An anomaly detector's score for one row (higher is more unusual) and whether it is above the threshold.</summary>
+    public AnomalyResult Anomaly(IReadOnlyDictionary<string, object?> record)
+    {
+        if (_outputSpec.Type != "anomaly")
+        {
+            throw new NotSupportedException("This model is not an anomaly detector: call Predict().");
+        }
+        var score = (double)RunRecord(record)[0];
+        return new AnomalyResult(Math.Round(score, 4), score > Threshold);
     }
 
     /// <summary>Class probabilities of a recording: each window's logits through a softmax, averaged over the windows.</summary>
@@ -882,7 +1116,7 @@ public sealed class OmniTrainClient : IDisposable
     /// <summary>
     /// Runs inference and returns class -&gt; probability (classification, sorted descending) or {"value": x}
     /// (regression). `imagePath` is an image file, for an audio classifier a WAV file, and for a text
-    /// classifier the text itself.
+    /// classifier the text itself. A table model takes a record instead: the overload below.
     /// </summary>
     public Dictionary<string, double> Predict(string imagePath, int topK = 5)
     {
@@ -894,6 +1128,10 @@ public sealed class OmniTrainClient : IDisposable
         {
             throw new NotSupportedException("This model tags every word of a text: call Tag(), which returns a tag for each.");
         }
+        if (IsTabular)
+        {
+            throw new NotSupportedException("This model takes a table row: pass a {column: value} dictionary.");
+        }
         if (IsAudio) return ClassifyAudio(imagePath, topK);
         if (IsText) return ClassifyText(DatasetOps.ReplayText(imagePath, _ops), topK);
         if (_inputSpec.Type != "image")
@@ -904,22 +1142,7 @@ public sealed class OmniTrainClient : IDisposable
         }
 
         var tensor = PreprocessImage(imagePath);
-        var inputs = new List<NamedOnnxValue> { NamedOnnxValue.CreateFromTensor(_onnxInputName, tensor) };
-        using var results = _session.Run(inputs);
-        var logits = results.First(r => r.Name == _onnxOutputName).AsEnumerable<float>().ToArray();
-
-        var classes = _outputSpec.Classes;
-        if (classes is { Count: > 0 } && classes.Count == logits.Length)
-        {
-            var probs = Softmax(logits);
-            return classes
-                .Select((name, i) => (name, prob: probs[i]))
-                .OrderByDescending(p => p.prob)
-                .Take(topK)
-                .ToDictionary(p => p.name, p => (double)MathF.Round(p.prob, 4));
-        }
-
-        return new Dictionary<string, double> { ["value"] = logits[0] };
+        return Rank(Run([NamedOnnxValue.CreateFromTensor(_onnxInputName, tensor)]), topK);
     }
 
     public void Dispose() => _session.Dispose();

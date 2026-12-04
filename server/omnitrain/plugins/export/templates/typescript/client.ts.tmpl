@@ -109,6 +109,8 @@ interface PreprocessingInput {
   audioSpectrogram?: AudioRecipe
   textTokens?: TextRecipe
   tagWords?: TagRecipe
+  /** A scikit-learn text model's input: the raw string, which the graph itself tokenises. */
+  textInput?: { encoding: string; shape: string; runtime: string }
   imageSize?: Record<string, unknown>
   /** Absent: squash the whole image to height x width. */
   imageResize?: { mode?: string; size?: [number, number]; padValue?: number }
@@ -555,8 +557,9 @@ export class OmniTrainClient {
           "See preprocessing.json's inputs[0].audioSpectrogram and adapt this client.",
       )
     }
-    this.isText = this.inputSpec.type === 'text' && this.inputSpec.textTokens !== undefined
-    if (this.isText) {
+    this.isText =
+      this.inputSpec.type === 'text' && (this.inputSpec.textTokens !== undefined || this.inputSpec.textInput !== undefined)
+    if (this.isText && this.inputSpec.textTokens) {
       const recipe = this.inputSpec.textTokens as TextRecipe
       if (recipe.recipe !== 'word_ids_v1') {
         throw new Error(
@@ -868,7 +871,9 @@ export class OmniTrainClient {
       if (!(spec.column in record)) {
         throw new Error(`Missing required field '${spec.column}'`)
       }
-      const data = preprocessNumber(record[spec.column] as number, spec)
+      // A missing number is NaN, which the graph fills in as training did.
+      const value = record[spec.column]
+      const data = preprocessNumber(value === null || value === undefined ? Number.NaN : Number(value), spec)
       feed[this.onnxInputNames[spec.name]] = new ort.Tensor('float32', data, [1])
     }
     return feed
@@ -912,7 +917,12 @@ export class OmniTrainClient {
     let feed: Record<string, ort.Tensor>
     if (this.isText) {
       if (typeof input !== 'string') throw new Error('This model takes a text input — pass the text as a string.')
-      feed = { [this.onnxInputNames[this.inputSpec.name]]: this.textTokens(input) }
+      // Word ids by the recipe, or (a scikit-learn model, whose graph tokenises) the text itself, as a [1, 1] string tensor.
+      feed = {
+        [this.onnxInputNames[this.inputSpec.name]]: this.inputSpec.textTokens
+          ? this.textTokens(input)
+          : new ort.Tensor('string', [input], [1, 1]),
+      }
     } else if (this.isTabular) {
       if (typeof input !== 'object') {
         throw new Error('This model has tabular inputs — pass a {column: value} record, not a file path.')

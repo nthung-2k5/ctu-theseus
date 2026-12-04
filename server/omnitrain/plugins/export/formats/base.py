@@ -55,8 +55,8 @@ class BundleContext:
 
     @property
     def kind(self) -> str:
-        """Which client kind the manifest describes: detection, cluster, anomaly, video, audio, text, hf_text, tags,
-        hf_tags or standard."""
+        """Which client kind the manifest describes: detection, cluster, anomaly, video, audio, text, raw_text,
+        hf_text, tags, hf_tags, table or standard."""
         for kind in ("cluster", "anomaly"):
             if any(o.get("type") == kind for o in self.preprocessing.get("outputs", [])):
                 return kind
@@ -75,6 +75,10 @@ class BundleContext:
             return "text"
         if any(i.get("type") == "text" and "hfTokenizer" in i for i in self.preprocessing.get("inputs", [])):
             return "hf_text"
+        if any(i.get("type") == "text" and "textInput" in i for i in self.preprocessing.get("inputs", [])):
+            return "raw_text"
+        if any(i.get("type") in ("number", "string") for i in self.preprocessing.get("inputs", [])):
+            return "table"
         return "standard"
 
     def add(self, path: str, data: str | Source, compress: bool = True) -> None:

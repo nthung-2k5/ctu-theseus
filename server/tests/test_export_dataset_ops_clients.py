@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from PIL import Image
+from PIL import Image, ImageOps
 
 from omnitrain.plugins.augmentation import media
 from omnitrain.plugins.preprocessing.config import PreprocessingConfig
@@ -73,9 +73,41 @@ ROWS = [
 ]
 
 
-def cases(*, tabular: bool):
-    """(request for the harness, a function that checks its answer)."""
+def exif_file(pixels: np.ndarray, orientation: int, fmt: str) -> bytes:
+    exif = Image.Exif()
+    exif[0x0112] = orientation
+    buffer = io.BytesIO()
+    Image.fromarray(pixels).save(buffer, format=fmt, exif=exif.tobytes(), **({"quality": 95} if fmt == "JPEG" else {}))
+    return buffer.getvalue()
+
+
+def exif_cases():
+    """A picture's EXIF orientation, read from the file and applied to its decoded pixels, against Pillow's
+    exif_transpose. The client is handed Pillow's decoding of the file, so only the orientation is compared."""
     out = []
+    pixels = np.random.default_rng(4).integers(0, 255, (5, 7, 3), dtype=np.uint8)
+    files = [(o, exif_file(pixels, o, "JPEG")) for o in range(1, 9)] + [(6, exif_file(pixels, 6, "PNG"))]
+    plain = io.BytesIO()
+    Image.fromarray(pixels).save(plain, format="JPEG")
+    files.append((1, plain.getvalue()))
+    for orientation, data in files:
+        decoded = Image.open(io.BytesIO(data)).convert("RGB")
+        expected = np.asarray(ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB"))
+        request = {"kind": "exif", "file": b64(data), "width": decoded.width, "height": decoded.height,
+                   "data": b64(np.asarray(decoded).tobytes())}  # fmt: skip
+
+        def check_exif(answer, expected=expected, orientation=orientation):
+            assert (answer["height"], answer["width"]) == expected.shape[:2], orientation
+            actual = np.frombuffer(base64.b64decode(answer["data"]), np.uint8).reshape(expected.shape)
+            np.testing.assert_array_equal(actual, expected, err_msg=f"orientation {orientation}")
+
+        out.append((request, check_exif))
+    return out
+
+
+def cases(*, tabular: bool, exif: bool = False):
+    """(request for the harness, a function that checks its answer)."""
+    out = exif_cases() if exif else []
     pixels = np.random.default_rng(1).integers(0, 255, (37, 53, 3), dtype=np.uint8)
     buffer = io.BytesIO()
     Image.fromarray(pixels).save(buffer, format="PNG")
@@ -169,8 +201,8 @@ def typescript(tmp: Path):
     return [bun, "harness.ts"]
 
 
-def check_client(command, cwd, *, tabular: bool, line_format=json.dumps, parse=json.loads):
-    todo = cases(tabular=tabular)
+def check_client(command, cwd, *, tabular: bool, exif: bool = False, line_format=json.dumps, parse=json.loads):
+    todo = cases(tabular=tabular, exif=exif)
     stdin = "".join(line_format(request) + "\n" for request, _ in todo)
     answers = [line for line in run(command, cwd, stdin).splitlines() if line.strip()]
     assert len(answers) == len(todo), answers[-3:]
@@ -185,11 +217,8 @@ def test_typescript(tmp_path):
 def test_pwa(tmp_path):
     bun = need("bun")
     shutil.copy(TEMPLATES / "pwa" / "dataset_ops.js", tmp_path)
-    # The same harness: the app serves no tables, so no record cases are sent.
-    harness = (HARNESS / "harness.ts").read_text(encoding="utf-8").replace("replayRecord, ", "")
-    harness = harness.replace("replayRecord(request.record, request.ops)", "null")
-    (tmp_path / "harness.ts").write_text(harness, encoding="utf-8")
-    check_client([bun, "harness.ts"], tmp_path, tabular=False)
+    shutil.copy(HARNESS / "harness.ts", tmp_path)  # the same harness: the app's ops are TypeScript's, in plain JS
+    check_client([bun, "harness.ts"], tmp_path, tabular=True)
 
 
 def test_csharp(tmp_path):
@@ -204,19 +233,54 @@ def test_csharp(tmp_path):
 """
     )
     run([dotnet, "build", "-c", "Release", "-nologo", "-o", "out"], tmp_path)
-    check_client([dotnet, str(tmp_path / "out" / "Harness.dll")], tmp_path, tabular=False)
+    check_client([dotnet, str(tmp_path / "out" / "Harness.dll")], tmp_path, tabular=True)
+
+
+def java_state(state: dict | None) -> str:
+    """A table op's fitted state: `column:a:b` with the column in base64, `|` between columns."""
+    return "|".join(f"{b64(column.encode())}:{a!r}:{b!r}" for column, (a, b) in (state or {}).items())
+
+
+def java_value(value) -> str:
+    if value is None:
+        return "z"
+    if isinstance(value, bool):
+        return f"b:{str(value).lower()}"
+    if isinstance(value, int | float):
+        return f"n:{float(value)!r}"
+    return f"s:{b64(value.encode())}"
+
+
+def java_record(record: dict) -> str:
+    return ";".join(f"{b64(key.encode())}>{java_value(value)}" for key, value in record.items())
+
+
+def java_parse_record(text: str) -> dict:
+    out = {}
+    for entry in filter(None, text.split(";")):
+        key, value = entry.split(">", 1)
+        kind, _, body = value.partition(":")
+        out[base64.b64decode(key).decode()] = {
+            "z": None, "b": body == "true", "n": float(body) if kind == "n" else None,
+            "s": base64.b64decode(body).decode() if kind == "s" else None,
+        }[kind]  # fmt: skip
+    return out
 
 
 def java_line(request: dict) -> str:
     """The same case without JSON, which the JDK cannot read: tab-separated fields, binary data in base64."""
+    if request["kind"] == "exif":
+        return "\t".join(["exif", request["file"], str(request["width"]), str(request["height"]), request["data"]])
     ops = ";".join(
         ",".join(
             [op["id"], str(p.get("width", 0)), str(p.get("height", 0)), str(p.get("mode") == "fit").lower(),
-             str(p.get("sampleRateHz", 0))]
+             str(p.get("sampleRateHz", 0)), java_state(op.get("state"))]
         )
         for op in request["ops"]
         for p in [op["params"]]
     )  # fmt: skip
+    if request["kind"] == "record":
+        return "\t".join(["record", ops, java_record(request["record"])])
     if request["kind"] == "image":
         fields = [str(request["width"]), str(request["height"]), request["data"]]
     elif request["kind"] == "audio":
@@ -228,6 +292,8 @@ def java_line(request: dict) -> str:
 
 def java_answer(line: str) -> dict:
     kind, *fields = line.split("\t")
+    if kind == "record":
+        return {"record": java_parse_record(fields[0] if fields else "")}
     if kind == "image":
         return {"width": int(fields[0]), "height": int(fields[1]), "data": fields[2]}
     if kind == "audio":
@@ -240,14 +306,16 @@ def test_java(tmp_path):
     shutil.copy(TEMPLATES / "java" / "DatasetOps.java", tmp_path)
     shutil.copy(HARNESS / "Harness.java", tmp_path)
     run([javac, "-encoding", "UTF-8", "-d", "out", "DatasetOps.java", "Harness.java"], tmp_path)
-    check_client([java, "-cp", "out", "Harness"], tmp_path, tabular=False, line_format=java_line, parse=java_answer)
+    check_client(
+        [java, "-cp", "out", "Harness"], tmp_path, tabular=True, exif=True, line_format=java_line, parse=java_answer
+    )
 
 
 def test_dart(tmp_path):
     dart = need("dart")
     shutil.copy(TEMPLATES / "flutter" / "lib" / "dataset_ops.dart", tmp_path)
     shutil.copy(HARNESS / "harness.dart", tmp_path)
-    check_client([dart, "harness.dart"], tmp_path, tabular=False)
+    check_client([dart, "harness.dart"], tmp_path, tabular=True)
 
 
 def test_the_typescript_client_refuses_an_op_it_does_not_implement(tmp_path):

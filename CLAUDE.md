@@ -106,14 +106,17 @@ for a leftover `pytest.exe` before re-running (Git Bash's `ps` cannot see native
   a number in a text column is spelled by `number_as_text`, 7.0 as "7"), `train` reads which columns are text off the
   parquet and keeps them as `textColumns` in `names.json`, and the pipeline starts with a `ColumnTransformer` that
   one-hot encodes them (`handle_unknown="ignore"`, a missing cell is the empty string `data.MISSING_TEXT`). The ONNX
-  graph then takes a `[batch]` string input per text column (manifest `type: "string"`, `missing: ""`); the Python and
-  TypeScript clients send it, spelling numbers and bools the same way. The PyTorch backend refuses a table with text
+  graph then takes a `[batch]` string input per text column (manifest `type: "string"`, `missing: ""`); all six
+  clients send it, spelling numbers and bools the same way (a non-whole float as Python's `repr`, which C#, Java and
+  Dart port as `PythonRepr`/`pythonRepr`; a missing number is NaN, which the graph imputes). The PyTorch backend refuses a table with text
   columns (ConfigError naming them) rather than train on nothing. The dataset health report types each column with the
   same rule (`domain/table_columns.is_number_column`, from counts SQL computes) and flags a text column that is an
   identifier or free text (90% of filled cells distinct) or has more than `MANY_VALUES` (50) values; the web shows it on
   the Distribution tab and the snapshot page. It only warns, nothing is refused. A text model takes a raw string
-  and only runs in onnxruntime (it uses the `com.microsoft.Tokenizer` operator); a character-n-gram text model cannot be
-  exported. skl2onnx needs `onnx.helper.make_attribute` patched for a tree ensemble with missing values (bools in an int
+  (manifest `textInput`, a `[batch, 1]` string tensor) and only runs in onnxruntime (it uses the
+  `com.microsoft.Tokenizer` operator); every client sends the raw text (`ReadmeVars.kind` `raw_text`), checked in
+  onnxruntime for Python, Node, .NET, Java and onnxruntime-web 1.19.2 in Chrome; whether the Flutter package's native
+  build has the operator is unknown. A character-n-gram text model cannot be exported. skl2onnx needs `onnx.helper.make_attribute` patched for a tree ensemble with missing values (bools in an int
   list); the patch is scoped to one conversion.
   **The two unsupervised tasks** have `annotation.labels` `none` (clustering) and `optional` (anomaly; a new project
   starts with the classes `normal` and `anomaly`, and `anomaly` is the positive one). Training never reads labels
@@ -121,8 +124,11 @@ for a leftover `pytest.exe` before re-running (Git Bash's `ps` cannot see native
   held to `sklearn.metrics` by tests), and the best epoch's `loss` is inertia per row, negative mean log-likelihood or
   mean `-score_samples`. Their output kinds are `cluster` (affinity per cluster, higher closer: probabilities or
   negated distances, cluster names `0..k-1`) and `anomaly` (score = `-decision_function`, above `threshold` 0 is an
-  anomaly). Only the Python and TypeScript devkits implement them (`client_kind` returns `cluster` / `anomaly`); the
-  manifest uses `clusters`, never `classes`, so no client softmaxes affinities. No augmentation for either.
+  anomaly). All six clients implement them (`client_kind` returns `cluster` / `anomaly`; C# `Anomaly`, Java
+  `anomaly`, Dart `anomaly` return a typed result, the others `{anomalyScore, isAnomaly}` from `predict`); the
+  manifest uses `clusters`, never `classes`, so no client softmaxes affinities. A table (`kind` `table`) is a
+  `{column: value}` record: `Predict(record)` in C#, `predict(Map, topK)` in Java, `predictRecord` in Dart, a form
+  in the PWA and Flutter apps. No augmentation for either.
   It is the **default backend for the four tabular tasks** (`default_for`, honoured by `registry.preferred_first`: the
   create-run list's first entry, and what a run uses when no backend is named). The PyTorch backend stays offered for them.
 - **The PyTorch backend (`plugins/backends/pytorch/`, id `pytorch`) is the code-defined general-purpose backend.** It trains
@@ -207,8 +213,7 @@ for a leftover `pytest.exe` before re-running (Git Bash's `ps` cannot see native
   the whole vocabulary. Every generated client re-implements the split and the lookup (`predict` takes the text itself, never
   a path; Java and Dart call it `predictText`), and they match the platform exactly on the token ids (Python, TypeScript,
   C#, Java, Dart) and to ~5e-5 in probability (the PWA in Chrome too; the Flutter ONNX session was never run). It is `kind`
-  `text` in `ReadmeVars` only when the manifest carries `textTokens`, so a scikit-learn text model keeps its
-  old README and `NotImplementedError`. Change the recipe in `text.py` and you must change all six clients.
+  `text` in `ReadmeVars` only when the manifest carries `textTokens`; a scikit-learn text model is `raw_text`. Change the recipe in `text.py` and you must change all six clients.
   The shared number report lives in `domain/regression_report.py`, beside the classification one.
   **Token classification is one more input kind, `words` (`tagging.py`, `WordsSpec`, `TaggerModel`)**, and `task: "tag"` in
   `names.json`. The data side is `domain/token_tags.py`: a text's words are `str.split()` (the same definition the
@@ -436,16 +441,19 @@ for a leftover `pytest.exe` before re-running (Git Bash's `ps` cannot see native
     `pwa/dataset_ops.js`, `csharp/DatasetOps.cs`, `java/DatasetOps.java`, `flutter/lib/dataset_ops.dart`), with a
     harness per language in `server/tests/client_harness/` that `tests/test_export_dataset_ops_clients.py` runs
     with bun, dotnet, javac and dart (a missing toolchain is skipped, so CI may run fewer than six). Only the ops a
-    client's modalities need are in its supported set: video ops are Python only, tabular ops Python and
-    TypeScript. Pillow's bicubic resize is ported in fixed-point arithmetic and must stay bit exact. Only Python
-    repeats the JPEG re-encode of a preprocessed JPEG, and the Java client does not apply an EXIF orientation. Run
+    client's modalities need are in its supported set: video ops are Python only, tabular ops in all six. Pillow's bicubic resize is ported in fixed-point arithmetic and must stay bit exact. Only Python
+    repeats the JPEG re-encode of a preprocessed JPEG. Java reads the EXIF orientation itself (ImageIO does not):
+    `DatasetOps.exifOrientation` parses a JPEG's APP1 or a PNG's eXIf and `orient` turns the pixels as Pillow's
+    `exif_transpose` does, checked against Pillow for all eight orientations by the harness. Run
     end to end: TypeScript (real onnxruntime-node and sharp), C#, Java and the PWA (in the Browser pane) with an
     image bundle, TypeScript also with a table; Flutter passes `flutter analyze` and its ops pass in plain Dart,
     but its app was never run.
 - **The generated clients are compiled and run in CI** (`tests/test_client_bundles.py`, marker `clients`, excluded from
-  the default run; job `clients` with `OMNITRAIN_REQUIRE_TOOLCHAINS=1`). TypeScript runs an image classifier, a
-  detector and the four table models; C# and Java the classifier and detector; the PWA runs its self-check in Chromium
-  (`web/e2e/pwa-bundle.spec.ts`, bundles via `CLIENT_BUNDLES_DIR`); Flutter only `flutter analyze`. The C# devkit pins
+  the default run; job `clients` with `OMNITRAIN_REQUIRE_TOOLCHAINS=1`). TypeScript, C# and Java run an image
+  classifier, a detector, the five scikit-learn table models (classifier, regressor, k-means, isolation forest, a table
+  with a text column) and a TF-IDF text model (`SKLEARN_MODELS`); the PWA runs its self-check on the same eight in
+  Chromium (`web/e2e/pwa-bundle.spec.ts`, bundles via `CLIENT_BUNDLES_DIR`); Flutter only `flutter analyze` (not
+  installed on the dev machine, so its table and raw-text code was only checked by `dart analyze` without packages). The C# devkit pins
   `SixLabors.ImageSharp` 3.1.x: 3.2.0 refuses to build without a Six Labors licence key.
 - **Admin switches are a filter, not a registry change.** `services/plugin_settings.is_enabled(kind, id, task)`
   is how a disabled backend, built-in model, export format, preprocessing/augmentation op or task is hidden and

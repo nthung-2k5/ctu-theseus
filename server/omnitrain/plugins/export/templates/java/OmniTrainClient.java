@@ -28,6 +28,13 @@
  *
  * A {@code text} input that carries a {@code tagWords} recipe and a {@code tags} output (token
  * classification) is supported too: {@link #tag} takes the text itself and returns a tag for every word.
+ *
+ * A {@code text} input that carries {@code textInput} (a scikit-learn text model, whose graph tokenises the text
+ * itself) takes the raw string: {@link #predictText} sends it as a [1, 1] string tensor.
+ *
+ * A table ({@code number} and {@code string} inputs, one per column) is supported: {@link #predict(Map, int)} takes a
+ * {column: value} map and returns class probabilities, {@code {"value": x}} for a regressor or the affinity of each
+ * cluster (higher is closer) for a clustering model; an anomaly detector is {@link #anomaly}.
  */
 import ai.onnxruntime.OnnxTensor;
 import ai.onnxruntime.OnnxValue;
@@ -423,9 +430,17 @@ public final class OmniTrainClient implements AutoCloseable {
     /** One word of a tagged text, the tag the model gave it and how sure it was (0..1). */
     public record TaggedWord(String token, String tag, double confidence) {}
 
+    /** An anomaly detector's answer: higher is more unusual, and above the model's threshold is an anomaly. */
+    public record AnomalyResult(double anomalyScore, boolean isAnomaly) {}
+
     private final OrtEnvironment env;
     private final OrtSession session;
     private final JsonNode inputSpec;
+    private final List<JsonNode> inputSpecs = new ArrayList<>();
+    /** The graph's tensor for each input, by the input's name in preprocessing.json. */
+    private final Map<String, String> onnxInputNames = new LinkedHashMap<>();
+    /** A scikit-learn text model: the raw string goes in, the graph tokenises it. */
+    private final boolean rawText;
     private final JsonNode outputSpec;
     private final String onnxInputName;
     private final String onnxOutputName;
@@ -444,21 +459,30 @@ public final class OmniTrainClient implements AutoCloseable {
         ObjectMapper mapper = new ObjectMapper();
         JsonNode manifest = mapper.readTree(preprocessingPath.toFile());
         this.inputSpec = manifest.get("inputs").get(0);
+        manifest.get("inputs").forEach(inputSpecs::add);
         this.outputSpec = manifest.get("outputs").get(0);
         JsonNode dataset = manifest.path("datasetPreprocessing");
         if (dataset.isObject()) {
             DatasetOps.checkRecipe(dataset.path("recipe").asText());
             for (JsonNode op : dataset.path("ops")) {
                 JsonNode params = op.path("params");
+                Map<String, double[]> state = new LinkedHashMap<>();
+                op.path("state").fields().forEachRemaining(column ->
+                        state.put(column.getKey(), new double[] {column.getValue().path(0).asDouble(), column.getValue().path(1).asDouble()}));
                 datasetOps.add(DatasetOps.op(op.path("id").asText(), params.path("width").asInt(),
                         params.path("height").asInt(), "fit".equals(params.path("mode").asText()),
-                        params.path("sampleRateHz").asInt()));
+                        params.path("sampleRateHz").asInt(), state));
             }
         }
 
         this.env = OrtEnvironment.getEnvironment();
         this.session = env.createSession(modelPath.toString(), new OrtSession.SessionOptions());
         this.onnxInputName = matchTensorName(session.getInputNames(), inputSpec.get("column").asText());
+        for (JsonNode spec : inputSpecs) {
+            String key = spec.path("name").asText(spec.path("column").asText());
+            onnxInputNames.put(key, matchTensorName(session.getInputNames(), key));
+        }
+        this.rawText = "text".equals(inputSpec.path("type").asText()) && inputSpec.has("textInput");
         this.onnxOutputName = matchTensorName(session.getOutputNames(), outputSpec.get("column").asText());
         this.audioRecipe = "audio".equals(inputSpec.path("type").asText()) && inputSpec.has("audioSpectrogram")
             ? AudioFrontEnd.Recipe.of(inputSpec.get("audioSpectrogram")) : null;
@@ -491,7 +515,23 @@ public final class OmniTrainClient implements AutoCloseable {
 
     /** A text classifier: use {@link #predictText}, which takes the text itself. */
     public boolean isText() {
-        return textRecipe != null;
+        return textRecipe != null || rawText;
+    }
+
+    /** A table model: {@link #predict(Map, int)} (or {@link #anomaly}) takes a {column: value} map. */
+    public boolean isTabular() {
+        String type = inputSpec.path("type").asText();
+        return inputSpecs.size() > 1 || "number".equals(type) || "string".equals(type);
+    }
+
+    /** What the model predicts, as preprocessing.json names it: category, number, cluster, anomaly, detections, tags. */
+    public String outputType() {
+        return outputSpec.path("type").asText();
+    }
+
+    /** An anomaly detector's line: a score above it is an anomaly. */
+    public double threshold() {
+        return outputSpec.path("threshold").asDouble(0);
     }
 
     /** An audio classifier: {@link #predict} takes the path of a WAV file. */
@@ -518,10 +558,11 @@ public final class OmniTrainClient implements AutoCloseable {
 
     /**
      * The image the model's own recipe starts from: the file as it is, or, when the snapshot preprocessed its images,
-     * its pixels after those steps. An EXIF orientation is not applied (ImageIO does not read it).
+     * its upright pixels (the file's EXIF orientation applied) after those steps.
      */
     private BufferedImage readImage(Path path) throws IOException {
-        BufferedImage original = ImageIO.read(path.toFile());
+        byte[] file = Files.readAllBytes(path);
+        BufferedImage original = ImageIO.read(new java.io.ByteArrayInputStream(file));
         if (original == null) throw new IOException("Could not decode image: " + path);
         if (datasetOps.stream().noneMatch(op -> op.id().startsWith("image_"))) return original;
         int width = original.getWidth(), height = original.getHeight();
@@ -542,7 +583,9 @@ public final class OmniTrainClient implements AutoCloseable {
                 }
             }
         }
-        DatasetOps.RgbImage done = DatasetOps.replayImage(new DatasetOps.RgbImage(width, height, pixels), datasetOps);
+        DatasetOps.RgbImage upright = DatasetOps.orient(
+                new DatasetOps.RgbImage(width, height, pixels), DatasetOps.exifOrientation(file));
+        DatasetOps.RgbImage done = DatasetOps.replayImage(upright, datasetOps);
         BufferedImage out = new BufferedImage(done.width(), done.height(), BufferedImage.TYPE_INT_RGB);
         for (int y = 0; y < done.height(); y++) {
             for (int x = 0; x < done.width(); x++) {
@@ -811,6 +854,9 @@ public final class OmniTrainClient implements AutoCloseable {
         if (isDetector()) {
             throw new UnsupportedOperationException("This model is an object detector: call detect(), which returns boxes.");
         }
+        if (isTabular()) {
+            throw new UnsupportedOperationException("This model takes a table row: call predict(Map, topK).");
+        }
         if (isAudio()) return classifyAudio(imagePath, topK);
         if (isText()) {
             throw new UnsupportedOperationException("This model takes text: call predictText(text, topK).");
@@ -843,12 +889,16 @@ public final class OmniTrainClient implements AutoCloseable {
 
     /** Class probabilities of a text: the logits of its one row through a softmax, sorted descending. */
     public Map<String, Double> predictText(String text, int topK) throws OrtException {
-        if (textRecipe == null) {
+        if (!isText()) {
             throw new UnsupportedOperationException("This model does not take text: call predict() with a file path.");
         }
-        long[] ids = TextFrontEnd.tokenIds(DatasetOps.replayText(text, datasetOps), textRecipe);
+        text = DatasetOps.replayText(text, datasetOps);
         float[] logits;
-        try (OnnxTensor tensor = OnnxTensor.createTensor(env, java.nio.LongBuffer.wrap(ids), new long[] {1, ids.length});
+        // Word ids by the recipe, or (a scikit-learn model, whose graph tokenises) the text itself as a [1, 1] string tensor.
+        long[] ids = rawText ? null : TextFrontEnd.tokenIds(text, textRecipe);
+        try (OnnxTensor tensor = rawText
+                    ? OnnxTensor.createTensor(env, new String[][] {{text}})
+                    : OnnxTensor.createTensor(env, java.nio.LongBuffer.wrap(ids), new long[] {1, ids.length});
              OrtSession.Result result = session.run(Collections.singletonMap(onnxInputName, tensor))) {
             OnnxValue outputValue = result.get(onnxOutputName)
                 .orElseThrow(() -> new IllegalStateException("Session produced no output named '" + onnxOutputName + "'"));
@@ -949,7 +999,162 @@ public final class OmniTrainClient implements AutoCloseable {
         return out;
     }
 
+    // -- Tables ------------------------------------------------------------------------------------------------------
+
+    /**
+     * A text column's value as the platform stored it: a whole number without ".0" (7.0 is "7"), any other number in its
+     * shortest round-trip form, a boolean as "true"/"false", a missing or blank value as the manifest's {@code missing}.
+     */
+    private static String columnText(Object value, JsonNode spec) {
+        String missing = spec.path("missing").asText("");
+        if (value == null) return missing;
+        if (value instanceof String text) return text.isBlank() ? missing : text;
+        if (value instanceof Boolean b) return b ? "true" : "false";
+        if (value instanceof Double || value instanceof Float) {
+            double d = ((Number) value).doubleValue();
+            if (Double.isNaN(d)) return missing;
+            if (Math.floor(d) == d && Math.abs(d) < 1e15) return Long.toString((long) d);
+            return pythonRepr(d);
+        }
+        return value.toString();
+    }
+
+    /**
+     * Python's {@code repr} of a float: the shortest digits that read back as the same number, positional from 1e-4 up
+     * to 1e16 (with ".0" when whole), else "d.ddde+XX". The platform spells a number in a text column this way.
+     */
+    static String pythonRepr(double d) {
+        if (Double.isInfinite(d)) return d > 0 ? "inf" : "-inf";
+        String r = Double.toString(Math.abs(d)); // the shortest round-trip digits (JDK 19 and later)
+        int exponent = 0;
+        int e = r.indexOf('E');
+        if (e >= 0) {
+            exponent = Integer.parseInt(r.substring(e + 1));
+            r = r.substring(0, e);
+        }
+        int dot = r.indexOf('.');
+        String whole = dot < 0 ? r : r.substring(0, dot);
+        String fraction = dot < 0 ? "" : r.substring(dot + 1);
+        String lead = whole.replaceFirst("^0+", "");
+        int point = lead.isEmpty()
+            ? exponent - (fraction.length() - fraction.replaceFirst("^0+", "").length())
+            : lead.length() + exponent;
+        String digits = (whole + fraction).replaceFirst("^0+", "").replaceFirst("0+$", "");
+        if (digits.isEmpty()) return d < 0 || 1 / d < 0 ? "-0.0" : "0.0";
+        int scientific = point - 1;
+        String body;
+        if (scientific < -4 || scientific >= 16) {
+            body = digits.charAt(0) + (digits.length() > 1 ? "." + digits.substring(1) : "") + "e"
+                + (scientific < 0 ? "-" : "+") + String.format("%02d", Math.abs(scientific));
+        } else if (point <= 0) {
+            body = "0." + "0".repeat(-point) + digits;
+        } else if (point >= digits.length()) {
+            body = digits + "0".repeat(point - digits.length()) + ".0";
+        } else {
+            body = digits.substring(0, point) + "." + digits.substring(point);
+        }
+        return (d < 0 ? "-" : "") + body;
+    }
+
+    /** A number column's value, scaled as {@code numberNormalization} says (the scikit-learn graphs scale inside). */
+    private static float columnNumber(Object value, JsonNode spec) {
+        double x;
+        if (value == null) x = Double.NaN; // a missing number is NaN, which the graph fills in as training did
+        else if (value instanceof Number n) x = n.doubleValue();
+        else if (value instanceof Boolean b) x = b ? 1 : 0;
+        else {
+            try {
+                x = Double.parseDouble(value.toString().strip());
+            } catch (NumberFormatException error) {
+                throw new IllegalArgumentException("'" + value + "' in column '" + spec.path("column").asText() + "' is not a number");
+            }
+        }
+        JsonNode norm = spec.path("numberNormalization");
+        if (norm.isObject()) {
+            String type = norm.path("type").asText();
+            if ("zscore".equals(type) && norm.path("std").asDouble(0) != 0) {
+                x = (x - norm.path("mean").asDouble(0)) / norm.path("std").asDouble();
+            } else if ("minmax".equals(type) && norm.has("min") && norm.has("max")) {
+                double span = norm.path("max").asDouble() - norm.path("min").asDouble();
+                x = span != 0 ? (x - norm.path("min").asDouble()) / span : 0;
+            } else if ("log1p".equals(type)) {
+                x = Math.log1p(x);
+            } else if ("iq".equals(type) && norm.has("q2")) {
+                double span = norm.path("q3").asDouble(0) - norm.path("q1").asDouble(0);
+                x = span != 0 ? (x - norm.path("q2").asDouble()) / span : x - norm.path("q2").asDouble();
+            }
+            // Any other type is passed through unchanged: check preprocessing.json's numberNormalization.
+        }
+        return (float) x;
+    }
+
+    /** The model's raw output for one row: one 1-D tensor of length 1 per column. */
+    private float[] runRecord(Map<String, ?> record) throws OrtException {
+        if (!isTabular()) {
+            throw new UnsupportedOperationException("This model does not take a table row: call predict() with a path or text.");
+        }
+        Map<String, Object> row = DatasetOps.replayRecord(record, datasetOps);
+        Map<String, OnnxTensor> feed = new LinkedHashMap<>();
+        try {
+            for (JsonNode spec : inputSpecs) {
+                String column = spec.path("column").asText();
+                String name = onnxInputNames.get(spec.path("name").asText(column));
+                String type = spec.path("type").asText();
+                if ("string".equals(type)) {
+                    feed.put(name, OnnxTensor.createTensor(env, new String[] {columnText(row.get(column), spec)}));
+                } else if ("number".equals(type)) {
+                    if (!row.containsKey(column)) throw new IllegalArgumentException("Missing required field '" + column + "'");
+                    feed.put(name, OnnxTensor.createTensor(env, new float[] {columnNumber(row.get(column), spec)}));
+                } else {
+                    throw new UnsupportedOperationException(
+                        "No preprocessing implemented for input type '" + type + "' in a multi-input model. " +
+                        "See preprocessing.json and adapt this client.");
+                }
+            }
+            try (OrtSession.Result result = session.run(feed)) {
+                OnnxValue outputValue = result.get(onnxOutputName)
+                    .orElseThrow(() -> new IllegalStateException("Session produced no output named '" + onnxOutputName + "'"));
+                return flatten(outputValue.getValue());
+            }
+        } finally {
+            for (OnnxTensor tensor : feed.values()) tensor.close();
+        }
+    }
+
+    /**
+     * A table model's answer for one row ({column: value}; a number, a string, a boolean or null): {@code {className:
+     * probability}} sorted descending, {@code {"value": x}} for a regressor, or {@code {cluster: affinity}} closest first
+     * for a clustering model. An anomaly detector is {@link #anomaly}.
+     */
+    public Map<String, Double> predict(Map<String, ?> record, int topK) throws OrtException {
+        if ("anomaly".equals(outputType())) {
+            throw new UnsupportedOperationException("This model is an anomaly detector: call anomaly(), which returns its score.");
+        }
+        return decode(runRecord(record), topK);
+    }
+
+    /** An anomaly detector's score for one row (higher is more unusual) and whether it is above the threshold. */
+    public AnomalyResult anomaly(Map<String, ?> record) throws OrtException {
+        if (!"anomaly".equals(outputType())) {
+            throw new UnsupportedOperationException("This model is not an anomaly detector: call predict().");
+        }
+        double score = runRecord(record)[0];
+        return new AnomalyResult(Math.round(score * 10000.0) / 10000.0, score > threshold());
+    }
+
     private Map<String, Double> decode(float[] logits, int topK) {
+        if ("cluster".equals(outputType())) {
+            // One affinity per cluster, higher is closer: no softmax.
+            List<Map.Entry<String, Float>> ranked = new ArrayList<>();
+            JsonNode clusters = outputSpec.path("clusters");
+            for (int i = 0; i < clusters.size(); i++) ranked.add(Map.entry(clusters.get(i).asText(), logits[i]));
+            ranked.sort((a, b) -> Float.compare(b.getValue(), a.getValue()));
+            LinkedHashMap<String, Double> out = new LinkedHashMap<>();
+            for (int i = 0; i < Math.min(topK, ranked.size()); i++) {
+                out.put(ranked.get(i).getKey(), Math.round(ranked.get(i).getValue() * 10000.0) / 10000.0);
+            }
+            return out;
+        }
         JsonNode classesNode = outputSpec.get("classes");
         if (classesNode != null && classesNode.isArray() && classesNode.size() == logits.length) {
             float[] probs = softmax(logits);

@@ -29,6 +29,13 @@
 // A `text` input that carries a `tagWords` recipe and a `tags` output (token classification) is
 // supported too: `tag()` takes the text itself and returns a tag for every word.
 //
+// A `text` input that carries `textInput` (a scikit-learn text model, whose graph tokenises the text itself) takes
+// the raw string: `predictText()` sends it as a [1, 1] string tensor.
+//
+// A table (`number` and `string` inputs, one per column) is supported: `predictRecord()` takes a {column: value} map
+// and returns class probabilities, {"value": x} for a regressor or the affinity of each cluster (higher is closer)
+// for a clustering model; an anomaly detector is `anomaly()`.
+//
 // model.onnx / preprocessing.json are loaded as Flutter assets (declared in
 // pubspec.yaml under assets/), not filesystem paths — that's why this client
 // reads them through rootBundle rather than dart:io.
@@ -310,6 +317,10 @@ class PreprocessingInput {
   PreprocessingInput({
     required this.type,
     required this.column,
+    this.name = '',
+    this.missing = '',
+    this.numberNormalization,
+    this.rawText = false,
     this.audio,
     this.text,
     this.tags,
@@ -326,6 +337,10 @@ class PreprocessingInput {
     return PreprocessingInput(
       type: json['type'] as String,
       column: json['column'] as String,
+      name: json['name'] as String? ?? json['column'] as String,
+      missing: json['missing'] as String? ?? '',
+      numberNormalization: json['numberNormalization'] as Map<String, dynamic>?,
+      rawText: json['textInput'] != null,
       audio: json['audioSpectrogram'] == null
           ? null
           : AudioRecipe.fromJson(json['audioSpectrogram'] as Map<String, dynamic>),
@@ -344,6 +359,13 @@ class PreprocessingInput {
 
   final String type;
   final String column;
+  final String name;
+  /// A table's `string` column: what a missing value is sent as.
+  final String missing;
+  /// A number column's `numberNormalization`: a scaling the graph does not do itself.
+  final Map<String, dynamic>? numberNormalization;
+  /// `textInput`: a scikit-learn text model, whose graph tokenises the raw string itself.
+  final bool rawText;
   /// `audioSpectrogram`, for an audio classifier.
   final AudioRecipe? audio;
   /// `textTokens`, for a text classifier.
@@ -365,6 +387,8 @@ class PreprocessingOutput {
     required this.column,
     this.type = '',
     this.classes,
+    this.clusters,
+    this.threshold = 0,
     this.confidenceThreshold = 0.25,
     this.iouThreshold = 0.7,
   });
@@ -375,6 +399,8 @@ class PreprocessingOutput {
       column: json['column'] as String,
       type: json['type'] as String? ?? '',
       classes: (json['classes'] as List?)?.map((e) => e as String).toList(),
+      clusters: (json['clusters'] as List?)?.map((e) => e as String).toList(),
+      threshold: (json['threshold'] as num?)?.toDouble() ?? 0,
       confidenceThreshold: (yolo?['confidenceThreshold'] as num?)?.toDouble() ?? 0.25,
       iouThreshold: (yolo?['iouThreshold'] as num?)?.toDouble() ?? 0.7,
     );
@@ -383,6 +409,10 @@ class PreprocessingOutput {
   final String column;
   final String type;
   final List<String>? classes;
+  /// A clustering model's cluster names, in the order of its output.
+  final List<String>? clusters;
+  /// An anomaly detector's line: a score above it is an anomaly.
+  final double threshold;
   /// `yoloOutput` defaults of a detector.
   final double confidenceThreshold;
   final double iouThreshold;
@@ -800,8 +830,68 @@ List<double> _softmax(List<double> logits) {
   return exp.map((v) => v / sum).toList();
 }
 
+/// An anomaly detector's answer: higher is more unusual, and above the model's threshold is an anomaly.
+class AnomalyResult {
+  const AnomalyResult(this.anomalyScore, this.isAnomaly);
+  final double anomalyScore;
+  final bool isAnomaly;
+}
+
+/// Python's `repr` of a float: the shortest digits that read back as the same number, positional from 1e-4 up to
+/// 1e16 (with ".0" when whole), else "d.ddde+XX". The platform spells a number in a text column this way.
+String pythonRepr(double d) {
+  if (d.isInfinite) return d > 0 ? 'inf' : '-inf';
+  var r = d.abs().toString(); // the shortest round-trip digits
+  var exponent = 0;
+  final e = r.indexOf('e');
+  if (e >= 0) {
+    exponent = int.parse(r.substring(e + 1));
+    r = r.substring(0, e);
+  }
+  final dot = r.indexOf('.');
+  final whole = dot < 0 ? r : r.substring(0, dot);
+  final fraction = dot < 0 ? '' : r.substring(dot + 1);
+  final lead = whole.replaceFirst(RegExp('^0+'), '');
+  final point = lead.isEmpty
+      ? exponent - (fraction.length - fraction.replaceFirst(RegExp('^0+'), '').length)
+      : lead.length + exponent;
+  final digits = (whole + fraction).replaceFirst(RegExp('^0+'), '').replaceFirst(RegExp(r'0+$'), '');
+  if (digits.isEmpty) return d.isNegative ? '-0.0' : '0.0';
+  final scientific = point - 1;
+  String body;
+  if (scientific < -4 || scientific >= 16) {
+    body = '${digits[0]}${digits.length > 1 ? '.${digits.substring(1)}' : ''}e'
+        '${scientific < 0 ? '-' : '+'}${scientific.abs().toString().padLeft(2, '0')}';
+  } else if (point <= 0) {
+    body = '0.${'0' * -point}$digits';
+  } else if (point >= digits.length) {
+    body = '$digits${'0' * (point - digits.length)}.0';
+  } else {
+    body = '${digits.substring(0, point)}.${digits.substring(point)}';
+  }
+  return '${d < 0 ? '-' : ''}$body';
+}
+
+/// A text column's value as the platform stored it: a whole number without ".0" (7.0 is "7"), any other number as
+/// Python spells it, a bool as "true"/"false", a missing or blank value as the manifest's `missing`.
+String columnText(Object? value, String missing) {
+  if (value == null) return missing;
+  if (value is String) return value.trim().isEmpty ? missing : value;
+  if (value is bool) return value ? 'true' : 'false';
+  if (value is int) return value.toString();
+  if (value is double) {
+    if (value.isNaN) return missing;
+    if (value == value.floorToDouble() && value.abs() < 1e15) return value.toInt().toString();
+    return pythonRepr(value);
+  }
+  return value.toString();
+}
+
 class OmniTrainClient {
   late OrtSession _session;
+  late List<PreprocessingInput> _inputSpecs;
+  /// The graph's tensor for each input, by the input's name in preprocessing.json.
+  final Map<String, String> _onnxInputNames = {};
   /// The snapshot's preprocessing (dataset_ops.dart), applied to every input before the model's own recipe.
   List<DatasetOp> _ops = const [];
   late PreprocessingInput _inputSpec;
@@ -816,7 +906,19 @@ class OmniTrainClient {
   bool get isAudio => _inputSpec.type == 'audio' && _inputSpec.audio != null;
 
   /// A text classifier: use [predictText], which takes the text itself.
-  bool get isText => _inputSpec.type == 'text' && _inputSpec.text != null;
+  bool get isText => _inputSpec.type == 'text' && (_inputSpec.text != null || _inputSpec.rawText);
+
+  /// A table model: use [predictRecord] (or [anomaly]), which takes a {column: value} map.
+  bool get isTabular => _inputSpecs.length > 1 || _inputSpec.type == 'number' || _inputSpec.type == 'string';
+
+  /// The columns a table model reads, and whether each takes a number (else text), in the model's order.
+  List<(String, bool)> get columns => [for (final spec in _inputSpecs) (spec.column, spec.type == 'number')];
+
+  /// What the model predicts, as preprocessing.json names it: category, number, cluster, anomaly, detections, tags.
+  String get outputType => _outputSpec.type;
+
+  /// An anomaly detector's line: a score above it is an anomaly.
+  double get threshold => _outputSpec.threshold;
 
   /// A token classifier: use [tag], which takes the text itself and returns a tag for every word.
   bool get isTagger => _inputSpec.type == 'text' && _inputSpec.tags != null && _outputSpec.type == 'tags';
@@ -826,7 +928,10 @@ class OmniTrainClient {
     String preprocessingAssetPath = 'assets/preprocessing.json',
   }) async {
     final manifestJson = jsonDecode(await rootBundle.loadString(preprocessingAssetPath)) as Map<String, dynamic>;
-    _inputSpec = PreprocessingInput.fromJson((manifestJson['inputs'] as List).first as Map<String, dynamic>);
+    _inputSpecs = [
+      for (final input in manifestJson['inputs'] as List) PreprocessingInput.fromJson(input as Map<String, dynamic>),
+    ];
+    _inputSpec = _inputSpecs.first;
     _outputSpec = PreprocessingOutput.fromJson((manifestJson['outputs'] as List).first as Map<String, dynamic>);
 
     _ops = datasetOps(manifestJson);
@@ -834,6 +939,9 @@ class OmniTrainClient {
     final modelBytes = (await rootBundle.load(modelAssetPath)).buffer.asUint8List();
     _session = OrtSession.fromBuffer(modelBytes, OrtSessionOptions());
     _onnxInputName = _matchTensorName(_session.inputNames, _inputSpec.column);
+    for (final spec in _inputSpecs) {
+      _onnxInputNames[spec.name] = _matchTensorName(_session.inputNames, spec.name);
+    }
     _onnxOutputName = _matchTensorName(_session.outputNames, _outputSpec.column);
     if (isAudio && _inputSpec.audio!.recipe != 'log_mel_v1') {
       throw UnsupportedError(
@@ -841,7 +949,7 @@ class OmniTrainClient {
         'See preprocessing.json inputs[0].audioSpectrogram and adapt this client.',
       );
     }
-    if (isText && _inputSpec.text!.recipe != 'word_ids_v1') {
+    if (isText && _inputSpec.text != null && _inputSpec.text!.recipe != 'word_ids_v1') {
       throw UnsupportedError(
         "Unknown text recipe '${_inputSpec.text!.recipe}'. "
         'See preprocessing.json inputs[0].textTokens and adapt this client.',
@@ -879,21 +987,119 @@ class OmniTrainClient {
     if (!isText) {
       throw UnsupportedError('This model does not take text: call predict() with the bytes of a file.');
     }
-    final recipe = _inputSpec.text!;
-    final ids = textTokenIds(replayText(text, _ops), recipe);
-    final inputTensor = OrtValueTensor.createTensorWithDataList(ids, [1, recipe.maxTokens]);
+    final recipe = _inputSpec.text;
+    final replayed = replayText(text, _ops);
+    // Word ids by the recipe, or (a scikit-learn model, whose graph tokenises) the text itself as a [1, 1] string tensor.
+    final inputTensor = recipe != null
+        ? OrtValueTensor.createTensorWithDataList(textTokenIds(replayed, recipe), [1, recipe.maxTokens])
+        : OrtValueTensor.createTensorWithDataList(<String>[replayed], [1, 1]);
+    return _decode(await _run({_onnxInputName: inputTensor}), topK);
+  }
+
+  /// Runs the graph on these inputs (released afterwards) and returns its output, flattened.
+  Future<List<double>> _run(Map<String, OrtValueTensor> inputs) async {
     final runOptions = OrtRunOptions();
-    final outputs = await _session.runAsync(runOptions, {_onnxInputName: inputTensor}, [_onnxOutputName]);
+    final outputs = await _session.runAsync(runOptions, inputs, [_onnxOutputName]);
     final raw = outputs?.first?.value;
-    inputTensor.release();
+    for (final tensor in inputs.values) {
+      tensor.release();
+    }
     runOptions.release();
     outputs?.first?.release();
+    return _flatten(raw);
+  }
 
-    final probs = _softmax(_flatten(raw));
-    final classes = _outputSpec.classes ?? const <String>[];
-    final ranked = List.generate(classes.length, (i) => MapEntry(classes[i], probs[i]))
-      ..sort((a, b) => b.value.compareTo(a.value));
-    return {for (final e in ranked.take(topK)) e.key: (e.value * 10000).round() / 10000};
+  /// The model's output for one example: `{className: probability}` (softmax, most likely first),
+  /// `{cluster: affinity}` (closest first, no softmax) or `{"value": x}`.
+  Map<String, double> _decode(List<double> logits, int topK) {
+    Map<String, double> ranked(List<String> names, List<double> values) {
+      final pairs = List.generate(names.length, (i) => MapEntry(names[i], values[i]))
+        ..sort((a, b) => b.value.compareTo(a.value));
+      return {for (final e in pairs.take(topK)) e.key: (e.value * 10000).round() / 10000};
+    }
+
+    if (_outputSpec.type == 'cluster') return ranked(_outputSpec.clusters ?? const [], logits);
+    final classes = _outputSpec.classes;
+    if (classes != null && classes.isNotEmpty && classes.length == logits.length) return ranked(classes, _softmax(logits));
+    return {'value': logits.isNotEmpty ? logits[0] : 0.0};
+  }
+
+  /// A number column's value, scaled as `numberNormalization` says (the scikit-learn graphs scale inside).
+  static double _columnNumber(Object? value, PreprocessingInput spec) {
+    // A missing number is NaN, which the graph fills in as training did.
+    var x = switch (value) {
+      null => double.nan,
+      num n => n.toDouble(),
+      bool b => b ? 1.0 : 0.0,
+      String text when text.trim().isEmpty => double.nan,
+      String text => double.tryParse(text.trim()) ??
+          (throw FormatException("'$text' in column '${spec.column}' is not a number")),
+      _ => throw FormatException("'$value' in column '${spec.column}' is not a number"),
+    };
+    final norm = spec.numberNormalization;
+    if (norm != null) {
+      double? n(String key) => (norm[key] as num?)?.toDouble();
+      final type = norm['type'];
+      if (type == 'zscore' && (n('std') ?? 0) != 0) {
+        x = (x - (n('mean') ?? 0)) / n('std')!;
+      } else if (type == 'minmax' && n('min') != null && n('max') != null) {
+        final span = n('max')! - n('min')!;
+        x = span != 0 ? (x - n('min')!) / span : 0;
+      } else if (type == 'log1p') {
+        x = math.log(1 + x);
+      } else if (type == 'iq' && n('q2') != null) {
+        final span = (n('q3') ?? 0) - (n('q1') ?? 0);
+        x = span != 0 ? (x - n('q2')!) / span : x - n('q2')!;
+      }
+      // Any other type is passed through unchanged: check preprocessing.json's numberNormalization.
+    }
+    return x;
+  }
+
+  /// The model's raw output for one row: one 1-D tensor of length 1 per column.
+  Future<List<double>> _runRecord(Map<String, Object?> record) async {
+    if (!isTabular) {
+      throw UnsupportedError('This model does not take a table row: call predict() or predictText().');
+    }
+    final row = _ops.isEmpty ? record : replayRecord(record, _ops);
+    final inputs = <String, OrtValueTensor>{};
+    for (final spec in _inputSpecs) {
+      final name = _onnxInputNames[spec.name]!;
+      if (spec.type == 'string') {
+        inputs[name] = OrtValueTensor.createTensorWithDataList(<String>[columnText(row[spec.column], spec.missing)], [1]);
+      } else if (spec.type == 'number') {
+        if (!row.containsKey(spec.column)) throw ArgumentError("Missing required field '${spec.column}'");
+        inputs[name] = OrtValueTensor.createTensorWithDataList(
+          Float32List.fromList([_columnNumber(row[spec.column], spec)]),
+          [1],
+        );
+      } else {
+        throw UnsupportedError(
+          "No preprocessing implemented for input type '${spec.type}' in a multi-input model. "
+          'See preprocessing.json and adapt this client.',
+        );
+      }
+    }
+    return _run(inputs);
+  }
+
+  /// A table model's answer for one row ({column: value}; a number, a string, a bool or null): `{className:
+  /// probability}` sorted descending, `{"value": x}` for a regressor, or `{cluster: affinity}` closest first for a
+  /// clustering model. An anomaly detector is [anomaly].
+  Future<Map<String, double>> predictRecord(Map<String, Object?> record, {int topK = 5}) async {
+    if (_outputSpec.type == 'anomaly') {
+      throw UnsupportedError('This model is an anomaly detector: call anomaly(), which returns its score.');
+    }
+    return _decode(await _runRecord(record), topK);
+  }
+
+  /// An anomaly detector's score for one row (higher is more unusual) and whether it is above the threshold.
+  Future<AnomalyResult> anomaly(Map<String, Object?> record) async {
+    if (_outputSpec.type != 'anomaly') {
+      throw UnsupportedError('This model is not an anomaly detector: call predictRecord().');
+    }
+    final score = (await _runRecord(record))[0];
+    return AnomalyResult((score * 10000).round() / 10000, score > _outputSpec.threshold);
   }
 
   /// The recording as a batch of spectrograms, `[windows, 1, bands, frames]` flattened, by `audioSpectrogram`.
@@ -1097,6 +1303,7 @@ class OmniTrainClient {
     if (isDetector) {
       throw UnsupportedError('This model is an object detector: call detect(), which returns boxes.');
     }
+    if (isTabular) throw UnsupportedError('This model takes a table row: call predictRecord(row).');
     if (isAudio) return _classifyAudio(imageBytes, topK);
     if (isText) throw UnsupportedError('This model takes text: call predictText(text).');
     if (isTagger) throw UnsupportedError('This model tags every word of a text: call tag(text), which returns a tag for each.');
@@ -1110,23 +1317,7 @@ class OmniTrainClient {
     final (width, height) = _imageDims;
     final chw = _preprocessImage(imageBytes);
     final inputTensor = OrtValueTensor.createTensorWithDataList(chw, [1, 3, height, width]);
-    final runOptions = OrtRunOptions();
-
-    final outputs = await _session.runAsync(runOptions, {_onnxInputName: inputTensor}, [_onnxOutputName]);
-    final raw = outputs?.first?.value;
-    inputTensor.release();
-    runOptions.release();
-    outputs?.first?.release();
-
-    final logits = _flatten(raw);
-    final classes = _outputSpec.classes;
-    if (classes != null && classes.length == logits.length) {
-      final probs = _softmax(logits);
-      final ranked = List.generate(classes.length, (i) => MapEntry(classes[i], probs[i]))
-        ..sort((a, b) => b.value.compareTo(a.value));
-      return {for (final e in ranked.take(topK)) e.key: (e.value * 10000).round() / 10000};
-    }
-    return {'value': logits.isNotEmpty ? logits[0] : 0.0};
+    return _decode(await _run({_onnxInputName: inputTensor}), topK);
   }
 
   void dispose() {

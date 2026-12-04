@@ -13,15 +13,17 @@ namespace OmniTrainExport;
 /// <summary>Interleaved 8-bit RGB.</summary>
 public sealed record RgbImage(int Width, int Height, byte[] Data);
 
-/// <summary>One step: its id and the parameters that step uses.</summary>
-public sealed record DatasetOp(string Id, int Width = 0, int Height = 0, bool Fit = false, int SampleRate = 0);
+/// <summary>One step: its id, the parameters that step uses and, for a table op, what it was fitted to per column.</summary>
+public sealed record DatasetOp(
+    string Id, int Width = 0, int Height = 0, bool Fit = false, int SampleRate = 0,
+    IReadOnlyDictionary<string, double[]>? State = null);
 
 public static class DatasetOps
 {
     private static readonly HashSet<string> Supported = new(StringComparer.Ordinal)
     {
         "image_resize", "image_grayscale", "text_lowercase", "text_normalize_whitespace", "audio_resample",
-        "audio_to_mono",
+        "audio_to_mono", "tabular_standardize", "tabular_min_max",
     };
 
     /// <summary>
@@ -43,7 +45,14 @@ public static class DatasetOps
             var parameters = entry.GetProperty("params");
             int Number(string key) => parameters.TryGetProperty(key, out var v) ? v.GetInt32() : 0;
             var fit = parameters.TryGetProperty("mode", out var mode) && mode.GetString() == "fit";
-            ops.Add(new DatasetOp(id, Number("width"), Number("height"), fit, Number("sampleRateHz")));
+            Dictionary<string, double[]>? state = null;
+            if (entry.TryGetProperty("state", out var fitted) && fitted.ValueKind == JsonValueKind.Object)
+            {
+                state = new Dictionary<string, double[]>(StringComparer.Ordinal);
+                foreach (var column in fitted.EnumerateObject())
+                    state[column.Name] = column.Value.EnumerateArray().Select(v => v.GetDouble()).ToArray();
+            }
+            ops.Add(new DatasetOp(id, Number("width"), Number("height"), fit, Number("sampleRateHz"), state));
         }
         return ops;
     }
@@ -280,5 +289,57 @@ public static class DatasetOps
             .Select(c => c.Select(v => (short)(Math.Clamp(v, -1f, 1f) * 32767f) / 32767f).ToArray())
             .ToArray();
         return (stored, rate);
+    }
+
+    // -- Tables ------------------------------------------------------------------------------------------------------
+
+    private static readonly System.Text.RegularExpressions.Regex DecimalPattern =
+        new(@"^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>A number of any .NET numeric type as a double; null for anything else (a bool is not a number).</summary>
+    public static double? AsNumber(object? value) => value switch
+    {
+        double d => d,
+        float f => f,
+        int i => i,
+        long l => l,
+        decimal m => (double)m,
+        short s => s,
+        byte b => b,
+        _ => null,
+    };
+
+    /// <summary>
+    /// One row after the ops. A number given as text is read as a number for the columns an op was fitted on, so it
+    /// cannot reach the model unscaled. Values are numbers, strings, bools or null.
+    /// </summary>
+    public static Dictionary<string, object?> ReplayRecord(IReadOnlyDictionary<string, object?> record, IEnumerable<DatasetOp> ops)
+    {
+        var steps = ops.ToList();
+        var output = new Dictionary<string, object?>(record, StringComparer.Ordinal);
+        var fitted = steps.Where(op => op.State is not null).SelectMany(op => op.State!.Keys).ToHashSet(StringComparer.Ordinal);
+        foreach (var (key, value) in record)
+        {
+            if (fitted.Contains(key) && value is string text && DecimalPattern.IsMatch(text.Trim()))
+                output[key] = double.Parse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture);
+        }
+        foreach (var op in steps)
+        {
+            if (op.State is null) continue;
+            foreach (var key in output.Keys.ToList())
+            {
+                if (AsNumber(output[key]) is not { } value || !double.IsFinite(value) || !op.State.TryGetValue(key, out var fit)) continue;
+                double first = fit[0], second = fit[1];
+                if (op.Id == "tabular_standardize")
+                {
+                    if (second > 0) output[key] = (value - first) / second;
+                }
+                else if (op.Id == "tabular_min_max")
+                {
+                    if (second > first) output[key] = (value - first) / (second - first);
+                }
+            }
+        }
+        return output;
     }
 }

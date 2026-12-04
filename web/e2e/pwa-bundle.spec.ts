@@ -7,6 +7,18 @@ import path from 'node:path'
 import { expect, test } from '@playwright/test'
 
 const ROOT = process.env.PWA_BUNDLE_DIR
+// The bundles test_client_bundles.py writes: an image classifier, a detector, the scikit-learn table models and a
+// TF-IDF text model.
+const PWA_BUNDLES = [
+  'pwa-image',
+  'pwa-detector',
+  'pwa-classifier',
+  'pwa-ridge',
+  'pwa-kmeans',
+  'pwa-isolation_forest',
+  'pwa-text_columns',
+  'pwa-sklearn_text',
+]
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html',
@@ -17,6 +29,7 @@ const TYPES: Record<string, string> = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
+  '.txt': 'text/plain; charset=utf-8',
   '.onnx': 'application/octet-stream',
 }
 
@@ -43,7 +56,7 @@ async function serve(folder: string): Promise<Server> {
 test.describe('exported PWA bundles', () => {
   test.skip(!ROOT, 'set PWA_BUNDLE_DIR to the bundles written by server/tests/test_client_bundles.py')
 
-  for (const name of ['pwa-image', 'pwa-detector']) {
+  for (const name of PWA_BUNDLES) {
     test(`${name} passes its own self-check`, async ({ page }) => {
       const server = await serve(path.resolve(ROOT ?? '', name))
       try {

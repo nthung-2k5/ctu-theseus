@@ -24,19 +24,28 @@
  * supported too: `predict()` takes the text and returns `[{token, tag, confidence}]`, one per word;
  * the page shows a text box and a line per word.
  *
+ * A `text` input that carries `textInput` (a scikit-learn text model, whose graph tokenises the text itself) takes the
+ * raw string, sent as a [1, 1] string tensor.
+ *
+ * A table (`number` and `string` inputs, one per column) is supported: `predict()` takes a {column: value} object and
+ * returns {className: probability}, {value} for a regressor, {cluster: affinity} (higher is closer) for a clustering
+ * model or {anomalyScore, isAnomaly} for an anomaly detector; the page shows a field per column.
+ *
  * When preprocessing.json has `datasetPreprocessing`, the training snapshot was preprocessed, and every input goes
  * through the same steps first (dataset_ops.js).
  */
 
-import { datasetOps, replayAudio, replayImage, replayText } from './dataset_ops.js'
+import { datasetOps, replayAudio, replayImage, replayRecord, replayText } from './dataset_ops.js'
 
 const HERE = new URL('.', import.meta.url)
 
 let session = null
 let ops = [] // the snapshot's preprocessing, applied to every input first
 let inputSpec = null
+let inputSpecs = []
 let outputSpec = null
 let onnxInputName = null
+let onnxInputNames = {} // the graph's tensor for each input, by the input's name in preprocessing.json
 let onnxOutputName = null
 
 function matchTensorName(candidates, preferred) {
@@ -361,7 +370,12 @@ function isAudio() {
 
 /** A text classifier: `predict()` takes the text itself. */
 function isText() {
-  return inputSpec?.type === 'text' && inputSpec.textTokens !== undefined
+  return inputSpec?.type === 'text' && (inputSpec.textTokens !== undefined || inputSpec.textInput !== undefined)
+}
+
+/** A table model: `predict()` takes a {column: value} object. */
+function isTabular() {
+  return inputSpecs.length > 1 || inputSpec?.type === 'number' || inputSpec?.type === 'string'
 }
 
 let textSeparators = null
@@ -457,17 +471,85 @@ function textTokens(text) {
 
 /** Class probabilities of a text: the logits of its one row through a softmax. */
 async function classifyText(source, topK) {
-  const raw = typeof source === 'string' ? source : await source.text()
-  const outputs = await session.run({ [onnxInputName]: textTokens(replayText(raw, ops)) })
-  const probs = softmax(Array.from(outputs[onnxOutputName].data))
-  const classes = outputSpec.classes ?? []
-  return Object.fromEntries(
-    classes
-      .map((name, i) => [name, probs[i]])
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, topK)
-      .map(([name, p]) => [name, Math.round(p * 10000) / 10000]),
-  )
+  const raw = replayText(typeof source === 'string' ? source : await source.text(), ops)
+  // Word ids by the recipe, or (a scikit-learn model, whose graph tokenises) the text itself as a [1, 1] string tensor.
+  const input = inputSpec.textTokens ? textTokens(raw) : new ort.Tensor('string', [raw], [1, 1])
+  const outputs = await session.run({ [onnxInputName]: input })
+  return decodeOutput(Array.from(outputs[onnxOutputName].data), topK)
+}
+
+/**
+ * The model's output for one example: {className: probability} (softmax, most likely first), {cluster: affinity}
+ * (closest first, no softmax), {anomalyScore, isAnomaly} or {value}.
+ */
+function decodeOutput(logits, topK) {
+  const ranked = (names, values) =>
+    Object.fromEntries(
+      names
+        .map((name, i) => [name, values[i]])
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, topK)
+        .map(([name, v]) => [name, Math.round(v * 10000) / 10000]),
+    )
+  if (outputSpec.type === 'cluster') return ranked(outputSpec.clusters ?? [], logits)
+  if (outputSpec.type === 'anomaly') {
+    const score = logits[0]
+    return { anomalyScore: Math.round(score * 10000) / 10000, isAnomaly: score > (outputSpec.threshold ?? 0) }
+  }
+  const classes = outputSpec.classes
+  if (classes && classes.length === logits.length) return ranked(classes, softmax(logits))
+  return { value: logits[0] }
+}
+
+// ---- Tables ----
+
+/**
+ * A text column's value as the platform stored it: a whole number without ".0" (7.0 is "7"), any other number in its
+ * shortest form, a bool as "true"/"false", a missing or blank value as the manifest's `missing`.
+ */
+function columnText(value, spec) {
+  const missing = spec.missing ?? ''
+  if (value === null || value === undefined || (typeof value === 'number' && Number.isNaN(value))) return missing
+  if (typeof value === 'string') return value.trim() === '' ? missing : value
+  return String(value)
+}
+
+/** A number column's value, scaled as `numberNormalization` says (the scikit-learn graphs scale inside). */
+function columnNumber(value, spec) {
+  // A missing number is NaN, which the graph fills in as training did.
+  let x = value === null || value === undefined || value === '' ? Number.NaN : Number(value)
+  const norm = spec.numberNormalization
+  if (norm?.type === 'zscore' && norm.std) x = (x - (norm.mean ?? 0)) / norm.std
+  else if (norm?.type === 'minmax' && norm.min !== undefined && norm.max !== undefined) {
+    const span = norm.max - norm.min
+    x = span ? (x - norm.min) / span : 0
+  } else if (norm?.type === 'log1p') x = Math.log1p(x)
+  else if (norm?.type === 'iq' && norm.q2 !== undefined) {
+    const span = (norm.q3 ?? 0) - (norm.q1 ?? 0)
+    x = span ? (x - norm.q2) / span : x - norm.q2
+  }
+  return x
+}
+
+/** A table model's answer for one row: one 1-D tensor of length 1 per column. */
+async function predictRecord(record, topK) {
+  const row = ops.length > 0 ? replayRecord(record, ops) : record
+  const feed = {}
+  for (const spec of inputSpecs) {
+    const name = onnxInputNames[spec.name ?? spec.column]
+    if (spec.type === 'string') {
+      feed[name] = new ort.Tensor('string', [columnText(row[spec.column], spec)], [1])
+    } else if (spec.type === 'number') {
+      feed[name] = new ort.Tensor('float32', new Float32Array([columnNumber(row[spec.column], spec)]), [1])
+    } else {
+      throw new Error(
+        `No preprocessing implemented for input type '${spec.type}' in a multi-input model. ` +
+          'See preprocessing.json and adapt app.js.',
+      )
+    }
+  }
+  const outputs = await session.run(feed)
+  return decodeOutput(Array.from(outputs[onnxOutputName].data), topK)
 }
 
 let loading = null
@@ -480,6 +562,7 @@ function init() {
 async function load() {
   const res = await fetch(new URL('preprocessing.json', HERE))
   const manifest = await res.json()
+  inputSpecs = manifest.inputs
   inputSpec = manifest.inputs[0]
   outputSpec = manifest.outputs[0]
   ops = datasetOps(manifest)
@@ -489,7 +572,7 @@ async function load() {
         "See preprocessing.json's inputs[0].audioSpectrogram and adapt app.js.",
     )
   }
-  if (isText()) {
+  if (isText() && inputSpec.textTokens) {
     const recipe = inputSpec.textTokens
     if (recipe.recipe !== 'word_ids_v1') {
       throw new Error(
@@ -514,6 +597,10 @@ async function load() {
 
   session = await ort.InferenceSession.create(new URL('model.onnx', HERE).toString())
   onnxInputName = matchTensorName(session.inputNames, inputSpec.column)
+  for (const spec of inputSpecs) {
+    const key = spec.name ?? spec.column
+    onnxInputNames[key] = matchTensorName(session.inputNames, key)
+  }
   onnxOutputName = matchTensorName(session.outputNames, outputSpec.column)
 }
 
@@ -717,12 +804,18 @@ export async function detect(imageSource, { confidence, iou, maxDetections = 300
 
 /**
  * Run inference on an image File/Blob (an audio File/Blob for an audio classifier, the text itself for a text
- * classifier) and return
- * {className: probability} (classification), {value} (regression), or the list of boxes found (an object detector;
- * see `detect`).
+ * classifier, a {column: value} object for a table model) and return
+ * {className: probability} (classification), {value} (regression), {cluster: affinity} (clustering),
+ * {anomalyScore, isAnomaly} (anomaly detection) or the list of boxes found (an object detector; see `detect`).
  */
 export async function predict(imageSource, topK = 5) {
   await init()
+  if (isTabular()) {
+    if (typeof imageSource !== 'object' || imageSource instanceof Blob) {
+      throw new Error('This model takes a table row: pass a {column: value} object.')
+    }
+    return predictRecord(imageSource, topK)
+  }
   if (outputSpec.type === 'detections') return detect(imageSource)
   if (isAudio()) return classifyAudio(imageSource, topK)
   if (isText()) return classifyText(imageSource, topK)
@@ -739,18 +832,7 @@ export async function predict(imageSource, topK = 5) {
   const { chw, width, height } = preprocessImage(imageBitmap)
   const tensor = new ort.Tensor('float32', chw, [1, 3, height, width])
   const outputs = await session.run({ [onnxInputName]: tensor })
-  const logits = outputs[onnxOutputName].data
-
-  const classes = outputSpec.classes
-  if (classes && classes.length === logits.length) {
-    const probs = softmax(Array.from(logits))
-    const ranked = classes
-      .map((name, i) => [name, probs[i]])
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, topK)
-    return Object.fromEntries(ranked.map(([name, p]) => [name, Math.round(p * 10000) / 10000]))
-  }
-  return { value: logits[0] }
+  return decodeOutput(Array.from(outputs[onnxOutputName].data), topK)
 }
 
 // ---- UI wiring ----
@@ -766,10 +848,54 @@ const audioPreview = document.getElementById('audio-preview')
 const textSection = document.getElementById('text-input')
 const textBox = document.getElementById('text-box')
 const classifyBtn = document.getElementById('classify-btn')
+const tableSection = document.getElementById('table-input')
+const tableFields = document.getElementById('table-fields')
+const predictBtn = document.getElementById('predict-btn')
+
+/** One field per column of a table model: a number column takes a number (blank is missing), a text column text. */
+function buildTableForm() {
+  tableFields.innerHTML = ''
+  inputSpecs.forEach((spec, i) => {
+    const label = document.createElement('label')
+    label.htmlFor = `column-${i}`
+    label.textContent = spec.column
+    const field = document.createElement('input')
+    field.id = `column-${i}`
+    field.type = 'text'
+    field.dataset.column = spec.column
+    field.dataset.kind = spec.type
+    if (spec.type === 'number') {
+      field.inputMode = 'decimal'
+      field.placeholder = 'a number, or blank if unknown'
+    } else {
+      field.placeholder = 'text, or blank if unknown'
+    }
+    tableFields.append(label, field)
+  })
+}
+
+/** The form's row: a number column's text read as a number (blank is null), a text column's text as it is. */
+function tableRow() {
+  const row = {}
+  for (const field of tableFields.querySelectorAll('input')) {
+    const text = field.value.trim()
+    if (field.dataset.kind !== 'number') row[field.dataset.column] = field.value
+    else if (text === '') row[field.dataset.column] = null
+    else if (Number.isNaN(Number(text))) throw new Error(`'${field.value}' in ${field.dataset.column} is not a number`)
+    else row[field.dataset.column] = Number(text)
+  }
+  return row
+}
 
 // An audio model asks for audio files and a text model for a text; the rest of the page is the same.
 init()
   .then(() => {
+    if (isTabular()) {
+      dropzone.hidden = true
+      buildTableForm()
+      tableSection.hidden = false
+      return
+    }
     if (isText() || isTagger()) {
       dropzone.hidden = true
       textSection.hidden = false
@@ -814,8 +940,8 @@ async function handleFile(file) {
   if (!file) return
   statusEl.textContent = 'Running inference…'
   overlay.hidden = true
-  if (isText() || isTagger()) {
-    // Nothing to preview: the text is in the box.
+  if (isText() || isTagger() || isTabular()) {
+    // Nothing to preview: the text is in the box, the row in the form.
   } else if (isAudio()) {
     audioPreview.src = URL.createObjectURL(file)
     audioPreview.hidden = false
@@ -845,6 +971,10 @@ async function handleFile(file) {
         predictionsList.appendChild(li)
       }
       if (predictions.length === 0) predictionsList.innerHTML = '<li>No objects found.</li>'
+    } else if (outputSpec.type === 'anomaly') {
+      const li = document.createElement('li')
+      li.textContent = `anomaly score: ${predictions.anomalyScore.toFixed(4)} (${predictions.isAnomaly ? 'an anomaly' : 'normal'})`
+      predictionsList.appendChild(li)
     } else {
       for (const [className, probability] of Object.entries(predictions)) {
         const li = document.createElement('li')
@@ -866,6 +996,18 @@ classifyBtn.addEventListener('click', () => {
     return
   }
   handleFile(textBox.value)
+})
+
+// A table model is given the row in the form.
+predictBtn.addEventListener('click', () => {
+  let row
+  try {
+    row = tableRow()
+  } catch (err) {
+    statusEl.textContent = err.message
+    return
+  }
+  handleFile(row)
 })
 
 fileInput.addEventListener('change', () => handleFile(fileInput.files?.[0]))
@@ -937,8 +1079,12 @@ verifyBtn.addEventListener('click', async () => {
       return
     }
     const sampleRes = await fetch(new URL(expected.sampleFile, HERE))
-    // A text model is given the text in the sample file (UTF-8), the rest the file itself.
-    const sampleBlob = isText() || isTagger() ? await sampleRes.text() : await sampleRes.blob()
+    // A text model is given the text in the sample file (UTF-8), a table model the row in it, the rest the file itself.
+    const sampleBlob = isTabular()
+      ? await sampleRes.json()
+      : isText() || isTagger()
+        ? await sampleRes.text()
+        : await sampleRes.blob()
 
     if (isTagger()) {
       // A token classifier returns one tag per word, which must be the platform's, word for word.
@@ -975,6 +1121,30 @@ verifyBtn.addEventListener('click', async () => {
     }
 
     const TOLERANCE = 1e-3
+    // For numbers that are not probabilities (a regression value, a distance): relative to their size, since the model
+    // runs in 32-bit floats.
+    const RELATIVE_TOLERANCE = 1e-4
+    const close = (want, got) => Math.abs(got - want) <= Math.max(TOLERANCE, RELATIVE_TOLERANCE * Math.abs(want))
+    if (outputSpec.type === 'number') {
+      // Regression: the platform names the value after the target, this app calls it `value`.
+      const want = entries[0][1]
+      verifyResult.textContent = close(want, actual.value)
+        ? `OK — value ${actual.value.toFixed(4)} matches the platform's ${want.toFixed(4)}.`
+        : `MISMATCH — value: expected ${want.toFixed(4)}, got ${actual.value}`
+      return
+    }
+    if (outputSpec.type === 'anomaly') {
+      const want = expected.predictions.anomalyScore
+      const wrong = []
+      if (!close(want, actual.anomalyScore)) wrong.push(`anomaly score: expected ${want.toFixed(4)}, got ${actual.anomalyScore}`)
+      const threshold = outputSpec.threshold ?? 0
+      if (actual.isAnomaly !== want > threshold) wrong.push(`isAnomaly: expected ${want > threshold}, got ${actual.isAnomaly}`)
+      verifyResult.textContent =
+        wrong.length === 0
+          ? `OK — anomaly score ${actual.anomalyScore.toFixed(4)} matches the platform's ${want.toFixed(4)}.`
+          : `MISMATCH — ${wrong.join('; ')}`
+      return
+    }
     const expectedTop1 = entries.reduce((a, b) => (b[1] > a[1] ? b : a))[0]
     const actualEntries = Object.entries(actual)
     const actualTop1 = actualEntries.length > 0 ? actualEntries.reduce((a, b) => (b[1] > a[1] ? b : a))[0] : null
@@ -987,8 +1157,7 @@ verifyBtn.addEventListener('click', async () => {
         mismatches.push(`class '${className}' missing from this client's output`)
         continue
       }
-      const diff = Math.abs(actualProb - expectedProb)
-      if (diff > TOLERANCE)
+      if (!close(expectedProb, actualProb))
         mismatches.push(`class '${className}': expected ${expectedProb.toFixed(4)}, got ${actualProb.toFixed(4)}`)
     }
 

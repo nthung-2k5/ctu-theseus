@@ -44,9 +44,9 @@ class DevkitFormat(ExportFormat):
     group = "Devkit"
     notice = (
         "Devkit bundles ship source only (no project or build files; dependencies are documented in the README). "
-        "Preprocessing is implemented for image and tabular inputs, object detection and audio (a trained "
-        "PyTorch model); video is offered by the Python devkit only, and clustering and anomaly detection by the "
-        "Python and TypeScript devkits. See the bundle's README for other modalities."
+        "Preprocessing is implemented for images, tables (classification, regression, clustering, anomaly "
+        "detection), object detection, audio and text; video is offered by the Python devkit only. See the "
+        "bundle's README for other modalities."
     )
     artifact = "onnx"
     needs_golden = True
@@ -83,7 +83,8 @@ class AppFormat(ExportFormat):
     group = "App"
     notice = (
         "App bundles run inference on-device, never on a server. Preprocessing is implemented for image "
-        "classification, object detection and audio classification. See the bundle's README for other modalities."
+        "classification, object detection, audio and text classification and tables (classification, regression, "
+        "clustering, anomaly detection). See the bundle's README for other modalities."
     )
     artifact = "onnx"
     needs_golden = True

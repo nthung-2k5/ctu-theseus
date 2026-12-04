@@ -125,9 +125,11 @@ def test_verify_fails_when_the_answer_differs(tmp_path):
 
 
 @pytest.mark.parametrize("task", ["tabular_clustering", "tabular_anomaly_detection"])
-def test_only_the_clients_that_understand_the_output_are_offered(task):
+def test_every_client_understands_the_output_and_is_offered(task):
     offered = {f.id for f in list_export_formats(get_task_descriptor(task), SklearnBackend)}
-    assert offered == {"onnx", "python_devkit", "typescript_devkit"}
+    assert offered == {
+        "onnx", "python_devkit", "typescript_devkit", "csharp_devkit", "java_devkit", "pwa_app", "flutter_app",
+    }  # fmt: skip
 
 
 @pytest.mark.parametrize(("kind", "model_id"), [("cluster", "kmeans"), ("anomaly", "isolation_forest")])

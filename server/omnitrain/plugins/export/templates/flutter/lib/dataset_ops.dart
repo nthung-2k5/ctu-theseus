@@ -13,13 +13,16 @@ const _supported = {
   'text_normalize_whitespace',
   'audio_resample',
   'audio_to_mono',
+  'tabular_standardize',
+  'tabular_min_max',
 };
 
-/// One step: its id and its parameters.
+/// One step: its id, its parameters and, for a table op, what it was fitted to per column.
 class DatasetOp {
-  DatasetOp(this.id, this.params);
+  DatasetOp(this.id, this.params, [this.state = const {}]);
   final String id;
   final Map<String, dynamic> params;
+  final Map<String, List<double>> state;
   int number(String key) => (params[key] as num).toInt();
 }
 
@@ -34,7 +37,10 @@ List<DatasetOp> datasetOps(Map<String, dynamic> manifest) {
   return [
     for (final entry in recipe['ops'] as List)
       if (_supported.contains(entry['id']))
-        DatasetOp(entry['id'] as String, Map<String, dynamic>.from(entry['params'] as Map))
+        DatasetOp(entry['id'] as String, Map<String, dynamic>.from(entry['params'] as Map), {
+          for (final column in ((entry['state'] as Map?) ?? const {}).entries)
+            column.key as String: [for (final v in column.value as List) (v as num).toDouble()],
+        })
       else
         throw UnsupportedError("This app does not implement the preprocessing op '${entry['id']}'"),
   ];
@@ -305,4 +311,35 @@ Waveform replayAudio(List<Float32List> input, int inputRate, List<DatasetOp> ops
       Float32List.fromList([for (final v in channel) float32(v.clamp(-1.0, 1.0) * 32767).truncate() / 32767]),
   ];
   return Waveform(stored, rate);
+}
+
+// -- Tables ------------------------------------------------------------------------------------------------------
+
+final _decimal = RegExp(r'^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$');
+
+/// One row after the ops. A number given as text is read as a number for the columns an op was fitted on, so it
+/// cannot reach the model unscaled. Values are numbers, strings, bools or null.
+Map<String, Object?> replayRecord(Map<String, Object?> record, List<DatasetOp> ops) {
+  final out = Map<String, Object?>.of(record);
+  final fitted = {for (final op in ops) ...op.state.keys};
+  for (final entry in record.entries) {
+    final value = entry.value;
+    if (fitted.contains(entry.key) && value is String && _decimal.hasMatch(value.trim())) {
+      out[entry.key] = double.parse(value.trim());
+    }
+  }
+  for (final op in ops) {
+    for (final key in out.keys.toList()) {
+      final value = out[key];
+      final fit = op.state[key];
+      if (fit == null || value is! num || !value.isFinite) continue;
+      final (first, second) = (fit[0], fit[1]);
+      if (op.id == 'tabular_standardize') {
+        if (second > 0) out[key] = (value - first) / second;
+      } else if (op.id == 'tabular_min_max') {
+        if (second > first) out[key] = (value - first) / (second - first);
+      }
+    }
+  }
+  return out;
 }

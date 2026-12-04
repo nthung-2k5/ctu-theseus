@@ -502,6 +502,9 @@ class OmniTrainClient:
                     "See preprocessing.json's `inputs[0].hfTokenizer` and adapt this client."
                 )
             self._hf_tokenizer = self._load_hf_tokenizer(self._text_recipe, Path(preprocessing_path).parent)
+        elif self.input_spec["type"] == "text" and "textInput" in self.input_spec:
+            # A scikit-learn text model: the graph tokenises the raw string itself (onnxruntime's Tokenizer operator).
+            self._kind = "raw_text"
         else:
             self._kind = "standard"
 
@@ -564,7 +567,8 @@ class OmniTrainClient:
         """Replicates the exact normalization fitted at train time, which the
         manifest's `numberNormalization` describes: the ONNX graph itself has none.
         """
-        x = float(value)
+        # A missing number is NaN, which the graph fills in as training did.
+        x = math.nan if value is None else float(value)
         norm = spec.get("numberNormalization")
         if norm:
             norm_type = norm.get("type")
@@ -632,7 +636,7 @@ class OmniTrainClient:
             # Images and audio are preprocessed where they are read; text and rows right here.
             if isinstance(value, dict):
                 value = _replay_record(value, self._ops)
-            elif self._kind in ("text", "tags"):
+            elif self._kind in ("text", "tags", "raw_text"):
                 value = _replay_text(str(value), self._ops)
         if self._kind == "detection":
             return self.detect(value)
@@ -644,7 +648,9 @@ class OmniTrainClient:
             return self._tag_words(str(value))
         if self._kind == "text":
             return self._classify_text(str(value), top_k)
-        if self._is_tabular:
+        if self._kind == "raw_text":
+            feed = {self._onnx_input_names[self.input_spec["name"]]: np.array([[str(value)]], dtype=object)}
+        elif self._is_tabular:
             if not isinstance(value, dict):
                 raise TypeError("This model has tabular inputs — pass a dict of {column: value}, not a file path.")
             feed = self._preprocess_record(value)

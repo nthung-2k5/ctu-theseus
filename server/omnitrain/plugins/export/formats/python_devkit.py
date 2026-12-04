@@ -7,6 +7,8 @@ from omnitrain.plugins.export.readme import (
     HF_TAGS_LIMITATION,
     HF_TEXT_LIMITATION,
     LIMITATION_FULL,
+    RAW_TEXT_LIMITATION,
+    TABLE_LIMITATION,
     TAGS_LIMITATION,
     TEXT_LIMITATION,
 )
@@ -54,6 +56,16 @@ class PythonDevkit(DevkitFormat):
                 "dependencies": "pip install onnxruntime numpy",
                 "run_cmd": 'python example.py "<the text to classify>"',
                 "limitation": TEXT_LIMITATION,
+            },
+            "raw_text": {
+                "dependencies": "pip install onnxruntime numpy",
+                "run_cmd": 'python example.py "<the text to classify>"',
+                "limitation": RAW_TEXT_LIMITATION,
+            },
+            "table": {
+                "dependencies": "pip install onnxruntime numpy",
+                "run_cmd": "python example.py '{\"column\": value, ...}'",
+                "limitation": TABLE_LIMITATION,
             },
             "hf_text": {
                 "dependencies": "pip install onnxruntime numpy tokenizers",

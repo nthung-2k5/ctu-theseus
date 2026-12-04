@@ -28,6 +28,8 @@ void main() async {
           ops,
         );
         answer = {'width': done.width, 'height': done.height, 'data': base64Encode(done.data)};
+      } else if (kind == 'record') {
+        answer = {'record': replayRecord(Map<String, Object?>.from(request['record'] as Map), ops)};
       } else if (kind == 'audio') {
         final channels = [
           for (final c in request['channels'] as List)

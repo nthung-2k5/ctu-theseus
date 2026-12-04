@@ -7,6 +7,8 @@ from omnitrain.plugins.export.readme import (
     HF_TAGS_OTHER_LIMITATION,
     HF_TEXT_OTHER_LIMITATION,
     LIMITATION_FULL,
+    RAW_TEXT_LIMITATION,
+    TABLE_LIMITATION,
     TEXT_LIMITATION,
     tags_limitation,
 )
@@ -36,6 +38,8 @@ class TypeScriptDevkit(DevkitFormat):
             },
             "hf_tags": {"limitation": HF_TAGS_OTHER_LIMITATION},
             "text": {"run_cmd": 'bun example.ts "<the text to classify>"', "limitation": TEXT_LIMITATION},
+            "raw_text": {"run_cmd": 'bun example.ts "<the text to classify>"', "limitation": RAW_TEXT_LIMITATION},
+            "table": {"run_cmd": "bun example.ts '{\"column\": value, ...}'", "limitation": TABLE_LIMITATION},
             "detection": {
                 "run_cmd": "bun example.ts <path-to-image>   # one line per box: label, confidence, x y w h",
                 "limitation": DETECTION_LIMITATION,
