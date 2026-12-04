@@ -24,13 +24,19 @@ graph agrees with the backend's own predictions. Two side measurements use the s
   * Does the backend fit its feature statistics on the train split only? (the stored mean against the train-only and
     the all-rows mean, for the PyTorch backend's spec and for the scaler inside the scikit-learn pipeline). If it did
     not, the leak E2b prices would also be present inside the backend.
-  * What does a snapshot-level preprocessing op cost when the exported model is served without it? The data is
-    standardised with the platform's `Standardize` op (fitted on the train split) before training, then the ONNX graph
-    is served once with the same op's output and once with raw values. The platform does not replay snapshot
-    preprocessing at export time (a stated limitation), so the second number is what that limitation costs.
+  * What does a snapshot-level preprocessing op cost when the model is served without it, and does the platform's
+    replay give that cost back? The data is standardised with the platform's `Standardize` op (fitted on the train
+    split) before training. The held-out rows are then scored four ways:
+      (a) standardised by this script and fed to the ONNX graph: the reference,
+      (b) raw, straight into the graph: what a server or client that does not replay the op would do,
+      (c) raw, through the platform's own serving code (`services/inference._prepared_frame`, given the recipe as
+          the snapshot build stores it) and the loaded model,
+      (d) raw, through the shipped Python client, which reads the recipe from `preprocessing.json`
+          (`datasetPreprocessing`).
+    For (c) and (d) it also records the share of rows whose predicted name equals (a)'s.
 
 Not measured: image, text or audio tasks; a model good enough to matter (a few epochs on small tables is enough to see
-whether the names are right); the bundle assembly itself (it needs the database).
+whether the names are right); the HTTP routes and the bundle assembly themselves (they need the database).
 """
 
 import json
@@ -250,6 +256,48 @@ def stored_statistics_check(backend_id: str, frame: pd.DataFrame, creation_order
     }
 
 
+def client_class() -> Any:
+    """The generated Python client, executed from its template (an import would leave a cache among the templates)."""
+    import types
+
+    template = ROOT / "server/omnitrain/plugins/export/templates/python/omnitrain_client.py"
+    module = types.ModuleType("omnitrain_client_e5")
+    module.__file__ = str(template)
+    exec(compile(template.read_text(encoding="utf-8"), module.__file__, "exec"), module.__dict__)  # noqa: S102
+    return module.OmniTrainClient
+
+
+def stored_recipe(train_records: list[dict[str, float]]) -> dict[str, Any]:
+    """What `build_snapshot` stores on a snapshot built with Standardize: the op and the values fitted on the train
+    split, as JSON."""
+    from omnitrain.plugins.preprocessing.config import PreprocessingConfig
+    from omnitrain.plugins.preprocessing.pipeline import build_plan, replay_recipe_of
+
+    config = PreprocessingConfig.model_validate({"ops": [{"id": "tabular_standardize"}]})
+    return json.loads(json.dumps(replay_recipe_of(build_plan(config, train_records))))
+
+
+def served_through_replay(
+    built: dict[str, Any], recipe: dict[str, Any], raw: pd.DataFrame, workdir: str
+) -> tuple[list[str], list[str]]:
+    """The names predicted for the RAW rows by (c) the platform's serving code and (d) the generated Python client."""
+    from omnitrain.plugins.preprocessing.pipeline import replay_ops
+    from omnitrain.services.inference import _prepared_frame
+
+    model = built["model"]
+    prepared = _prepared_frame(replay_ops(recipe), "tabular", raw, model.input_columns)
+    platform = model.predict(prepared)["class_predictions"].astype(str).tolist()
+
+    manifest_path = Path(workdir) / "preprocessing.json"
+    manifest_path.write_text(json.dumps({**built["manifest"], "datasetPreprocessing": recipe}), encoding="utf-8")
+    client = client_class()(model_path=built["onnx"], preprocessing_path=manifest_path)
+    from_client = []
+    for row in raw.to_dict("records"):
+        scores = client.predict(row, top_k=1)
+        from_client.append(next(iter(scores)))
+    return platform, from_client
+
+
 def run_dataset(name: str, loader: Any, class_names: list[str]) -> dict[str, Any]:
     from omnitrain.core import constants as C
     from omnitrain.plugins.preprocessing.ops.tabular import Standardize
@@ -301,7 +349,7 @@ def run_dataset(name: str, loader: Any, class_names: list[str]) -> dict[str, Any
             finally:
                 shutil.rmtree(work_stats, ignore_errors=True)
 
-            # Side measurement 2: snapshot preprocessing that the export does not replay.
+            # Side measurement 2: snapshot preprocessing, served with and without the platform's replay.
             train_records = [
                 {f: float(v) for f, v in zip(features, row, strict=True)}
                 for row in frame.loc[frame[C.SPLIT_COLUMN_NAME] == "train", features].to_numpy()
@@ -326,12 +374,21 @@ def run_dataset(name: str, loader: Any, class_names: list[str]) -> dict[str, Any
                 built2 = train_and_export(backend_id, std_frame, creation_order, work2)
                 list2 = manifest_classes(built2["manifest"])
                 test_std = std_frame[std_frame[C.SPLIT_COLUMN_NAME] == "test"]
-                acc_replayed = name_accuracy(
-                    onnx_logits(built2["onnx"], features, test_std[features].to_numpy(dtype=float)).argmax(axis=1),
-                    list2,
-                    test_std["class"].to_numpy(),
+                reference_idx = onnx_logits(built2["onnx"], features, test_std[features].to_numpy(dtype=float)).argmax(
+                    axis=1
                 )
+                acc_replayed = name_accuracy(reference_idx, list2, test_std["class"].to_numpy())
                 acc_raw = name_accuracy(onnx_logits(built2["onnx"], features, matrix).argmax(axis=1), list2, true_names)
+                reference = np.array([list2[i] for i in reference_idx], dtype=object)
+                platform_names, client_names = served_through_replay(
+                    built2, stored_recipe(train_records), test[features].reset_index(drop=True), work2
+                )
+                replay_arms = {
+                    "servedThroughPlatformReplay": float(np.mean(np.array(platform_names, dtype=object) == true_names)),
+                    "servedThroughPythonClient": float(np.mean(np.array(client_names, dtype=object) == true_names)),
+                    "platformReplayAgreement": float(np.mean(np.array(platform_names, dtype=object) == reference)),
+                    "pythonClientAgreement": float(np.mean(np.array(client_names, dtype=object) == reference)),
+                }
             finally:
                 shutil.rmtree(work2, ignore_errors=True)
 
@@ -347,7 +404,7 @@ def run_dataset(name: str, loader: Any, class_names: list[str]) -> dict[str, Any
                 "databaseOrderNameAccuracy": {k: v["nameAccuracy"] for k, v in database.items()},
                 "databaseOrderIdentical": {k: v["orderIdenticalToModel"] for k, v in database.items()},
                 "statistics": stats,
-                "skew": {"servedWithPreprocessing": acc_replayed, "servedRaw": acc_raw},
+                "skew": {"servedWithPreprocessing": acc_replayed, "servedRaw": acc_raw, **replay_arms},
             }
         finally:
             shutil.rmtree(work, ignore_errors=True)
@@ -373,6 +430,10 @@ def main() -> None:
                 f"platform {b['platformNameAccuracy']:.3f} onnx==own {b['onnxAgreesWithBackend']:.3f}  "
                 + "  ".join(f"{k}={v:.3f}" for k, v in b["databaseOrderNameAccuracy"].items())
                 + f"  skew with={b['skew']['servedWithPreprocessing']:.3f} raw={b['skew']['servedRaw']:.3f}"
+                + f" replay={b['skew']['servedThroughPlatformReplay']:.3f}"
+                + f" (agrees {b['skew']['platformReplayAgreement']:.3f})"
+                + f" client={b['skew']['servedThroughPythonClient']:.3f}"
+                + f" (agrees {b['skew']['pythonClientAgreement']:.3f})"
             )
             print("          stats", b["statistics"], "asks to normalise:", b["manifestAsksForNormalisation"])
     save("e5_end_to_end", {"rows": rows, "epochs": EPOCHS, "seed": SEED})

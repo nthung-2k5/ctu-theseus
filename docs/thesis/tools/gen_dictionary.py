@@ -53,8 +53,9 @@ GROUPS = [
         ("run_events", "Nhật ký sự kiện có thể phát lại, nguồn của luồng SSE."),
         ("run_evaluations", "Báo cáo đánh giá của một lần huấn luyện (mỗi lần một dòng)."),
     ]),
-    ("Xuất mô hình và mô hình riêng", [
+    ("Xuất mô hình, bộ dữ liệu và mô hình riêng", [
         ("exports", "Yêu cầu xuất mô hình; đồng thời là hàng đợi công việc xuất."),
+        ("dataset_exports", "Yêu cầu xuất một bản chụp thành bộ dữ liệu tải về; đồng thời là hàng đợi công việc xuất bộ dữ liệu."),
         ("custom_models", "Mô hình riêng (Hub hoặc tải lên); đồng thời là hàng đợi công việc kiểm tra."),
     ]),
 ]
@@ -174,6 +175,8 @@ DESC = {
         "parquet_key": "Khóa đối tượng của tệp Parquet.",
         "preprocessing_config": "Cấu hình tiền xử lý đã dùng để dựng.",
         "preprocessed_count": "Số mẫu gốc bị thay bằng bản tiền xử lý (không tính vào `item_count`).",
+        "preprocessing_replay": "Công thức áp dụng lại khi phục vụ: các thao tác tiền xử lý của tập huấn luyện kèm giá "
+        "trị đã học từ tập huấn luyện. Do bước dựng bản chụp ghi, không nhận từ phía máy khách.",
         "augmentation_config": "Cấu hình tăng cường đã dùng để dựng.",
         "augmented_count": "Số bản sao tăng cường đã thêm (tính vào `item_count`).",
         "built_at": "Thời điểm dựng xong.",
@@ -270,6 +273,18 @@ DESC = {
         "bundle_key": "Khóa S3 của gói zip.",
         "byte_size": "Dung lượng gói.",
         "checksum": "SHA-256 của gói.",
+        "ready_at": "Thời điểm sẵn sàng.",
+    },
+    "dataset_exports": {
+        "version_id": "Bản chụp được xuất (xóa bản chụp thì xóa theo).",
+        "user_id": "Chủ sở hữu.",
+        "format": "Mã định dạng xuất bộ dữ liệu (chuỗi tự do).",
+        "options": "Tùy chọn của lượt xuất (`includeAugmented`).",
+        "status": "`pending`, `assembling`, `ready` hoặc `failed`.",
+        "bundle_key": "Khóa S3 của gói zip.",
+        "byte_size": "Dung lượng gói.",
+        "checksum": "SHA-256 của gói.",
+        "failed_message": "Lý do lỗi.",
         "ready_at": "Thời điểm sẵn sàng.",
     },
     "custom_models": {

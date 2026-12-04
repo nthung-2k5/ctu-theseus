@@ -1,91 +1,92 @@
 {
   "experiment": "e3d_process_kill",
-  "ranAt": "2026-10-30 16:21:30",
+  "ranAt": "2026-12-01 16:53:34",
   "python": "3.12.13",
   "platform": "Windows-11-10.0.26300-SP0",
   "source": {
-    "commit": "19baeb4",
-    "workingTreeClean": true
+    "commit": "4637f57",
+    "workingTreeClean": true,
+    "scriptsSha256": "27afc02b9ae33e1b"
   },
   "trialsPerRate": 5,
   "rows": [
     {
       "rate": "steady",
-      "emitted": 550,
-      "committed": 277,
-      "lost": 273,
+      "emitted": 552,
+      "committed": 496,
+      "lost": 56,
       "committedIsPrefix": true,
       "statusAfterRecovery": "failed"
     },
     {
       "rate": "steady",
-      "emitted": 262,
-      "committed": 71,
-      "lost": 191,
+      "emitted": 257,
+      "committed": 194,
+      "lost": 63,
       "committedIsPrefix": true,
       "statusAfterRecovery": "failed"
     },
     {
       "rate": "steady",
-      "emitted": 584,
-      "committed": 253,
-      "lost": 331,
+      "emitted": 585,
+      "committed": 545,
+      "lost": 40,
       "committedIsPrefix": true,
       "statusAfterRecovery": "failed"
     },
     {
       "rate": "steady",
-      "emitted": 307,
-      "committed": 125,
-      "lost": 182,
+      "emitted": 305,
+      "committed": 269,
+      "lost": 36,
       "committedIsPrefix": true,
       "statusAfterRecovery": "failed"
     },
     {
       "rate": "steady",
-      "emitted": 307,
-      "committed": 223,
-      "lost": 84,
+      "emitted": 298,
+      "committed": 262,
+      "lost": 36,
       "committedIsPrefix": true,
       "statusAfterRecovery": "failed"
     },
     {
       "rate": "burst",
-      "emitted": 5406,
-      "committed": 488,
-      "lost": 4918,
+      "emitted": 5423,
+      "committed": 668,
+      "lost": 4755,
       "committedIsPrefix": true,
       "statusAfterRecovery": "failed"
     },
     {
       "rate": "burst",
-      "emitted": 2645,
-      "committed": 294,
-      "lost": 2351,
+      "emitted": 2626,
+      "committed": 279,
+      "lost": 2347,
       "committedIsPrefix": true,
       "statusAfterRecovery": "failed"
     },
     {
       "rate": "burst",
-      "emitted": 5920,
-      "committed": 672,
-      "lost": 5248,
+      "emitted": 5951,
+      "committed": 690,
+      "lost": 5261,
       "committedIsPrefix": true,
       "statusAfterRecovery": "failed"
     },
     {
       "rate": "burst",
-      "emitted": 3011,
-      "committed": 273,
-      "lost": 2738,
+      "emitted": 3094,
+      "committed": 281,
+      "lost": 2813,
       "committedIsPrefix": true,
       "statusAfterRecovery": "failed"
     },
     {
       "rate": "burst",
-      "emitted": 3013,
-      "committed": 277,
-      "lost": 2736,
+      "emitted": 2975,
+      "committed": 292,
+      "lost": 2683,
       "committedIsPrefix": true,
       "statusAfterRecovery": "failed"
     }
@@ -93,17 +94,17 @@
   "summary": {
     "steady": {
       "intervalSeconds": 0.005,
-      "meanEmitted": 402.0,
-      "meanLost": 212.2,
-      "maxLost": 331,
-      "meanLostSeconds": 1.061
+      "meanEmitted": 399.4,
+      "meanLost": 46.2,
+      "maxLost": 63,
+      "meanLostSeconds": 0.231
     },
     "burst": {
       "intervalSeconds": 0.0005,
-      "meanEmitted": 3999.0,
-      "meanLost": 3598.2,
-      "maxLost": 5248,
-      "meanLostSeconds": 1.7991
+      "meanEmitted": 4013.8,
+      "meanLost": 3571.8,
+      "maxLost": 5261,
+      "meanLostSeconds": 1.7859
     }
   },
   "allCommittedArePrefixes": true,

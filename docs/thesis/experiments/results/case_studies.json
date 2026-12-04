@@ -1,0 +1,1096 @@
+{
+  "cases": {
+    "beans": {
+      "dataset": "Beans",
+      "task": "image_classification",
+      "project": "01a2417e-af81-7fce-8198-afb4e0248835",
+      "run": {
+        "backend": "pytorch",
+        "model": "resnet18",
+        "hyperparameters": {
+          "epochs": 20,
+          "modelId": "resnet18",
+          "batchSize": 32,
+          "imageSize": 224,
+          "optimizer": "AdamW",
+          "pretrained": true,
+          "learningRate": 0.0003,
+          "freezeBackbone": false,
+          "horizontalFlip": true,
+          "mixedPrecision": false,
+          "earlyStopPatience": 5
+        },
+        "trainSeconds": 499.5,
+        "bestEpoch": 17,
+        "source": "training_runs row, read after the case"
+      },
+      "backend": "pytorch",
+      "modelId": "resnet18",
+      "hyperparameters": {
+        "epochs": 20,
+        "modelId": "resnet18",
+        "batchSize": 32,
+        "imageSize": 224,
+        "optimizer": "AdamW",
+        "pretrained": true,
+        "learningRate": 0.0003,
+        "freezeBackbone": false,
+        "horizontalFlip": true,
+        "mixedPrecision": false,
+        "earlyStopPatience": 5
+      },
+      "items": {
+        "draft": 1295,
+        "splits": {
+          "train": 1034,
+          "validation": 133,
+          "test": 128
+        },
+        "snapshot": 1295
+      },
+      "actions": {
+        "total": 19,
+        "byStep": {
+          "project": 5,
+          "data": 4,
+          "snapshot": 2,
+          "train": 3,
+          "evaluate": 1,
+          "try": 2,
+          "export": 2
+        },
+        "log": [
+          {
+            "step": "project",
+            "action": "New project"
+          },
+          {
+            "step": "project",
+            "action": "type project name"
+          },
+          {
+            "step": "project",
+            "action": "pick modality Vision"
+          },
+          {
+            "step": "project",
+            "action": "pick task"
+          },
+          {
+            "step": "project",
+            "action": "Create Project"
+          },
+          {
+            "step": "data",
+            "action": "open Add data"
+          },
+          {
+            "step": "data",
+            "action": "drop the beans folder"
+          },
+          {
+            "step": "data",
+            "action": "Upload"
+          },
+          {
+            "step": "data",
+            "action": "Create and upload"
+          },
+          {
+            "step": "snapshot",
+            "action": "type snapshot tag"
+          },
+          {
+            "step": "snapshot",
+            "action": "Create snapshot"
+          },
+          {
+            "step": "train",
+            "action": "type run name"
+          },
+          {
+            "step": "train",
+            "action": "pick snapshot v1"
+          },
+          {
+            "step": "train",
+            "action": "Launch run"
+          },
+          {
+            "step": "evaluate",
+            "action": "open Evaluation tab"
+          },
+          {
+            "step": "try",
+            "action": "pick an image"
+          },
+          {
+            "step": "try",
+            "action": "Run Inference"
+          },
+          {
+            "step": "export",
+            "action": "Build export"
+          },
+          {
+            "step": "export",
+            "action": "Download"
+          }
+        ]
+      },
+      "seconds": {
+        "data": 70.169,
+        "snapshot": 3.276,
+        "train": 503.207,
+        "predictTest": 121.511,
+        "export": 12.856,
+        "total": 737.638
+      },
+      "evaluation": {
+        "split": "test",
+        "score": null,
+        "overall": {
+          "macroF1": 0.969,
+          "accuracy": 0.9688
+        },
+        "perClass": {
+          "healthy": {
+            "f1": 0.9756,
+            "recall": 0.9524,
+            "support": 42,
+            "precision": 1
+          },
+          "bean_rust": {
+            "f1": 0.9545,
+            "recall": 0.9767,
+            "support": 43,
+            "precision": 0.9333
+          },
+          "angular_leaf_spot": {
+            "f1": 0.9767,
+            "recall": 0.9767,
+            "support": 43,
+            "precision": 0.9767
+          }
+        }
+      },
+      "tryPrediction": "bean_rust",
+      "platformOnTest": {
+        "how": "POST /api/v1/predict/{runId} with an API key, one image per request",
+        "rows": 128,
+        "correct": 124,
+        "accuracy": 0.96875,
+        "seconds": 121.406
+      },
+      "bundle": "python_devkit.zip",
+      "comparison": {
+        "platform": {
+          "n": 128,
+          "accuracy": 0.96875,
+          "macroF1": 0.9689664655631757,
+          "recall": {
+            "angular_leaf_spot": 0.9767441860465116,
+            "bean_rust": 0.9767441860465116,
+            "healthy": 0.9523809523809523
+          }
+        },
+        "client": {
+          "n": 128,
+          "accuracy": 0.96875,
+          "macroF1": 0.9689664655631757,
+          "recall": {
+            "angular_leaf_spot": 0.9767441860465116,
+            "bean_rust": 0.9767441860465116,
+            "healthy": 0.9523809523809523
+          }
+        },
+        "baseline": {
+          "n": 128,
+          "accuracy": 0.953125,
+          "macroF1": 0.952433247200689,
+          "recall": {
+            "angular_leaf_spot": 1.0,
+            "bean_rust": 0.8604651162790697,
+            "healthy": 1.0
+          }
+        },
+        "clientAgreesWithPlatform": {
+          "items": 128,
+          "of": 128
+        },
+        "clientSeconds": 3.0237036999315023,
+        "baselineSeconds": 570.0679019000381,
+        "bundle": {
+          "files": [
+            "README.md",
+            "example.py",
+            "expected.json",
+            "labels.txt",
+            "model.onnx",
+            "omnitrain_client.py",
+            "preprocessing.json",
+            "sample/input.jpg",
+            "verify.py"
+          ],
+          "verify": {
+            "exitCode": 0,
+            "lastLine": "OK — top-1 'angular_leaf_spot' matches platform output within 0.001."
+          },
+          "packages": [
+            "flatbuffers",
+            "numpy",
+            "onnxruntime",
+            "packaging",
+            "pillow",
+            "protobuf"
+          ]
+        }
+      },
+      "poolItems": {
+        "count": 1295,
+        "source": "dataset_items rows with source_item_id null, read after the case"
+      }
+    },
+    "bank": {
+      "dataset": "Bank Marketing",
+      "task": "tabular_classification",
+      "project": "01a2418b-793b-70fd-9c70-c23a25138eaa",
+      "run": {
+        "backend": "sklearn",
+        "model": "hist_gradient_boosting",
+        "hyperparameters": {
+          "modelId": "hist_gradient_boosting",
+          "useClassWeights": false
+        },
+        "trainSeconds": 14.0,
+        "bestEpoch": 1,
+        "source": "training_runs row, read after the case"
+      },
+      "backend": "sklearn",
+      "modelId": "hist_gradient_boosting",
+      "hyperparameters": {
+        "modelId": "hist_gradient_boosting",
+        "useClassWeights": false
+      },
+      "items": {
+        "draft": 45195,
+        "splits": {
+          "train": 31640,
+          "validation": 6777,
+          "test": 6778
+        },
+        "snapshot": 45195
+      },
+      "actions": {
+        "total": 49,
+        "byStep": {
+          "project": 5,
+          "data": 30,
+          "snapshot": 2,
+          "train": 3,
+          "evaluate": 1,
+          "try": 2,
+          "use": 4,
+          "export": 2
+        },
+        "log": [
+          {
+            "step": "project",
+            "action": "New project"
+          },
+          {
+            "step": "project",
+            "action": "type project name"
+          },
+          {
+            "step": "project",
+            "action": "pick modality Tabular"
+          },
+          {
+            "step": "project",
+            "action": "pick task"
+          },
+          {
+            "step": "project",
+            "action": "Create Project"
+          },
+          {
+            "step": "data",
+            "action": "open Classes tab"
+          },
+          {
+            "step": "data",
+            "action": "type class \"no\""
+          },
+          {
+            "step": "data",
+            "action": "press Enter"
+          },
+          {
+            "step": "data",
+            "action": "type class \"yes\""
+          },
+          {
+            "step": "data",
+            "action": "press Enter"
+          },
+          {
+            "step": "data",
+            "action": "Save classes"
+          },
+          {
+            "step": "data",
+            "action": "open Add data"
+          },
+          {
+            "step": "data",
+            "action": "pick train.csv"
+          },
+          {
+            "step": "data",
+            "action": "open target column"
+          },
+          {
+            "step": "data",
+            "action": "choose target column \"y\""
+          },
+          {
+            "step": "data",
+            "action": "open split"
+          },
+          {
+            "step": "data",
+            "action": "choose split \"Train\""
+          },
+          {
+            "step": "data",
+            "action": "Add rows"
+          },
+          {
+            "step": "data",
+            "action": "Upload"
+          },
+          {
+            "step": "data",
+            "action": "open Add data"
+          },
+          {
+            "step": "data",
+            "action": "pick validation.csv"
+          },
+          {
+            "step": "data",
+            "action": "open target column"
+          },
+          {
+            "step": "data",
+            "action": "choose target column \"y\""
+          },
+          {
+            "step": "data",
+            "action": "open split"
+          },
+          {
+            "step": "data",
+            "action": "choose split \"Validation\""
+          },
+          {
+            "step": "data",
+            "action": "Add rows"
+          },
+          {
+            "step": "data",
+            "action": "Upload"
+          },
+          {
+            "step": "data",
+            "action": "open Add data"
+          },
+          {
+            "step": "data",
+            "action": "pick test.csv"
+          },
+          {
+            "step": "data",
+            "action": "open target column"
+          },
+          {
+            "step": "data",
+            "action": "choose target column \"y\""
+          },
+          {
+            "step": "data",
+            "action": "open split"
+          },
+          {
+            "step": "data",
+            "action": "choose split \"Test\""
+          },
+          {
+            "step": "data",
+            "action": "Add rows"
+          },
+          {
+            "step": "data",
+            "action": "Upload"
+          },
+          {
+            "step": "snapshot",
+            "action": "type snapshot tag"
+          },
+          {
+            "step": "snapshot",
+            "action": "Create snapshot"
+          },
+          {
+            "step": "train",
+            "action": "type run name"
+          },
+          {
+            "step": "train",
+            "action": "pick snapshot v1"
+          },
+          {
+            "step": "train",
+            "action": "Launch run"
+          },
+          {
+            "step": "evaluate",
+            "action": "open Evaluation tab"
+          },
+          {
+            "step": "try",
+            "action": "type the row as JSON"
+          },
+          {
+            "step": "try",
+            "action": "Run Inference"
+          },
+          {
+            "step": "use",
+            "action": "switch Try to Batch"
+          },
+          {
+            "step": "use",
+            "action": "pick test.csv"
+          },
+          {
+            "step": "use",
+            "action": "Run Batch"
+          },
+          {
+            "step": "use",
+            "action": "Download Results"
+          },
+          {
+            "step": "export",
+            "action": "Build export"
+          },
+          {
+            "step": "export",
+            "action": "Download"
+          }
+        ]
+      },
+      "seconds": {
+        "data": 189.813,
+        "snapshot": 7.188,
+        "train": 15.192,
+        "predictTest": 3.624,
+        "export": 2.303,
+        "total": 242.241
+      },
+      "evaluation": {
+        "split": "test",
+        "score": null,
+        "overall": {
+          "macroF1": 0.6428,
+          "accuracy": 0.8948
+        },
+        "perClass": {
+          "no": {
+            "f1": 0.9428,
+            "recall": 0.9825,
+            "support": 5984,
+            "precision": 0.9063
+          },
+          "yes": {
+            "f1": 0.3429,
+            "recall": 0.2343,
+            "support": 794,
+            "precision": 0.6392
+          }
+        }
+      },
+      "tryPrediction": "no",
+      "platformOnTest": {
+        "how": "Try > Batch, column class_predictions",
+        "rows": 6783,
+        "correct": 6070,
+        "accuracy": 0.8948842694972726,
+        "seconds": 0.439,
+        "refusedFirst": null
+      },
+      "bundle": "python_devkit.zip",
+      "comparison": {
+        "platform": {
+          "n": 6783,
+          "accuracy": 0.8948842694972726,
+          "macroF1": 0.6428651550356542,
+          "recall": {
+            "no": 0.9824678577391885,
+            "yes": 0.23425692695214106
+          },
+          "positiveF1": 0.34285714285714286
+        },
+        "client": {
+          "n": 6783,
+          "accuracy": 0.8948842694972726,
+          "macroF1": 0.6428651550356542,
+          "recall": {
+            "no": 0.9824678577391885,
+            "yes": 0.23425692695214106
+          },
+          "positiveF1": 0.34285714285714286
+        },
+        "baseline": {
+          "n": 6783,
+          "accuracy": 0.8928202860091405,
+          "macroF1": 0.6296077722232926,
+          "recall": {
+            "no": 0.9829687760894974,
+            "yes": 0.2128463476070529
+          },
+          "positiveF1": 0.3173708920187793
+        },
+        "clientAgreesWithPlatform": {
+          "items": 6783,
+          "of": 6783
+        },
+        "clientSeconds": 1.233657400123775,
+        "baselineSeconds": 17.267375000054017,
+        "bundle": {
+          "files": [
+            "README.md",
+            "example.py",
+            "expected.json",
+            "labels.txt",
+            "model.onnx",
+            "omnitrain_client.py",
+            "preprocessing.json",
+            "sample/input.json",
+            "verify.py"
+          ],
+          "verify": {
+            "exitCode": 0,
+            "lastLine": "OK — top-1 'no' matches platform output within 0.001."
+          },
+          "packages": [
+            "flatbuffers",
+            "numpy",
+            "onnxruntime",
+            "packaging",
+            "pillow",
+            "protobuf"
+          ]
+        }
+      },
+      "poolItems": {
+        "count": 45195,
+        "source": "dataset_items rows with source_item_id null, read after the case"
+      }
+    },
+    "vsfc": {
+      "dataset": "UIT-VSFC",
+      "task": "text_classification",
+      "project": "01a2418f-35df-7313-a38a-8d7842be7d41",
+      "run": {
+        "backend": "pytorch",
+        "model": "text_bag",
+        "hyperparameters": {
+          "epochs": 30,
+          "dropout": 0.3,
+          "modelId": "text_bag",
+          "batchSize": 64,
+          "maxTokens": 128,
+          "optimizer": "AdamW",
+          "vocabSize": 20000,
+          "minWordCount": 2,
+          "freezeBackbone": false,
+          "mixedPrecision": false,
+          "useClassWeights": false,
+          "earlyStopPatience": 5
+        },
+        "trainSeconds": 12.7,
+        "bestEpoch": 6,
+        "source": "training_runs row, read after the case"
+      },
+      "backend": "pytorch",
+      "modelId": "text_bag",
+      "hyperparameters": {
+        "epochs": 30,
+        "dropout": 0.3,
+        "modelId": "text_bag",
+        "batchSize": 64,
+        "maxTokens": 128,
+        "optimizer": "AdamW",
+        "vocabSize": 20000,
+        "minWordCount": 2,
+        "freezeBackbone": false,
+        "mixedPrecision": false,
+        "useClassWeights": false,
+        "earlyStopPatience": 5
+      },
+      "items": {
+        "draft": 16174,
+        "splits": {
+          "train": 11425,
+          "validation": 1583,
+          "test": 3166
+        },
+        "snapshot": 16174
+      },
+      "actions": {
+        "total": 57,
+        "byStep": {
+          "project": 5,
+          "data": 34,
+          "snapshot": 2,
+          "train": 3,
+          "evaluate": 1,
+          "try": 2,
+          "use": 8,
+          "export": 2
+        },
+        "log": [
+          {
+            "step": "project",
+            "action": "New project"
+          },
+          {
+            "step": "project",
+            "action": "type project name"
+          },
+          {
+            "step": "project",
+            "action": "pick modality Text"
+          },
+          {
+            "step": "project",
+            "action": "pick task"
+          },
+          {
+            "step": "project",
+            "action": "Create Project"
+          },
+          {
+            "step": "data",
+            "action": "open Add data"
+          },
+          {
+            "step": "data",
+            "action": "open split"
+          },
+          {
+            "step": "data",
+            "action": "choose split \"Train\""
+          },
+          {
+            "step": "data",
+            "action": "open Import files"
+          },
+          {
+            "step": "data",
+            "action": "pick train.csv"
+          },
+          {
+            "step": "data",
+            "action": "open text column"
+          },
+          {
+            "step": "data",
+            "action": "choose text column \"sentence\""
+          },
+          {
+            "step": "data",
+            "action": "open class column"
+          },
+          {
+            "step": "data",
+            "action": "choose class column \"sentiment\""
+          },
+          {
+            "step": "data",
+            "action": "tick \"create missing classes\""
+          },
+          {
+            "step": "data",
+            "action": "Add rows"
+          },
+          {
+            "step": "data",
+            "action": "Upload"
+          },
+          {
+            "step": "data",
+            "action": "open Add data"
+          },
+          {
+            "step": "data",
+            "action": "open split"
+          },
+          {
+            "step": "data",
+            "action": "choose split \"Validation\""
+          },
+          {
+            "step": "data",
+            "action": "open Import files"
+          },
+          {
+            "step": "data",
+            "action": "pick validation.csv"
+          },
+          {
+            "step": "data",
+            "action": "open text column"
+          },
+          {
+            "step": "data",
+            "action": "choose text column \"sentence\""
+          },
+          {
+            "step": "data",
+            "action": "open class column"
+          },
+          {
+            "step": "data",
+            "action": "choose class column \"sentiment\""
+          },
+          {
+            "step": "data",
+            "action": "Add rows"
+          },
+          {
+            "step": "data",
+            "action": "Upload"
+          },
+          {
+            "step": "data",
+            "action": "open Add data"
+          },
+          {
+            "step": "data",
+            "action": "open split"
+          },
+          {
+            "step": "data",
+            "action": "choose split \"Test\""
+          },
+          {
+            "step": "data",
+            "action": "open Import files"
+          },
+          {
+            "step": "data",
+            "action": "pick test.csv"
+          },
+          {
+            "step": "data",
+            "action": "open text column"
+          },
+          {
+            "step": "data",
+            "action": "choose text column \"sentence\""
+          },
+          {
+            "step": "data",
+            "action": "open class column"
+          },
+          {
+            "step": "data",
+            "action": "choose class column \"sentiment\""
+          },
+          {
+            "step": "data",
+            "action": "Add rows"
+          },
+          {
+            "step": "data",
+            "action": "Upload"
+          },
+          {
+            "step": "snapshot",
+            "action": "type snapshot tag"
+          },
+          {
+            "step": "snapshot",
+            "action": "Create snapshot"
+          },
+          {
+            "step": "train",
+            "action": "type run name"
+          },
+          {
+            "step": "train",
+            "action": "pick snapshot v1"
+          },
+          {
+            "step": "train",
+            "action": "Launch run"
+          },
+          {
+            "step": "evaluate",
+            "action": "open Evaluation tab"
+          },
+          {
+            "step": "try",
+            "action": "type a sentence"
+          },
+          {
+            "step": "try",
+            "action": "Run Inference"
+          },
+          {
+            "step": "use",
+            "action": "switch Try to Batch"
+          },
+          {
+            "step": "use",
+            "action": "pick test.csv"
+          },
+          {
+            "step": "use",
+            "action": "Run Batch"
+          },
+          {
+            "step": "use",
+            "action": "rename column \"sentence\" to \"text\" in a spreadsheet (outside the platform)"
+          },
+          {
+            "step": "use",
+            "action": "clear the file"
+          },
+          {
+            "step": "use",
+            "action": "pick test_text.csv"
+          },
+          {
+            "step": "use",
+            "action": "Run Batch"
+          },
+          {
+            "step": "use",
+            "action": "Download Results"
+          },
+          {
+            "step": "export",
+            "action": "Build export"
+          },
+          {
+            "step": "export",
+            "action": "Download"
+          }
+        ]
+      },
+      "seconds": {
+        "data": 148.182,
+        "snapshot": 3.296,
+        "train": 15.072,
+        "predictTest": 4.891,
+        "export": 4.817,
+        "total": 200.16
+      },
+      "evaluation": {
+        "split": "test",
+        "score": null,
+        "overall": {
+          "macroF1": 0.6772,
+          "accuracy": 0.8819
+        },
+        "perClass": {
+          "neutral": {
+            "f1": 0.2244,
+            "recall": 0.1377,
+            "support": 167,
+            "precision": 0.6053
+          },
+          "negative": {
+            "f1": 0.8976,
+            "recall": 0.9425,
+            "support": 1409,
+            "precision": 0.8568
+          },
+          "positive": {
+            "f1": 0.9097,
+            "recall": 0.9063,
+            "support": 1590,
+            "precision": 0.9132
+          }
+        }
+      },
+      "tryPrediction": "positive",
+      "platformOnTest": {
+        "how": "Try > Batch, column class_predictions",
+        "rows": 3166,
+        "correct": 2792,
+        "accuracy": 0.8818698673404928,
+        "seconds": 0.434,
+        "refusedFirst": "The file needs a column named \"text\" (it has \"sentence\", \"sentiment\"). Rename the column in the file and upload it again."
+      },
+      "bundle": "python_devkit.zip",
+      "comparison": {
+        "platform": {
+          "n": 3166,
+          "accuracy": 0.8818698673404928,
+          "macroF1": 0.6772376689492928,
+          "recall": {
+            "negative": 0.9425124201561391,
+            "neutral": 0.1377245508982036,
+            "positive": 0.9062893081761006
+          }
+        },
+        "client": {
+          "n": 3166,
+          "accuracy": 0.8818698673404928,
+          "macroF1": 0.6772376689492928,
+          "recall": {
+            "negative": 0.9425124201561391,
+            "neutral": 0.1377245508982036,
+            "positive": 0.9062893081761006
+          }
+        },
+        "baseline": {
+          "n": 3166,
+          "accuracy": 0.8894504106127605,
+          "macroF1": 0.6517866375700646,
+          "recall": {
+            "negative": 0.9694819020581973,
+            "neutral": 0.0718562874251497,
+            "positive": 0.9044025157232705
+          }
+        },
+        "clientAgreesWithPlatform": {
+          "items": 3166,
+          "of": 3166
+        },
+        "clientSeconds": 0.4130392998922616,
+        "baselineSeconds": 5.111488299909979,
+        "bundle": {
+          "files": [
+            "README.md",
+            "example.py",
+            "expected.json",
+            "labels.txt",
+            "model.onnx",
+            "omnitrain_client.py",
+            "preprocessing.json",
+            "sample/input.txt",
+            "verify.py"
+          ],
+          "verify": {
+            "exitCode": 0,
+            "lastLine": "OK — top-1 'positive' matches platform output within 0.001."
+          },
+          "packages": [
+            "flatbuffers",
+            "numpy",
+            "onnxruntime",
+            "packaging",
+            "pillow",
+            "protobuf"
+          ]
+        }
+      },
+      "poolItems": {
+        "count": 16174,
+        "source": "dataset_items rows with source_item_id null, read after the case"
+      }
+    }
+  },
+  "source": {
+    "commit": "f95508f",
+    "workingTreeClean": false,
+    "browser": "Chromium (Playwright), 1280x900"
+  },
+  "data": {
+    "bank": {
+      "columns": [
+        "age",
+        "job",
+        "marital",
+        "education",
+        "default",
+        "balance",
+        "housing",
+        "loan",
+        "contact",
+        "day",
+        "month",
+        "campaign",
+        "pdays",
+        "previous",
+        "poutcome",
+        "y"
+      ],
+      "splits": {
+        "train": {
+          "rows": 31647,
+          "no": 27945,
+          "yes": 3702
+        },
+        "validation": {
+          "rows": 6781,
+          "no": 5988,
+          "yes": 793
+        },
+        "test": {
+          "rows": 6783,
+          "no": 5989,
+          "yes": 794
+        }
+      }
+    },
+    "beans": {
+      "splits": {
+        "train": {
+          "angular_leaf_spot": 345,
+          "bean_rust": 348,
+          "healthy": 341
+        },
+        "validation": {
+          "angular_leaf_spot": 44,
+          "bean_rust": 45,
+          "healthy": 44
+        },
+        "test": {
+          "angular_leaf_spot": 43,
+          "bean_rust": 43,
+          "healthy": 42
+        }
+      }
+    },
+    "vsfc": {
+      "splits": {
+        "train": {
+          "rows": 11426,
+          "positive": 5643,
+          "negative": 5325,
+          "neutral": 458
+        },
+        "validation": {
+          "rows": 1583,
+          "positive": 805,
+          "negative": 705,
+          "neutral": 73
+        },
+        "test": {
+          "rows": 3166,
+          "positive": 1590,
+          "negative": 1409,
+          "neutral": 167
+        }
+      }
+    }
+  }
+}

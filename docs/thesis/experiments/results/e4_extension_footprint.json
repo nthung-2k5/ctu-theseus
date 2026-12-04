@@ -1,11 +1,12 @@
 {
   "experiment": "e4_extension_footprint",
-  "ranAt": "2026-10-30 16:21:31",
+  "ranAt": "2026-12-01 16:48:36",
   "python": "3.12.13",
   "platform": "Windows-11-10.0.26300-SP0",
   "source": {
-    "commit": "19baeb4",
-    "workingTreeClean": true
+    "commit": "4637f57",
+    "workingTreeClean": true,
+    "scriptsSha256": "27afc02b9ae33e1b"
   },
   "rows": [
     {

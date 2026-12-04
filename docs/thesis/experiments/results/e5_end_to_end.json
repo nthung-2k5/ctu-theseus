@@ -1,11 +1,12 @@
 {
   "experiment": "e5_end_to_end",
-  "ranAt": "2026-10-30 16:22:25",
+  "ranAt": "2026-12-01 16:49:28",
   "python": "3.12.13",
   "platform": "Windows-11-10.0.26300-SP0",
   "source": {
-    "commit": "19baeb4",
-    "workingTreeClean": true
+    "commit": "4637f57",
+    "workingTreeClean": true,
+    "scriptsSha256": "27afc02b9ae33e1b"
   },
   "rows": [
     {
@@ -49,7 +50,11 @@
           },
           "skew": {
             "servedWithPreprocessing": 0.9722222222222222,
-            "servedRaw": 0.3333333333333333
+            "servedRaw": 0.3333333333333333,
+            "servedThroughPlatformReplay": 0.9722222222222222,
+            "servedThroughPythonClient": 0.9722222222222222,
+            "platformReplayAgreement": 1.0,
+            "pythonClientAgreement": 1.0
           }
         },
         "pytorch": {
@@ -82,7 +87,11 @@
           },
           "skew": {
             "servedWithPreprocessing": 0.9722222222222222,
-            "servedRaw": 0.3333333333333333
+            "servedRaw": 0.3333333333333333,
+            "servedThroughPlatformReplay": 0.9722222222222222,
+            "servedThroughPythonClient": 0.9722222222222222,
+            "platformReplayAgreement": 1.0,
+            "pythonClientAgreement": 1.0
           }
         }
       }
@@ -142,7 +151,11 @@
           },
           "skew": {
             "servedWithPreprocessing": 0.975,
-            "servedRaw": 0.24166666666666667
+            "servedRaw": 0.24166666666666667,
+            "servedThroughPlatformReplay": 0.975,
+            "servedThroughPythonClient": 0.975,
+            "platformReplayAgreement": 1.0,
+            "pythonClientAgreement": 1.0
           }
         },
         "pytorch": {
@@ -182,7 +195,11 @@
           },
           "skew": {
             "servedWithPreprocessing": 0.9722222222222222,
-            "servedRaw": 0.7444444444444445
+            "servedRaw": 0.7444444444444445,
+            "servedThroughPlatformReplay": 0.9722222222222222,
+            "servedThroughPythonClient": 0.9722222222222222,
+            "platformReplayAgreement": 1.0,
+            "pythonClientAgreement": 1.0
           }
         }
       }

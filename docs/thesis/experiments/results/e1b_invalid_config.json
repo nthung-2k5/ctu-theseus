@@ -1,12 +1,12 @@
 {
   "experiment": "e1b_invalid_config",
-  "ranAt": "2026-11-14 21:02:32",
+  "ranAt": "2026-12-01 16:45:56",
   "python": "3.12.13",
   "platform": "Windows-11-10.0.26300-SP0",
   "source": {
-    "commit": "19baeb4",
-    "workingTreeClean": false,
-    "scriptsSha256": "d51e7a1a5f7bdbb9"
+    "commit": "4637f57",
+    "workingTreeClean": true,
+    "scriptsSha256": "27afc02b9ae33e1b"
   },
   "rows": [
     {
@@ -104,12 +104,28 @@
       "refusedAtValidation": 18,
       "refusedAtCompile": 0,
       "accepted": 0
+    },
+    {
+      "task": "tabular_clustering",
+      "backend": "sklearn",
+      "attempts": 5,
+      "refusedAtValidation": 5,
+      "refusedAtCompile": 0,
+      "accepted": 0
+    },
+    {
+      "task": "tabular_anomaly_detection",
+      "backend": "sklearn",
+      "attempts": 9,
+      "refusedAtValidation": 9,
+      "refusedAtCompile": 0,
+      "accepted": 0
     }
   ],
-  "pairs": 12,
-  "attempts": 223,
-  "refused": 223,
-  "refusedAtValidation": 223,
+  "pairs": 14,
+  "attempts": 237,
+  "refused": 237,
+  "refusedAtValidation": 237,
   "refusedAtCompile": 0,
   "accepted": []
 }

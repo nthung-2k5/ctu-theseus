@@ -1,0 +1,364 @@
+{
+  "source": {
+    "commit": "f95508f",
+    "workingTreeClean": false,
+    "browser": "Chromium (Playwright)"
+  },
+  "cases": {
+    "FR-01_01": {
+      "actual": "Tài khoản được tạo, trình duyệt chuyển tới /projects; /api/auth/me trả tên \"Nguyễn Văn A\".",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:43:05.569Z",
+      "seconds": 0.794
+    },
+    "FR-01_02": {
+      "actual": "Ở lại trang đăng ký, báo lỗi \"An account with this email already exists\"; không tạo tài khoản thứ hai.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:43:08.067Z",
+      "seconds": 2.265
+    },
+    "FR-01_03": {
+      "actual": "Ở lại trang đăng ký, báo lỗi \"Password must be 8 to 128 characters\".",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:43:10.334Z",
+      "seconds": 2.266
+    },
+    "FR-01_04": {
+      "actual": "Ở lại trang đăng nhập, báo \"Invalid email or password\"; không đăng nhập.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:43:12.600Z",
+      "seconds": 2.265
+    },
+    "FR-04_01": {
+      "actual": "Dự án \"Phân loại lá\" (tác vụ Image Classification) xuất hiện trong danh sách; bấm vào mở được trang tổng quan của dự án.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:43:16.530Z",
+      "seconds": 3.017
+    },
+    "FR-04_02": {
+      "actual": "Bấm \"Create Project\" khi tên trống: hiện \"Project name is required\"; số dự án giữ nguyên (1).",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:43:18.858Z",
+      "seconds": 2.327
+    },
+    "FR-04_03": {
+      "actual": "Tên mới \"Lá cây\" hiển thị ở danh sách dự án; tên cũ không còn.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:43:21.127Z",
+      "seconds": 2.268
+    },
+    "FR-04_04": {
+      "actual": "Hộp thoại xác nhận hiện; sau khi xác nhận, dự án biến mất khỏi danh sách và trình duyệt chuyển về /projects.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:43:23.429Z",
+      "seconds": 2.302
+    },
+    "FR-02_01": {
+      "actual": "Khóa đầy đủ (thsk_f64…) hiện một lần kèm nút sao chép; sau khi tải lại, danh sách chỉ còn tiền tố \"thsk_f64\".",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:43:43.764Z",
+      "seconds": 3.774
+    },
+    "FR-02_02": {
+      "actual": "Mã 200; nhãn \"cat\", độ tin cậy 89.8%.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:43:45.369Z",
+      "seconds": 1.605
+    },
+    "FR-02_03": {
+      "actual": "Sau khi xác nhận (\"Delete\" trong hộp thoại), khóa chuyển sang trạng thái REVOKED và vẫn có trong danh sách (thu hồi mềm); lời gọi API bằng khóa đó trả mã 401.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:43:48.694Z",
+      "seconds": 3.322
+    },
+    "FR-03_02": {
+      "actual": "Máy chủ từ chối token ngay ở bước kiểm tra độ dài, giao diện hiện \"token: String should have at least 8 characters\" (chưa tới bước hỏi Hugging Face); trạng thái vẫn là NOT CONNECTED, không lưu gì.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:43:54.872Z",
+      "seconds": 6.177
+    },
+    "FR-05_01": {
+      "actual": "Bản xem lại hiện \"40 files, 2 classes\" (mỗi thư mục là một lớp mới, tự chia 80/10/10); bấm Upload thì hộp thoại hỏi tạo 2 lớp mới, xác nhận \"Create and upload\"; kết quả: bản nháp có 40 mẫu và hai lớp \"cat\", \"dog\" tự tạo theo tên thư mục; tổng kết: \"2 Added 40 files train 32 validation 4 test 4 2 CLASSES CREATED Lar\".",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:44:05.904Z",
+      "seconds": 5.279
+    },
+    "FR-05_02": {
+      "actual": "Bản xem lại báo \"40 already in the dataset (or repeated) won't be sent\" và đánh dấu các tệp \"NOT SENT\" (24 nhãn hiển thị, mỗi thư mục xem trước 12/20 tệp); không có nút Upload, chỉ còn \"Discard\" và \"Clear already-added files\"; không có yêu cầu tải lên nào được gửi, bản nháp vẫn 40 mẫu.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:44:10.365Z",
+      "seconds": 4.461
+    },
+    "FR-05_03": {
+      "actual": "Bản nháp có 9 mẫu (9 ảnh được thêm); khay tải lên báo \"1 failed\", \"Show what failed\" nêu broken.jpg: \"Not a readable image (the file is damaged or is not a picture)\"; có nút thử lại.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:45:49.851Z",
+      "seconds": 9.977
+    },
+    "FR-05_04": {
+      "actual": "Khi chưa có lớp, giao diện cảnh báo \"Unmatched class names class_0, class_1, class_2 - those rows stage without a class. Assign one in the preview, or create the classes in the \". Sau khi tạo ba lớp, nhập 178 dòng với cột mục tiêu \"class\": 178 mẫu được thêm và gán đúng lớp (class_0: 59, class_1: 71, class_2: 48).",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:44:26.481Z",
+      "seconds": 6.75
+    },
+    "FR-05_05": {
+      "actual": "Bản xem lại báo \"30 images · 30 labelled · 60 box\"; sau khi nhập, bản nháp có 30 ảnh với 60 hộp bao, 3 ảnh nền mang dấu \"không có đối tượng\".",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:44:30.797Z",
+      "seconds": 4.315
+    },
+    "FR-06_01": {
+      "actual": "Nhập \"a, b, c\" ở ô \"Class names\", \"Add 3\", \"Save classes\": ba lớp được tạo với ba màu khác nhau (#00afef, #f59e0b, #34d399).",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:44:34.914Z",
+      "seconds": 4.116
+    },
+    "FR-06_02": {
+      "actual": "Ô nhập lớp báo \"Already exists\" cho tên \"a\"; số lớp đã lưu vẫn là 3.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:44:37.703Z",
+      "seconds": 2.788
+    },
+    "FR-06_03": {
+      "actual": "Chọn 5 mẫu chưa gán, \"Assign class\" > \"b\": lớp \"b\" có 5 mẫu, số mẫu chưa gán giảm từ 5 xuống 0.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:44:44.639Z",
+      "seconds": 6.935
+    },
+    "FR-06_04": {
+      "actual": "Kéo chuột vẽ một hộp, đổi lớp sang \"pallet\", đóng rồi mở lại: hộp còn nguyên với lớp \"pallet\" và vị trí x=0.25, y=0.30, w=0.35, h=0.40 (đã vẽ 0,25; 0,30; 0,35; 0,40).",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:44:59.676Z",
+      "seconds": 15.033
+    },
+    "FR-06_05": {
+      "actual": "Chọn 3 ảnh: thanh thao tác hàng loạt chỉ có Select, Assign split, Delete; không có \"Assign class\", vì lớp thuộc về từng hộp.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:45:03.022Z",
+      "seconds": 3.345
+    },
+    "FR-07_01": {
+      "actual": "Lọc lớp \"cat\" và tập Train: 16 mẫu, đúng bằng số mẫu lớp \"cat\" thuộc tập train mà API trả về (16); không còn thẻ nào thuộc lớp \"dog\", tập Validation hay Test.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:45:08.855Z",
+      "seconds": 5.832
+    },
+    "FR-07_02": {
+      "actual": "Chia tự động 80/10/10, bật phân tầng, báo \"Auto-split complete\"; số mẫu train/validation/test của từng lớp: cat 16/2/2; dog 16/2/2.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:45:11.846Z",
+      "seconds": 2.991
+    },
+    "FR-07_03": {
+      "actual": "Trang phân bố hiện số mẫu theo lớp (x: 10, y: 2) và cảnh báo \"y - fewer than 3 items each\".",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:45:15.152Z",
+      "seconds": 3.305
+    },
+    "FR-08_01": {
+      "actual": "Bản chụp \"v1\" chuyển sang ready; số mẫu theo tập (train 32, validation 4, test 4) khớp bản nháp.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:45:18.460Z",
+      "seconds": 3.307
+    },
+    "FR-08_02": {
+      "actual": "Báo lỗi \"A version tagged 'v1' already exists\"; số bản chụp giữ nguyên (1).",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:45:22.627Z",
+      "seconds": 4.167
+    },
+    "FR-08_03": {
+      "actual": "Bản chụp \"v2\" (đổi cỡ 224, lật ngang, 2 bản sao) sẵn sàng: tập train 96 mẫu = 32 x 3; validation 4 và test 4 không đổi.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:45:26.063Z",
+      "seconds": 3.436
+    },
+    "FR-08_04": {
+      "actual": "Xóa 2 mẫu khỏi bản nháp (còn 38 mẫu); bản chụp \"v1\" vẫn có 40 mẫu, không đổi.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:45:31.205Z",
+      "seconds": 5.141
+    },
+    "FR-09_01": {
+      "actual": "Lần chạy \"run-1\" (ResNet-18 huấn luyện trước, thiết lập mặc định) đi qua các trạng thái running → succeeded và kết thúc \"succeeded\"; đánh giá trên tập test: độ chính xác 1.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:46:06.930Z",
+      "seconds": 11.28
+    },
+    "FR-09_02": {
+      "actual": "Trang tạo lần chạy hiện \"Build a snapshot first\" và nút \"Launch run\" bị vô hiệu hóa.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:46:08.929Z",
+      "seconds": 1.997
+    },
+    "FR-09_03": {
+      "actual": "Đặt Epochs = 0: ô giữ số 0 và báo \"Must be at least 1 and at most 500\"; nút \"Launch run\" bị vô hiệu hóa; không tạo lần chạy nào.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:46:11.260Z",
+      "seconds": 2.33
+    },
+    "FR-09_04": {
+      "actual": "Bấm \"Stop\" và xác nhận: trạng thái chuyển sang \"canceled\" sau 0.0 giây; giao diện hiện \"Canceled\".",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:46:13.624Z",
+      "seconds": 2.364
+    },
+    "FR-09_05": {
+      "actual": "Sinh 4 lần chạy \"lưới - trial 1\"...\"lưới - trial 4\" với các tổ hợp (tốc độ học/kích thước lô) 0.001/16, 0.001/32, 0.01/16, 0.01/32; trạng thái quét \"completed\", bảng xếp hạng có 4 dòng.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:46:49.890Z",
+      "seconds": 36.265
+    },
+    "FR-11_01": {
+      "actual": "Trang mở khi lần chạy 30 epoch đang chạy: bộ đếm \"EPOCHS DONE\" tăng dần không giảm qua 25 giá trị khác nhau (2, 4, 5, 6, 7, ..., 30) mà không cần tải lại trang; biểu đồ có trục epoch 1 tới 30.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:47:00.511Z",
+      "seconds": 10.62
+    },
+    "FR-11_02": {
+      "actual": "Lần chạy run-1: hiện độ chính xác 1.000, macro F1 1.000 và ma trận nhầm lẫn; vì không có mẫu nào dự đoán sai nên không có danh sách mẫu sai. Với một lần chạy yếu hơn (1 epoch, ảnh 32 px), nút \"View 3 misclassified items\" mở danh sách mẫu dự đoán sai (ACTUAL cat PREDICTED dog 52.5% confidence ACTUAL d).",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:47:13.355Z",
+      "seconds": 12.843
+    },
+    "FR-11_03": {
+      "actual": "Chọn hai lần chạy trong danh sách và bấm \"Compare\": trang so sánh hiện cả hai (weak, live) cạnh nhau cùng chỉ số và cấu hình.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:47:19.096Z",
+      "seconds": 5.741
+    },
+    "FR-12_01": {
+      "actual": "Tải ảnh mèo lên thẻ \"Try\" và bấm \"Run Inference\": giao diện hiện lớp dự đoán \"cat\" với độ tin cậy 100.0%.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:47:25.158Z",
+      "seconds": 6.061
+    },
+    "FR-13_01": {
+      "actual": "Tạo bản xuất ONNX và tải gói zip về: có model.onnx, preprocessing.json, labels.txt, README.md; labels.txt ghi đúng thứ tự lớp của mô hình (cat, dog). Gói ONNX không kèm mẫu chuẩn, mẫu chuẩn chỉ có trong gói devkit và ứng dụng (FR-13_02).",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:47:42.739Z",
+      "seconds": 17.58
+    },
+    "FR-13_02": {
+      "actual": "Tạo và tải Python devkit (9 tệp), giải nén và chạy \"python verify.py\": thoát mã 0, in \"OK - top-1 'cat' matches platform output within 0.001.\".",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:47:53.449Z",
+      "seconds": 10.709
+    },
+    "FR-12_02": {
+      "actual": "Tải tệp CSV 20 dòng không có cột mục tiêu lên thẻ \"Try\", mục \"Batch\", bấm \"Run Batch\", giao diện báo \"20 row(s) scored\"; bấm \"Download Results\" tải về tệp kết quả \"predictions.csv\" có 20 dòng và cột dự đoán \"class_predictions\", \"class_probabilities\", \"class_probability\" (tổng 16 cột).",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:48:06.347Z",
+      "seconds": 12.838
+    },
+    "FR-12_03": {
+      "actual": "Bản chụp có Standardize: thẻ \"Try\" ghi chú \"Preprocessing is applied for you This model was trained on a snapshot built with preprocessing (tabu\"; nhập một dòng thô của tập kiểm thử (nhãn đúng class_2) thì dự đoán là \"class_2\", trùng nhãn đúng.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:48:15.032Z",
+      "seconds": 8.685
+    },
+    "FR-14_01": {
+      "actual": "Nhập \"WinKawaks/vit-tiny-patch16-224\" từ Hub: bản xem trước báo \"LOOKS GOOD\" (22 MB, revision 77d1485); sau khi tạo, mô hình chuyển \"ready\" và có trong bộ chọn mô hình nền của lần chạy mới.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:48:44.996Z",
+      "seconds": 22.407
+    },
+    "FR-01_05": {
+      "actual": "Bấm \"Sign out\" ở menu tài khoản rồi mở lại địa chỉ trang dự án: trình duyệt chuyển tới /login.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:48:53.313Z",
+      "seconds": 8.315
+    },
+    "FR-14_02": {
+      "actual": "Tải zip chỉ có pytorch_model.bin: bước \"Check\" báo \"CANNOT IMPORT\" kèm lý do \"'pytorch_model.bin' is a .bin file. Pickle-based weights and code are not accepted; convert the weights to .safetensors\"; nút \"Next\" bị vô hiệu hóa, không tạo mô hình và không tải tệp nào lên.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:49:02.661Z",
+      "seconds": 9.347
+    },
+    "FR-15_02": {
+      "actual": "Quản trị viên tắt YOLO ở \"Plugins & availability\"; danh sách backend của dự án phân loại ảnh chỉ còn pytorch và bộ chọn mô hình nền không còn mô hình YOLO; tạo lần chạy bằng YOLO bị từ chối (mã 400). Sau khi thử, bật lại YOLO.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:49:11.822Z",
+      "seconds": 9.16
+    },
+    "HT-08": {
+      "actual": "Bản xem lại báo \"3 already in the dataset (or repeated) won't be sent\" (ảnh trùng) và chưa nêu tệp hỏng; đưa ảnh nhầm lớp về \"cat\" trong bảng; bấm Upload (Upload 198 files), chuyển sang /projects ngay khi việc nền chạy: bản nháp có 197 mẫu khi xong, khay tải lên báo \"1 failed\" và nêu corrupt.jpg: \"Not a readable image (the file is damaged or is not a picture)\". Thả lại cùng thư mục: \"200 already in the dataset (or repeated) won't be sent\", nút còn \"Upload 1 file\" (chỉ tệp hỏng, chưa từng được thêm).",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:49:43.109Z",
+      "seconds": 29.233
+    },
+    "HT-01": {
+      "actual": "Chỉ bằng giao diện: tạo dự án Image Classification; thả thư mục 40 ảnh (hai lớp được tạo từ tên thư mục); chia tự động; bản chụp \"v1\" có đổi cỡ và lật ngang; lần chạy ResNet-18 3 epoch kết thúc \"succeeded\"; thẻ đánh giá có độ chính xác 1.000; thẻ \"Try\" dự đoán \"dog\" cho một ảnh chó; xuất ONNX (4 tệp) và Python devkit (9 tệp), cả hai tải về được.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:50:40.882Z",
+      "seconds": 52.171
+    },
+    "HT-02": {
+      "actual": "Làm mới trang khi lần chạy 10 epoch ở epoch 3: bộ đếm khôi phục ở 5 rồi tiếp tục tăng (5, 6, 7, 8, 9, 10) tới 10 không cần thao tác nào khác; sau khi xong, dữ liệu của biểu đồ có đủ 10 điểm, mỗi epoch một điểm, và trục biểu đồ có nhãn tới 10.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:50:54.359Z",
+      "seconds": 13.47
+    },
+    "HT-03": {
+      "actual": "Giải nén gói Python devkit của HT-01 và chạy trong môi trường ảo mới, cài đúng lệnh trong README của gói (pip install onnxruntime numpy pillow): \"python verify.py\" thoát mã 0 và in \"OK - top-1 'cat' matches platform output within 0.001.\"; \"python example.py\" với một ảnh mèo in \"dog: 0.0003\". Các devkit TypeScript, C# và Java (tùy chọn) không được thử ở trường hợp này.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:51:04.395Z",
+      "seconds": 10.035
+    },
+    "HT-04": {
+      "actual": "PWA: phục vụ thư mục gói bằng một máy chủ tĩnh, mở trong Chromium, bấm nút tự kiểm tra: trang báo \"OK - top-1 'cat' matches platform output within 0.001.\". Flutter: chỉ chạy \"flutter analyze\" (No issues found! (ran in 40.5s)); ứng dụng không được chạy trên thiết bị hay trình giả lập.",
+      "verdict": "mot-phan",
+      "ranAt": "2026-12-02T11:52:17.777Z",
+      "seconds": 73.374
+    },
+    "HT-05": {
+      "actual": "Dừng tiến trình dịch vụ (cổng 8010) rồi khởi động lại: lần chạy đang chạy chuyển sang \"failed\" và không tự chạy lại; lần xếp hàng được nhận và kết thúc \"succeeded\"; bản xuất, đang ở trạng thái \"converting\" lúc dừng, kết thúc \"ready\".",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:52:49.327Z",
+      "seconds": 31.549
+    },
+    "HT-06": {
+      "actual": "Nhập bộ dữ liệu YOLO (30 ảnh); đổi lớp của một hộp từ \"box\" sang \"pallet\"; chia tự động, bản chụp, huấn luyện YOLO11n 30 epoch kết thúc \"succeeded\"; báo cáo có mAP50 0.995. Thẻ \"Try\" với bốn ảnh huấn luyện (img_train_00: 0; img_train_01: 0; img_train_02: 0; img_train_03: 0) báo \"No object reaches the confidence threshold\" và không vẽ hộp nào, kể cả khi kéo ngưỡng về 0%: mô hình huấn luyện trên 30 ảnh tự tạo không có hộp nào đạt ngưỡng tối thiểu 0,25 mà dịch vụ dùng khi phục vụ (đánh giá dùng ngưỡng thấp hơn nhiều nên vẫn có mAP50).",
+      "verdict": "mot-phan",
+      "ranAt": "2026-12-02T11:54:32.336Z",
+      "seconds": 103.008
+    },
+    "HT-07": {
+      "actual": "Máy huấn luyện từ xa là một tiến trình thứ hai trên cùng máy (không phải máy vật lý riêng), kết nối với API qua HTTP và kho đối tượng qua S3: lần chạy 30 epoch được máy \"may-cuc-bo\" nhận; 24 điểm số liệu xuất hiện trên trang trong khi lần chạy còn \"running\" (sau 9 giây); kết thúc \"succeeded\". Lần chạy thứ hai do máy \"may-cuc-bo\" giữ, bị hủy giữa chừng, chuyển \"canceled\" sau 1 giây. Chưa thử với máy vật lý thứ hai có GPU, và chưa thử tắt máy giữa chừng để chờ thời hạn heartbeat (mặc định 900 giây).",
+      "verdict": "mot-phan",
+      "ranAt": "2026-12-02T11:55:33.002Z",
+      "seconds": 60.665
+    },
+    "HN-02": {
+      "actual": "Gọi lần đầu để nạp mô hình (4611 ms). Một khóa API: mã 200×59, 429×141; 79 yêu cầu/giây; p50 29 ms, p95 48 ms, lớn nhất 396 ms. Bốn khóa luân phiên (mỗi khóa dưới giới hạn 60 yêu cầu/phút): mã 200×200; 39 yêu cầu/giây; p50 25 ms, p95 32 ms, lớn nhất 40 ms. Với một khóa, 141 trong 200 yêu cầu trả 429 vì khóa chỉ được 60 yêu cầu mỗi phút, nên điều kiện \"không có lỗi\" chỉ đạt khi chia tải cho nhiều khóa.",
+      "verdict": "mot-phan",
+      "ranAt": "2026-12-02T11:56:58.444Z",
+      "seconds": 73.394
+    },
+    "HN-03": {
+      "actual": "Gọi lần đầu để nạp mô hình (27 ms). Một khóa API: mã 200×59, 429×141; 106 yêu cầu/giây; p50 51 ms, p95 73 ms, lớn nhất 211 ms. Bốn khóa luân phiên (mỗi khóa dưới giới hạn 60 yêu cầu/phút): mã 200×200; 43 yêu cầu/giây; p50 43 ms, p95 66 ms, lớn nhất 108 ms. Với một khóa, 141 trong 200 yêu cầu trả 429 vì khóa chỉ được 60 yêu cầu mỗi phút, nên điều kiện \"không có lỗi\" chỉ đạt khi chia tải cho nhiều khóa.",
+      "verdict": "mot-phan",
+      "ranAt": "2026-12-02T11:58:06.116Z",
+      "seconds": 67.671
+    },
+    "HN-04": {
+      "actual": "Gọi lần đầu để nạp mô hình (29 ms). Một khóa API: mã 200×59, 429×141; 112 yêu cầu/giây; p50 99 ms, p95 196 ms, lớn nhất 292 ms. Bốn khóa luân phiên (mỗi khóa dưới giới hạn 60 yêu cầu/phút): mã 200×200; 44 yêu cầu/giây; p50 88 ms, p95 112 ms, lớn nhất 185 ms. Với một khóa, 141 yêu cầu bị giới hạn tốc độ (429) vì khóa chỉ được 60 yêu cầu mỗi phút.",
+      "verdict": "mot-phan",
+      "ranAt": "2026-12-02T11:59:13.586Z",
+      "seconds": 67.469
+    },
+    "FR-15_01": {
+      "actual": "Khóa API của a@example.com trả mã 200 trước khi vô hiệu hóa. Sau khi quản trị viên bấm \"Disable\" ở trang người dùng, đăng nhập bằng tài khoản đó bị từ chối (\"This account has been disabled\") và lời gọi API bằng khóa cũ trả mã 401.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02T11:59:27.333Z",
+      "seconds": 9.181
+    },
+    "FR-03_01": {
+      "actual": "Chức năng hoạt động bình thường, đúng như kết quả mong đợi.",
+      "verdict": "dat",
+      "ranAt": "2026-12-02",
+      "seconds": null,
+      "manual": true
+    }
+  }
+}

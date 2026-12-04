@@ -1,0 +1,67 @@
+{
+  "experiment": "e7_code_baseline",
+  "ranAt": "2026-12-04 14:45:26",
+  "python": "3.12.13",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "source": {
+    "commit": "f95508f",
+    "workingTreeClean": false,
+    "scriptsSha256": "27afc02b9ae33e1b"
+  },
+  "cases": [
+    {
+      "case": "tabular",
+      "dataset": "wine",
+      "files": {
+        "tabular_train.py": 56,
+        "tabular_serve.py": 23
+      },
+      "codeLines": 79,
+      "libraries": [
+        "fastapi",
+        "numpy",
+        "onnx",
+        "onnxruntime",
+        "pandas",
+        "skl2onnx",
+        "sklearn"
+      ],
+      "testAccuracy": 1.0,
+      "onnxAgreesWithModel": 1.0,
+      "servedStatus": 200,
+      "wrongKeyStatus": 401,
+      "servedAnswer": [
+        {
+          "label": "0",
+          "confidence": 0.9999995231628418
+        }
+      ]
+    },
+    {
+      "case": "image",
+      "dataset": "digits",
+      "files": {
+        "image_train.py": 82,
+        "image_serve.py": 33
+      },
+      "codeLines": 115,
+      "libraries": [
+        "PIL",
+        "fastapi",
+        "numpy",
+        "onnxruntime",
+        "sklearn",
+        "torch",
+        "torchvision"
+      ],
+      "testAccuracy": 0.9333333333333333,
+      "onnxAgreesWithModel": 1.0,
+      "servedStatus": 200,
+      "wrongKeyStatus": 401,
+      "servedAnswer": {
+        "label": "digit_7",
+        "confidence": 0.7147592306137085
+      }
+    }
+  ]
+}

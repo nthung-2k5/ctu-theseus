@@ -1,11 +1,12 @@
 {
   "experiment": "e1_config_effort",
-  "ranAt": "2026-10-30 16:14:51",
+  "ranAt": "2026-12-01 16:45:54",
   "python": "3.12.13",
   "platform": "Windows-11-10.0.26300-SP0",
   "source": {
-    "commit": "19baeb4",
-    "workingTreeClean": true
+    "commit": "4637f57",
+    "workingTreeClean": true,
+    "scriptsSha256": "27afc02b9ae33e1b"
   },
   "rows": [
     {
@@ -175,6 +176,34 @@
       "builtinModels": 5,
       "requiredInputs": 2,
       "requiredHyperparameters": 0
+    },
+    {
+      "task": "tabular_clustering",
+      "status": "experimental",
+      "modality": "tabular",
+      "backend": "sklearn",
+      "yamlLines": 13,
+      "leafSettings": 10,
+      "derivedFromData": 4,
+      "defaultDecisions": 6,
+      "optionalKnobs": 2,
+      "builtinModels": 2,
+      "requiredInputs": 2,
+      "requiredHyperparameters": 0
+    },
+    {
+      "task": "tabular_anomaly_detection",
+      "status": "experimental",
+      "modality": "tabular",
+      "backend": "sklearn",
+      "yamlLines": 15,
+      "leafSettings": 12,
+      "derivedFromData": 7,
+      "defaultDecisions": 5,
+      "optionalKnobs": 4,
+      "builtinModels": 2,
+      "requiredInputs": 2,
+      "requiredHyperparameters": 0
     }
   ],
   "skipped": [
@@ -199,14 +228,14 @@
       "reason": "ConfigError: This backend has no built-in models: add a Hugging Face causal language model first, then choose it"
     }
   ],
-  "pairs": 12,
-  "meanYamlLines": 25.416666666666668,
-  "meanLeafSettings": 21.666666666666668,
+  "pairs": 14,
+  "meanYamlLines": 23.785714285714285,
+  "meanLeafSettings": 20.142857142857142,
   "minLeafSettings": 8,
   "maxLeafSettings": 33,
-  "meanDerivedFromData": 3.5833333333333335,
-  "meanDefaultDecisions": 18.083333333333332,
+  "meanDerivedFromData": 3.857142857142857,
+  "meanDefaultDecisions": 16.285714285714285,
   "minDefaultDecisions": 4,
   "maxDefaultDecisions": 30,
-  "meanOptionalKnobs": 13.0
+  "meanOptionalKnobs": 11.571428571428571
 }

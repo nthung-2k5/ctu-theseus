@@ -1,11 +1,12 @@
 {
   "experiment": "e3c_recovery",
-  "ranAt": "2026-10-30 16:20:58",
+  "ranAt": "2026-12-01 16:53:01",
   "python": "3.12.13",
   "platform": "Windows-11-10.0.26300-SP0",
   "source": {
-    "commit": "19baeb4",
-    "workingTreeClean": true
+    "commit": "4637f57",
+    "workingTreeClean": true,
+    "scriptsSha256": "27afc02b9ae33e1b"
   },
   "rows": [
     {
@@ -109,6 +110,8 @@
     "exports_failed": 10,
     "snapshots_failed": 10,
     "models_requeued": 6,
-    "models_failed": 4
+    "models_failed": 4,
+    "dataset_exports_requeued": 0,
+    "dataset_exports_failed": 0
   }
 }

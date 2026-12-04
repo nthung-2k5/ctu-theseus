@@ -38,7 +38,9 @@ def source_version() -> dict[str, Any]:
     import subprocess
 
     def git(*args: str) -> str:
-        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+        # Only the end is trimmed: `status --porcelain` starts a line with a space for an unstaged change, and
+        # trimming the front would shift the first line so that a change under docs/ no longer looked like one.
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.rstrip()
 
     import hashlib
 

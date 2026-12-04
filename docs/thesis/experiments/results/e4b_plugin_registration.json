@@ -1,11 +1,12 @@
 {
   "experiment": "e4b_plugin_registration",
-  "ranAt": "2026-10-30 16:21:33",
+  "ranAt": "2026-12-01 16:48:38",
   "python": "3.12.13",
   "platform": "Windows-11-10.0.26300-SP0",
   "source": {
-    "commit": "19baeb4",
-    "workingTreeClean": true
+    "commit": "4637f57",
+    "workingTreeClean": true,
+    "scriptsSha256": "27afc02b9ae33e1b"
   },
   "rows": [
     {
@@ -25,7 +26,7 @@
     },
     {
       "family": "headline score",
-      "builtIn": 7,
+      "builtIn": 9,
       "pluginLines": 4,
       "filesEdited": 0,
       "listGrew": true,
@@ -50,10 +51,10 @@
     }
   ],
   "layering": {
-    "strictLayers": 14,
+    "strictLayers": 15,
     "looseLayers": 3,
-    "importSites": 502,
-    "layerTargetPairs": 144,
+    "importSites": 573,
+    "layerTargetPairs": 156,
     "violations": 0
   }
 }

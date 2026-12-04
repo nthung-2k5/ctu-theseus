@@ -1,0 +1,92 @@
+{
+  "experiment": "e4c_plugin_families",
+  "ranAt": "2026-12-04 15:59:45",
+  "python": "3.12.13",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "source": {
+    "commit": "f95508f",
+    "workingTreeClean": false,
+    "scriptsSha256": "27afc02b9ae33e1b"
+  },
+  "rows": [
+    {
+      "family": "backend",
+      "builtIn": 5,
+      "pluginLines": 24,
+      "filesEdited": 0,
+      "listedForTask": true,
+      "notListedForOtherTask": true,
+      "formHasOwnSetting": true,
+      "modelsListed": true,
+      "builtinModelAccepted": true,
+      "outOfRangeRefused": true,
+      "configCompiled": true,
+      "hiddenWhenSwitchedOff": true,
+      "formFields": [
+        "earlyStopPatience",
+        "epochs",
+        "gradClipNorm",
+        "learningRate",
+        "lrSchedule",
+        "mixedPrecision",
+        "neighbours",
+        "seed",
+        "warmupEpochs",
+        "weightDecay"
+      ]
+    },
+    {
+      "family": "export format",
+      "builtIn": 8,
+      "pluginLines": 8,
+      "filesEdited": 0,
+      "offeredWhereArtifactExists": true,
+      "notOfferedWithoutArtifact": true,
+      "hiddenWhenSwitchedOff": true
+    },
+    {
+      "family": "dataset export format",
+      "builtIn": 5,
+      "pluginLines": 10,
+      "filesEdited": 0,
+      "offeredForSupportedTask": true,
+      "notOfferedForOtherTask": true,
+      "hiddenWhenSwitchedOff": true
+    },
+    {
+      "family": "preprocessing op",
+      "builtIn": 11,
+      "pluginLines": 9,
+      "filesEdited": 0,
+      "listedForTask": true,
+      "notListedForOtherModality": true,
+      "formHasOwnSetting": true,
+      "configAccepted": true,
+      "badParameterRefused": true,
+      "applied": true,
+      "hiddenWhenSwitchedOff": true
+    },
+    {
+      "family": "augmentation op",
+      "builtIn": 25,
+      "pluginLines": 9,
+      "filesEdited": 0,
+      "listedForTask": true,
+      "notListedForOtherModality": true,
+      "formHasOwnSetting": true,
+      "configAccepted": true,
+      "badParameterRefused": true,
+      "applied": true,
+      "hiddenWhenSwitchedOff": true
+    },
+    {
+      "family": "model source",
+      "builtIn": 2,
+      "pluginLines": 10,
+      "filesEdited": 0,
+      "listedByRegistry": true,
+      "referenceAccepted": true,
+      "badReferenceRefused": true
+    }
+  ]
+}

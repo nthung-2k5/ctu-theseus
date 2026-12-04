@@ -1,12 +1,12 @@
 {
   "experiment": "e6_deployment_latency",
-  "ranAt": "2026-11-14 21:05:56",
+  "ranAt": "2026-12-01 16:50:08",
   "python": "3.12.13",
   "platform": "Windows-11-10.0.26300-SP0",
   "source": {
-    "commit": "19baeb4",
-    "workingTreeClean": false,
-    "scriptsSha256": "f8e19ef88c22b0a0"
+    "commit": "4637f57",
+    "workingTreeClean": true,
+    "scriptsSha256": "27afc02b9ae33e1b"
   },
   "rows": [
     {
@@ -16,33 +16,33 @@
       "backends": {
         "sklearn": {
           "model": "hist_gradient_boosting",
-          "coldLoadModelMs": 185.23429999186192,
-          "coldOnnxSessionMs": 39.93040000204928,
+          "coldLoadModelMs": 116.48679990321398,
+          "coldOnnxSessionMs": 39.28739996626973,
           "platformOneRow": {
-            "p50Ms": 10.640250009601004,
-            "p95Ms": 21.17660001385957
+            "p50Ms": 6.0868499567732215,
+            "p95Ms": 8.435499854385853
           },
           "onnxOneRow": {
-            "p50Ms": 0.08059999527176842,
-            "p95Ms": 0.19919998885598034
+            "p50Ms": 0.05695002619177103,
+            "p95Ms": 0.07449998520314693
           },
-          "platformBatchRowsPerSecond": 16519.059838578294,
-          "onnxBatchRowsPerSecond": 160536.7950208678
+          "platformBatchRowsPerSecond": 29412.102894191205,
+          "onnxBatchRowsPerSecond": 283342.5167058862
         },
         "pytorch": {
           "model": "mlp_medium",
-          "coldLoadModelMs": 7.7557999902637675,
-          "coldOnnxSessionMs": 9.71919999574311,
+          "coldLoadModelMs": 3.924099961295724,
+          "coldOnnxSessionMs": 4.364200169220567,
           "platformOneRow": {
-            "p50Ms": 4.319899999245536,
-            "p95Ms": 6.889500000397675
+            "p50Ms": 2.6814499869942665,
+            "p95Ms": 3.5194000229239464
           },
           "onnxOneRow": {
-            "p50Ms": 0.08480000542476773,
-            "p95Ms": 0.10970000585075468
+            "p50Ms": 0.06075005512684584,
+            "p95Ms": 0.09019998833537102
           },
-          "platformBatchRowsPerSecond": 46128.61963055203,
-          "onnxBatchRowsPerSecond": 664158.7831773289
+          "platformBatchRowsPerSecond": 67068.37899827314,
+          "onnxBatchRowsPerSecond": 869860.6004988889
         }
       }
     },
@@ -53,33 +53,33 @@
       "backends": {
         "sklearn": {
           "model": "hist_gradient_boosting",
-          "coldLoadModelMs": 585.533999998006,
-          "coldOnnxSessionMs": 56.064099990180694,
+          "coldLoadModelMs": 405.3392999339849,
+          "coldOnnxSessionMs": 44.17860019020736,
           "platformOneRow": {
-            "p50Ms": 32.899099998758174,
-            "p95Ms": 65.78049999370705
+            "p50Ms": 21.509300102479756,
+            "p95Ms": 27.745400089770555
           },
           "onnxOneRow": {
-            "p50Ms": 0.2897500016842969,
-            "p95Ms": 0.3792000061366707
+            "p50Ms": 0.18974998965859413,
+            "p95Ms": 0.2071999479085207
           },
-          "platformBatchRowsPerSecond": 5692.399201988886,
-          "onnxBatchRowsPerSecond": 41913.61865237324
+          "platformBatchRowsPerSecond": 8195.055124549117,
+          "onnxBatchRowsPerSecond": 46850.83592069079
         },
         "pytorch": {
           "model": "mlp_medium",
-          "coldLoadModelMs": 19.41560000705067,
-          "coldOnnxSessionMs": 16.654299994115718,
+          "coldLoadModelMs": 6.057700142264366,
+          "coldOnnxSessionMs": 7.76690011844039,
           "platformOneRow": {
-            "p50Ms": 11.39310000144178,
-            "p95Ms": 19.20379999501165
+            "p50Ms": 7.6001499546691775,
+            "p95Ms": 8.448800072073936
           },
           "onnxOneRow": {
-            "p50Ms": 0.3681500020320527,
-            "p95Ms": 0.7519999926444143
+            "p50Ms": 0.17640006262809038,
+            "p95Ms": 0.24589989334344864
           },
-          "platformBatchRowsPerSecond": 14835.247614286225,
-          "onnxBatchRowsPerSecond": 256718.81342900707
+          "platformBatchRowsPerSecond": 25952.039504274788,
+          "onnxBatchRowsPerSecond": 447200.63407701935
         }
       }
     }

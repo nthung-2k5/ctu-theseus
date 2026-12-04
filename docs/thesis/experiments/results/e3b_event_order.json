@@ -1,11 +1,12 @@
 {
   "experiment": "e3b_event_order",
-  "ranAt": "2026-10-30 16:20:56",
+  "ranAt": "2026-12-01 16:52:59",
   "python": "3.12.13",
   "platform": "Windows-11-10.0.26300-SP0",
   "source": {
-    "commit": "19baeb4",
-    "workingTreeClean": true
+    "commit": "4637f57",
+    "workingTreeClean": true,
+    "scriptsSha256": "27afc02b9ae33e1b"
   },
   "rows": [
     {
@@ -20,8 +21,8 @@
       "trialsWithLoss": 0,
       "busDelivered": 10000,
       "busOutOfOrder": 0,
-      "meanSeconds": 9.874157580034808,
-      "eventsPerSecond": 202.54892468436276,
+      "meanSeconds": 8.72688415995799,
+      "eventsPerSecond": 229.17687038596233,
       "perTrial": [
         {
           "written": 2000,
@@ -29,7 +30,7 @@
           "missed": 0,
           "busDelivered": 2000,
           "busOutOfOrder": 0,
-          "seconds": 7.9616891000187024
+          "seconds": 9.180678199976683
         },
         {
           "written": 2000,
@@ -37,7 +38,7 @@
           "missed": 0,
           "busDelivered": 2000,
           "busOutOfOrder": 0,
-          "seconds": 8.37476959999185
+          "seconds": 8.565968399867415
         },
         {
           "written": 2000,
@@ -45,7 +46,7 @@
           "missed": 0,
           "busDelivered": 2000,
           "busOutOfOrder": 0,
-          "seconds": 16.40658050007187
+          "seconds": 9.347243499942124
         },
         {
           "written": 2000,
@@ -53,7 +54,7 @@
           "missed": 0,
           "busDelivered": 2000,
           "busOutOfOrder": 0,
-          "seconds": 8.325973900035024
+          "seconds": 8.28959759999998
         },
         {
           "written": 2000,
@@ -61,7 +62,7 @@
           "missed": 0,
           "busDelivered": 2000,
           "busOutOfOrder": 0,
-          "seconds": 8.301774800056592
+          "seconds": 8.25093310000375
         }
       ]
     },
@@ -71,22 +72,38 @@
       "events": 2000,
       "emitters": 8,
       "meanWritten": 2000.0,
-      "meanMissed": 8.0,
-      "maxMissed": 15,
-      "minMissed": 1,
+      "meanMissed": 8.2,
+      "maxMissed": 13,
+      "minMissed": 4,
       "trialsWithLoss": 5,
       "busDelivered": 0,
       "busOutOfOrder": 0,
-      "meanSeconds": 2.047850659955293,
-      "eventsPerSecond": 976.6337160755962,
+      "meanSeconds": 2.2334231600165366,
+      "eventsPerSecond": 895.4863707893097,
       "perTrial": [
         {
           "written": 2000,
-          "seenByTailReader": 1985,
-          "missed": 15,
+          "seenByTailReader": 1991,
+          "missed": 9,
           "busDelivered": 0,
           "busOutOfOrder": 0,
-          "seconds": 2.1362023999681696
+          "seconds": 2.4223990000318736
+        },
+        {
+          "written": 2000,
+          "seenByTailReader": 1996,
+          "missed": 4,
+          "busDelivered": 0,
+          "busOutOfOrder": 0,
+          "seconds": 2.174539600033313
+        },
+        {
+          "written": 2000,
+          "seenByTailReader": 1995,
+          "missed": 5,
+          "busDelivered": 0,
+          "busOutOfOrder": 0,
+          "seconds": 2.1437834999524057
         },
         {
           "written": 2000,
@@ -94,31 +111,15 @@
           "missed": 10,
           "busDelivered": 0,
           "busOutOfOrder": 0,
-          "seconds": 1.9161692999769002
+          "seconds": 2.2286425000056624
         },
         {
           "written": 2000,
-          "seenByTailReader": 1993,
-          "missed": 7,
+          "seenByTailReader": 1987,
+          "missed": 13,
           "busDelivered": 0,
           "busOutOfOrder": 0,
-          "seconds": 1.9198575998889282
-        },
-        {
-          "written": 2000,
-          "seenByTailReader": 1999,
-          "missed": 1,
-          "busDelivered": 0,
-          "busOutOfOrder": 0,
-          "seconds": 2.1310855000047013
-        },
-        {
-          "written": 2000,
-          "seenByTailReader": 1993,
-          "missed": 7,
-          "busDelivered": 0,
-          "busOutOfOrder": 0,
-          "seconds": 2.1359384999377653
+          "seconds": 2.197751200059429
         }
       ]
     },
@@ -128,54 +129,54 @@
       "events": 2000,
       "emitters": 8,
       "meanWritten": 2000.0,
-      "meanMissed": 23.6,
-      "maxMissed": 28,
-      "minMissed": 19,
+      "meanMissed": 16.8,
+      "maxMissed": 21,
+      "minMissed": 13,
       "trialsWithLoss": 5,
       "busDelivered": 0,
       "busOutOfOrder": 0,
-      "meanSeconds": 1.9201070599956438,
-      "eventsPerSecond": 1041.6085861402632,
+      "meanSeconds": 2.2015403599478303,
+      "eventsPerSecond": 908.4548420667581,
       "perTrial": [
         {
           "written": 2000,
-          "seenByTailReader": 1975,
-          "missed": 25,
+          "seenByTailReader": 1979,
+          "missed": 21,
           "busDelivered": 0,
           "busOutOfOrder": 0,
-          "seconds": 1.9018805000232533
+          "seconds": 2.197957299882546
         },
         {
           "written": 2000,
-          "seenByTailReader": 1978,
-          "missed": 22,
+          "seenByTailReader": 1987,
+          "missed": 13,
           "busDelivered": 0,
           "busOutOfOrder": 0,
-          "seconds": 1.989629099960439
+          "seconds": 2.1380703998729587
         },
         {
           "written": 2000,
-          "seenByTailReader": 1981,
-          "missed": 19,
+          "seenByTailReader": 1984,
+          "missed": 16,
           "busDelivered": 0,
           "busOutOfOrder": 0,
-          "seconds": 1.8677991000004113
+          "seconds": 2.2215672000311315
         },
         {
           "written": 2000,
-          "seenByTailReader": 1972,
-          "missed": 28,
+          "seenByTailReader": 1982,
+          "missed": 18,
           "busDelivered": 0,
           "busOutOfOrder": 0,
-          "seconds": 1.9409882000181824
+          "seconds": 2.2161204998847097
         },
         {
           "written": 2000,
-          "seenByTailReader": 1976,
-          "missed": 24,
+          "seenByTailReader": 1984,
+          "missed": 16,
           "busDelivered": 0,
           "busOutOfOrder": 0,
-          "seconds": 1.9002383999759331
+          "seconds": 2.2339864000678062
         }
       ]
     },
@@ -185,22 +186,38 @@
       "events": 2000,
       "emitters": 8,
       "meanWritten": 2000.0,
-      "meanMissed": 24.4,
-      "maxMissed": 27,
-      "minMissed": 19,
+      "meanMissed": 16.2,
+      "maxMissed": 19,
+      "minMissed": 12,
       "trialsWithLoss": 5,
       "busDelivered": 0,
       "busOutOfOrder": 0,
-      "meanSeconds": 2.7323098400142043,
-      "eventsPerSecond": 731.9814066144133,
+      "meanSeconds": 2.209452660055831,
+      "eventsPerSecond": 905.20156243106,
       "perTrial": [
         {
           "written": 2000,
-          "seenByTailReader": 1975,
-          "missed": 25,
+          "seenByTailReader": 1988,
+          "missed": 12,
           "busDelivered": 0,
           "busOutOfOrder": 0,
-          "seconds": 1.8964792999904603
+          "seconds": 2.19175810017623
+        },
+        {
+          "written": 2000,
+          "seenByTailReader": 1982,
+          "missed": 18,
+          "busDelivered": 0,
+          "busOutOfOrder": 0,
+          "seconds": 2.2234183999244124
+        },
+        {
+          "written": 2000,
+          "seenByTailReader": 1985,
+          "missed": 15,
+          "busDelivered": 0,
+          "busOutOfOrder": 0,
+          "seconds": 2.213721300009638
         },
         {
           "written": 2000,
@@ -208,31 +225,15 @@
           "missed": 19,
           "busDelivered": 0,
           "busOutOfOrder": 0,
-          "seconds": 2.5549698000540957
+          "seconds": 2.238512699957937
         },
         {
           "written": 2000,
-          "seenByTailReader": 1973,
-          "missed": 27,
+          "seenByTailReader": 1983,
+          "missed": 17,
           "busDelivered": 0,
           "busOutOfOrder": 0,
-          "seconds": 3.4121962999925017
-        },
-        {
-          "written": 2000,
-          "seenByTailReader": 1976,
-          "missed": 24,
-          "busDelivered": 0,
-          "busOutOfOrder": 0,
-          "seconds": 2.9047992000123486
-        },
-        {
-          "written": 2000,
-          "seenByTailReader": 1973,
-          "missed": 27,
-          "busDelivered": 0,
-          "busOutOfOrder": 0,
-          "seconds": 2.8931046000216156
+          "seconds": 2.179852800210938
         }
       ]
     },
@@ -242,30 +243,22 @@
       "events": 2000,
       "emitters": 8,
       "meanWritten": 2000.0,
-      "meanMissed": 59.8,
+      "meanMissed": 52.8,
       "maxMissed": 68,
-      "minMissed": 53,
+      "minMissed": 47,
       "trialsWithLoss": 5,
       "busDelivered": 0,
       "busOutOfOrder": 0,
-      "meanSeconds": 2.5936620799591763,
-      "eventsPerSecond": 771.11047559113,
+      "meanSeconds": 2.2679227200336753,
+      "eventsPerSecond": 881.8642638627047,
       "perTrial": [
         {
           "written": 2000,
-          "seenByTailReader": 1938,
-          "missed": 62,
+          "seenByTailReader": 1952,
+          "missed": 48,
           "busDelivered": 0,
           "busOutOfOrder": 0,
-          "seconds": 2.3271202999167144
-        },
-        {
-          "written": 2000,
-          "seenByTailReader": 1939,
-          "missed": 61,
-          "busDelivered": 0,
-          "busOutOfOrder": 0,
-          "seconds": 2.4439435999374837
+          "seconds": 2.222305400064215
         },
         {
           "written": 2000,
@@ -273,15 +266,15 @@
           "missed": 68,
           "busDelivered": 0,
           "busOutOfOrder": 0,
-          "seconds": 3.7148805999895558
+          "seconds": 2.329236699966714
         },
         {
           "written": 2000,
-          "seenByTailReader": 1945,
-          "missed": 55,
+          "seenByTailReader": 1953,
+          "missed": 47,
           "busDelivered": 0,
           "busOutOfOrder": 0,
-          "seconds": 2.3219676999142393
+          "seconds": 2.364605800015852
         },
         {
           "written": 2000,
@@ -289,7 +282,15 @@
           "missed": 53,
           "busDelivered": 0,
           "busOutOfOrder": 0,
-          "seconds": 2.160398200037889
+          "seconds": 2.2460464001633227
+        },
+        {
+          "written": 2000,
+          "seenByTailReader": 1952,
+          "missed": 48,
+          "busDelivered": 0,
+          "busOutOfOrder": 0,
+          "seconds": 2.1774192999582738
         }
       ]
     },
@@ -305,8 +306,8 @@
       "trialsWithLoss": 0,
       "busDelivered": 0,
       "busOutOfOrder": 0,
-      "meanSeconds": 5.705118940002285,
-      "eventsPerSecond": 350.56236706595274,
+      "meanSeconds": 5.960698899952694,
+      "eventsPerSecond": 335.5311237103207,
       "perTrial": [
         {
           "written": 2000,
@@ -314,7 +315,7 @@
           "missed": 0,
           "busDelivered": 0,
           "busOutOfOrder": 0,
-          "seconds": 5.740895200055093
+          "seconds": 6.3782966998405755
         },
         {
           "written": 2000,
@@ -322,7 +323,7 @@
           "missed": 0,
           "busDelivered": 0,
           "busOutOfOrder": 0,
-          "seconds": 5.963581099989824
+          "seconds": 5.731338999932632
         },
         {
           "written": 2000,
@@ -330,7 +331,7 @@
           "missed": 0,
           "busDelivered": 0,
           "busOutOfOrder": 0,
-          "seconds": 5.4719954000320286
+          "seconds": 5.875195600092411
         },
         {
           "written": 2000,
@@ -338,7 +339,7 @@
           "missed": 0,
           "busDelivered": 0,
           "busOutOfOrder": 0,
-          "seconds": 5.735776099958457
+          "seconds": 6.069974699988961
         },
         {
           "written": 2000,
@@ -346,7 +347,7 @@
           "missed": 0,
           "busDelivered": 0,
           "busOutOfOrder": 0,
-          "seconds": 5.6133468999760225
+          "seconds": 5.748688499908894
         }
       ]
     }

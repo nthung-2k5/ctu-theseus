@@ -1,11 +1,12 @@
 {
   "experiment": "e3a_claim_race",
-  "ranAt": "2026-10-30 16:18:47",
+  "ranAt": "2026-12-01 16:50:58",
   "python": "3.12.13",
   "platform": "Windows-11-10.0.26300-SP0",
   "source": {
-    "commit": "19baeb4",
-    "workingTreeClean": true
+    "commit": "4637f57",
+    "workingTreeClean": true,
+    "scriptsSha256": "27afc02b9ae33e1b"
   },
   "rows": [
     {
@@ -19,7 +20,7 @@
       "meanWastedRoundTrips": 0.0,
       "meanRoundTrips": 216.0,
       "allJobsClaimed": true,
-      "meanSeconds": 1.6855241199955344,
+      "meanSeconds": 1.626998719992116,
       "perTrial": [
         {
           "claims": 200,
@@ -29,7 +30,7 @@
           "wastedRoundTrips": 0,
           "roundTrips": 216,
           "leftQueued": 0,
-          "seconds": 2.7445633999304846
+          "seconds": 2.806000999873504
         },
         {
           "claims": 200,
@@ -39,7 +40,7 @@
           "wastedRoundTrips": 0,
           "roundTrips": 216,
           "leftQueued": 0,
-          "seconds": 1.3328056000173092
+          "seconds": 1.2744442999828607
         },
         {
           "claims": 200,
@@ -49,7 +50,7 @@
           "wastedRoundTrips": 0,
           "roundTrips": 216,
           "leftQueued": 0,
-          "seconds": 1.5329618999967352
+          "seconds": 1.354297700105235
         },
         {
           "claims": 200,
@@ -59,7 +60,7 @@
           "wastedRoundTrips": 0,
           "roundTrips": 216,
           "leftQueued": 0,
-          "seconds": 1.3993972000898793
+          "seconds": 1.3230559001676738
         },
         {
           "claims": 200,
@@ -69,7 +70,7 @@
           "wastedRoundTrips": 0,
           "roundTrips": 216,
           "leftQueued": 0,
-          "seconds": 1.4178924999432638
+          "seconds": 1.377194699831307
         }
       ]
     },
@@ -81,60 +82,60 @@
       "meanDoubleClaimedJobs": 0.0,
       "maxDoubleClaimedJobs": 0,
       "meanExtraClaims": 0.0,
-      "meanWastedRoundTrips": 1950.6,
-      "meanRoundTrips": 2150.6,
+      "meanWastedRoundTrips": 1944.0,
+      "meanRoundTrips": 2144.0,
       "allJobsClaimed": true,
-      "meanSeconds": 3.920644499990158,
+      "meanSeconds": 3.7784602200146766,
       "perTrial": [
         {
           "claims": 200,
           "distinctJobs": 200,
           "doubleClaimedJobs": 0,
           "extraClaims": 0,
-          "wastedRoundTrips": 1950,
-          "roundTrips": 2150,
+          "wastedRoundTrips": 1949,
+          "roundTrips": 2149,
           "leftQueued": 0,
-          "seconds": 3.5852640999946743
+          "seconds": 3.944245300022885
         },
         {
           "claims": 200,
           "distinctJobs": 200,
           "doubleClaimedJobs": 0,
           "extraClaims": 0,
-          "wastedRoundTrips": 1946,
-          "roundTrips": 2146,
+          "wastedRoundTrips": 1940,
+          "roundTrips": 2140,
           "leftQueued": 0,
-          "seconds": 4.327778999926522
+          "seconds": 3.7576625999063253
         },
         {
           "claims": 200,
           "distinctJobs": 200,
           "doubleClaimedJobs": 0,
           "extraClaims": 0,
-          "wastedRoundTrips": 1943,
-          "roundTrips": 2143,
+          "wastedRoundTrips": 1939,
+          "roundTrips": 2139,
           "leftQueued": 0,
-          "seconds": 3.8005360000533983
+          "seconds": 3.6991016000974923
         },
         {
           "claims": 200,
           "distinctJobs": 200,
           "doubleClaimedJobs": 0,
           "extraClaims": 0,
-          "wastedRoundTrips": 1956,
-          "roundTrips": 2156,
+          "wastedRoundTrips": 1944,
+          "roundTrips": 2144,
           "leftQueued": 0,
-          "seconds": 4.087962499936111
+          "seconds": 3.791652800049633
         },
         {
           "claims": 200,
           "distinctJobs": 200,
           "doubleClaimedJobs": 0,
           "extraClaims": 0,
-          "wastedRoundTrips": 1958,
-          "roundTrips": 2158,
+          "wastedRoundTrips": 1948,
+          "roundTrips": 2148,
           "leftQueued": 0,
-          "seconds": 3.8016809000400826
+          "seconds": 3.6996387999970466
         }
       ]
     },
@@ -145,61 +146,61 @@
       "claimers": 16,
       "meanDoubleClaimedJobs": 200.0,
       "maxDoubleClaimedJobs": 200,
-      "meanExtraClaims": 1493.8,
+      "meanExtraClaims": 1506.0,
       "meanWastedRoundTrips": 0.0,
-      "meanRoundTrips": 1693.8,
+      "meanRoundTrips": 1706.0,
       "allJobsClaimed": true,
-      "meanSeconds": 3.5225451400037855,
+      "meanSeconds": 3.4227227399591356,
       "perTrial": [
         {
-          "claims": 1695,
+          "claims": 1703,
           "distinctJobs": 200,
           "doubleClaimedJobs": 200,
-          "extraClaims": 1495,
+          "extraClaims": 1503,
           "wastedRoundTrips": 0,
-          "roundTrips": 1695,
+          "roundTrips": 1703,
           "leftQueued": 0,
-          "seconds": 3.764917900087312
+          "seconds": 3.216101099969819
         },
         {
-          "claims": 1701,
+          "claims": 1711,
           "distinctJobs": 200,
           "doubleClaimedJobs": 200,
-          "extraClaims": 1501,
+          "extraClaims": 1511,
           "wastedRoundTrips": 0,
-          "roundTrips": 1701,
+          "roundTrips": 1711,
           "leftQueued": 0,
-          "seconds": 3.4125407999381423
+          "seconds": 3.5943879999686033
         },
         {
-          "claims": 1704,
+          "claims": 1707,
           "distinctJobs": 200,
           "doubleClaimedJobs": 200,
-          "extraClaims": 1504,
+          "extraClaims": 1507,
           "wastedRoundTrips": 0,
-          "roundTrips": 1704,
+          "roundTrips": 1707,
           "leftQueued": 0,
-          "seconds": 3.759992599952966
+          "seconds": 3.6581298999954015
         },
         {
-          "claims": 1687,
+          "claims": 1712,
           "distinctJobs": 200,
           "doubleClaimedJobs": 200,
-          "extraClaims": 1487,
+          "extraClaims": 1512,
           "wastedRoundTrips": 0,
-          "roundTrips": 1687,
+          "roundTrips": 1712,
           "leftQueued": 0,
-          "seconds": 3.5875041000545025
+          "seconds": 3.4121447999496013
         },
         {
-          "claims": 1682,
+          "claims": 1697,
           "distinctJobs": 200,
           "doubleClaimedJobs": 200,
-          "extraClaims": 1482,
+          "extraClaims": 1497,
           "wastedRoundTrips": 0,
-          "roundTrips": 1682,
+          "roundTrips": 1697,
           "leftQueued": 0,
-          "seconds": 3.087770299986005
+          "seconds": 3.232849899912253
         }
       ]
     }
