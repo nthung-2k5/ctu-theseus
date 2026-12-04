@@ -22,6 +22,7 @@ import {
   preprocessingSplits,
   toPreprocessingConfig,
 } from '@public/components/dataset/PreprocessingConfigForm'
+import { TableColumnWarnings } from '@public/components/dataset/TableColumnWarnings'
 import { SPLIT_TYPES, splitCounts } from '@public/components/dataset/VersionBrowsing'
 import { EmptyState, LinkButton, PageHeader, ProportionBar, SectionLabel } from '@public/components/ui'
 import { apiErrorMessage } from '@public/lib/api/client'
@@ -32,7 +33,12 @@ import {
 } from '@public/lib/api/generated/datasets/datasets'
 import { SPLIT_COLORS } from '@public/lib/constants'
 import { AUGMENTED_COLOR, PREPROCESSED_COLOR, readableText } from '@public/lib/palette'
-import { invalidateProjectScope, projectDetailQueryOptions, useProjectItems } from '@public/lib/queries'
+import {
+  invalidateProjectScope,
+  projectDetailQueryOptions,
+  useDatasetHealth,
+  useProjectItems,
+} from '@public/lib/queries'
 import { getTaskDescriptor } from '@public/lib/tasks'
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
@@ -55,6 +61,8 @@ export function SnapshotBuilderPage() {
   const needsAnnotations =
     descriptor.annotation.labels === 'required' &&
     descriptor.columns.some((c) => c.kind === 'label' || c.kind === 'text_sequence_label')
+  // A table's text columns are checked for too many distinct values before they are frozen into a snapshot.
+  const { data: health } = useDatasetHealth(projectId, descriptor.modality === 'tabular')
 
   const form = useForm({
     initialValues: { versionTag: '' },
@@ -243,6 +251,7 @@ export function SnapshotBuilderPage() {
                     training signal.
                   </Alert>
                 )}
+                <TableColumnWarnings tabular={health?.health.tabular} compact />
 
                 <Table verticalSpacing={4} withRowBorders={false} className="tnum">
                   <Table.Tbody>

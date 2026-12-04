@@ -18,6 +18,7 @@ from omnitrain.db.models import (
     VideoFeatures,
     VisionFeatures,
 )
+from omnitrain.domain.table_columns import MANY_VALUES, cardinality_issue, is_number_column
 from omnitrain.domain.task_registry import class_annotation_type, get_task_descriptor
 from omnitrain.schemas.datasets import (
     AudioHealth,
@@ -25,6 +26,7 @@ from omnitrain.schemas.datasets import (
     DatasetHealthResponse,
     HealthClassCount,
     MinMaxAvg,
+    TabularColumnHealth,
     TabularHealth,
     TextHealth,
     VideoHealth,
@@ -37,6 +39,44 @@ router = APIRouter()
 
 def _num(value: Any) -> float:
     return float(value) if value is not None else 0.0
+
+
+# Per feature column of the draft's table: filled cells, how many of them are numbers, distinct filled values. "Filled"
+# and "number" follow the snapshot (`services/snapshot.scalar_column_type`): null and blank strings are empty, a bool is
+# not a number, and a string is a number when it parses as one (`pg_input_is_valid` for float8 accepts what Python's
+# float() does, bar digit underscores). A distinct value is counted on its text, so 7 and "7" are one value, as they are
+# once the snapshot writes a number found in a text column as text.
+_TABLE_COLUMNS = sa.text(
+    """
+    WITH cell AS (
+        SELECT e.key, jsonb_typeof(e.value) AS t, e.value #>> '{}' AS v
+        FROM dataset_version_items vi
+        JOIN tabular_features tf ON tf.item_id = vi.item_id
+        CROSS JOIN LATERAL jsonb_each(tf.features_json) e
+        WHERE vi.version_id = :version_id AND jsonb_typeof(tf.features_json) = 'object'
+    ), marked AS (
+        SELECT key, t, v, (t <> 'null' AND NOT (t = 'string' AND btrim(v) = '')) AS filled FROM cell
+    )
+    SELECT key,
+           count(*) FILTER (WHERE filled),
+           count(*) FILTER (WHERE filled AND (t = 'number' OR (t = 'string' AND pg_input_is_valid(v, 'float8')))),
+           count(DISTINCT v) FILTER (WHERE filled)
+    FROM marked
+    GROUP BY key
+    ORDER BY key
+    """
+)
+
+
+def _column(name: str, filled: int, numbers: int, distinct: int) -> TabularColumnHealth:
+    number = is_number_column(filled, numbers)
+    return TabularColumnHealth(
+        name=name,
+        kind="number" if number else "text",
+        filled=filled,
+        distinct=distinct,
+        issue=None if number else cardinality_issue(distinct, filled),
+    )
 
 
 @router.get("/projects/{project_id}/dataset/health", response_model=DatasetHealthResponse)
@@ -218,7 +258,8 @@ async def get_dataset_health(draft: DraftDep, session: SessionDep) -> DatasetHea
                 .where(in_draft)
             )
         ).scalar_one()
-        tabular = TabularHealth(count=n)
+        columns = (await session.execute(_TABLE_COLUMNS, {"version_id": draft.draft.id})).all()
+        tabular = TabularHealth(count=n, columns=[_column(*c) for c in columns], many_values_threshold=MANY_VALUES)
 
     return DatasetHealthResponse(
         health=DatasetHealth(

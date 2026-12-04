@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import Field, model_validator
 
@@ -459,8 +459,22 @@ class VideoHealth(ApiModel):
     containers: dict[str, int]
 
 
+class TabularColumnHealth(ApiModel):
+    """One feature column of the draft's table, as the next snapshot will type it."""
+
+    name: str
+    kind: Literal["number", "text"]
+    filled: int  # cells that are not empty
+    distinct: int  # distinct values among the filled cells
+    # Text columns only: "identifier" (almost every row differs: an ID or free text), "many_values" (more than
+    # `table_columns.MANY_VALUES` categories). Either way one-hot encoding gives the model little to learn from.
+    issue: Literal["identifier", "many_values"] | None
+
+
 class TabularHealth(ApiModel):
     count: int
+    columns: list[TabularColumnHealth]
+    many_values_threshold: int
 
 
 class DatasetHealth(ApiModel):

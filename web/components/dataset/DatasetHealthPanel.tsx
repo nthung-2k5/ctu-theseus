@@ -8,7 +8,7 @@
  * See server/omnitrain/api/routers/datasets/health.py's GET /projects/{id}/dataset/health.
  */
 
-import { Alert, Badge, Group, Progress, SimpleGrid, Skeleton, Stack, Text, Title } from '@mantine/core'
+import { Alert, Badge, Group, Progress, SimpleGrid, Skeleton, Stack, Table, Text, Title } from '@mantine/core'
 import {
   CheckCircleIcon,
   FileImageIcon,
@@ -20,6 +20,7 @@ import {
   VideoCameraIcon,
   WarningCircleIcon,
 } from '@phosphor-icons/react'
+import { TableColumnWarnings } from '@public/components/dataset/TableColumnWarnings'
 import { EmptyState, QueryBoundary, StatCard } from '@public/components/ui'
 import { useDatasetHealth } from '@public/lib/queries'
 import type { DatasetHealthReport } from '@public/store/types'
@@ -193,14 +194,43 @@ function ModalitySection({ report }: { report: DatasetHealthReport }) {
     )
   }
   if (report.tabular) {
+    const { count, columns } = report.tabular
     return (
-      <Group gap="xs">
-        <TableIcon size={16} />
-        <Text size="sm" c="dimmed">
-          {report.tabular.count} tabular item{report.tabular.count === 1 ? '' : 's'} — per-field stats aren't available
-          yet since features are stored as free-form JSON.
-        </Text>
-      </Group>
+      <Stack gap="xs">
+        <Group gap="xs">
+          <TableIcon size={16} />
+          <Text size="sm" fw={600}>
+            {count} row{count === 1 ? '' : 's'} · {columns.length} column{columns.length === 1 ? '' : 's'}
+          </Text>
+        </Group>
+        <TableColumnWarnings tabular={report.tabular} />
+        {columns.length > 0 && (
+          <Table verticalSpacing={4} className="tnum" fz="xs">
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>Column</Table.Th>
+                <Table.Th>Kind</Table.Th>
+                <Table.Th ta="right">Filled</Table.Th>
+                <Table.Th ta="right">Different values</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {columns.map((c) => (
+                <Table.Tr key={c.name}>
+                  <Table.Td>{c.name}</Table.Td>
+                  <Table.Td>
+                    <Badge size="xs" variant="light" color={c.issue ? 'yellow' : c.kind === 'text' ? 'grape' : 'gray'}>
+                      {c.kind}
+                    </Badge>
+                  </Table.Td>
+                  <Table.Td ta="right">{c.filled.toLocaleString('en-US')}</Table.Td>
+                  <Table.Td ta="right">{c.distinct.toLocaleString('en-US')}</Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        )}
+      </Stack>
     )
   }
   return null

@@ -100,7 +100,18 @@ for a leftover `pytest.exe` before re-running (Git Bash's `ps` cannot see native
   order is the fitted `classes_`, written to `names.json`. Its ONNX export (`skl2onnx`, `scikit/artifacts.py`) is shaped to
   what the generated clients already do for a tabular model: one float input per column, one output named by the
   label column, **logits** for a classifier (`log(max(p, 1e-9))`, so the client's softmax gives back the probabilities).
-  Imputation and scaling live in the graph, so its manifest has no `numberNormalization`. A text model takes a raw string
+  Imputation and scaling live in the graph, so its manifest has no `numberNormalization`.
+  **A table may have text columns** ("job", "month"): the snapshot types each feature column from its data
+  (`services/snapshot.scalar_column_type`: a number column when most non-empty cells are numbers, else a text column;
+  a number in a text column is spelled by `number_as_text`, 7.0 as "7"), `train` reads which columns are text off the
+  parquet and keeps them as `textColumns` in `names.json`, and the pipeline starts with a `ColumnTransformer` that
+  one-hot encodes them (`handle_unknown="ignore"`, a missing cell is the empty string `data.MISSING_TEXT`). The ONNX
+  graph then takes a `[batch]` string input per text column (manifest `type: "string"`, `missing: ""`); the Python and
+  TypeScript clients send it, spelling numbers and bools the same way. The PyTorch backend refuses a table with text
+  columns (ConfigError naming them) rather than train on nothing. The dataset health report types each column with the
+  same rule (`domain/table_columns.is_number_column`, from counts SQL computes) and flags a text column that is an
+  identifier or free text (90% of filled cells distinct) or has more than `MANY_VALUES` (50) values; the web shows it on
+  the Distribution tab and the snapshot page. It only warns, nothing is refused. A text model takes a raw string
   and only runs in onnxruntime (it uses the `com.microsoft.Tokenizer` operator); a character-n-gram text model cannot be
   exported. skl2onnx needs `onnx.helper.make_attribute` patched for a tree ensemble with missing values (bools in an int
   list); the patch is scoped to one conversion.

@@ -1827,7 +1827,7 @@
           "training"
         ],
         "summary": "List Project Training Backends",
-        "description": "Backends that can train this project's task, with their models and hyperparameters — what\nthe create-run / create-sweep panel renders. Only available backends are included.\n\nA backend's models are its built-ins (minus what an admin switched off) plus the custom models the\nproject's owner may use: their own private ones and the global ones an admin made available.",
+        "description": "Backends that can train this project's task, with their models and hyperparameters — what\nthe create-run / create-sweep panel renders. Only available, enabled backends are included.\n\nA backend's models are its built-ins (minus what an admin switched off) plus the custom models the\nproject's owner may use: their own private ones and the global ones an admin made available.",
         "operationId": "list_project_training_backends",
         "parameters": [
           {
@@ -11048,6 +11048,55 @@
         ],
         "title": "SystemResponse"
       },
+      "TabularColumnHealth": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "number",
+              "text"
+            ],
+            "title": "Kind"
+          },
+          "filled": {
+            "type": "integer",
+            "title": "Filled"
+          },
+          "distinct": {
+            "type": "integer",
+            "title": "Distinct"
+          },
+          "issue": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "identifier",
+                  "many_values"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "filled",
+          "distinct",
+          "issue"
+        ],
+        "title": "TabularColumnHealth",
+        "description": "One feature column of the draft's table, as the next snapshot will type it."
+      },
       "TabularFeaturesIn": {
         "properties": {
           "featuresJson": {
@@ -11083,11 +11132,24 @@
           "count": {
             "type": "integer",
             "title": "Count"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/TabularColumnHealth"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "manyValuesThreshold": {
+            "type": "integer",
+            "title": "Manyvaluesthreshold"
           }
         },
         "type": "object",
         "required": [
-          "count"
+          "count",
+          "columns",
+          "manyValuesThreshold"
         ],
         "title": "TabularHealth"
       },

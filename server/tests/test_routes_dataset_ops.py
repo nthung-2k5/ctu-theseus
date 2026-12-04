@@ -475,7 +475,43 @@ async def test_audio_and_tabular_health(client, new_user):
 
     t = await project(c, "tabular_classification")
     await add(c, t["id"], *[{"split": "train", "tabularFeatures": {"featuresJson": {"x": i}}} for i in range(4)])
-    assert (await c.get(f"/api/projects/{t['id']}/dataset/health")).json()["health"]["tabular"] == {"count": 4}
+    assert (await c.get(f"/api/projects/{t['id']}/dataset/health")).json()["health"]["tabular"] == {
+        "count": 4,
+        "columns": [{"name": "x", "kind": "number", "filled": 4, "distinct": 4, "issue": None}],
+        "manyValuesThreshold": 50,
+    }
+
+
+async def test_tabular_health_flags_text_columns_with_too_many_values(client, new_user):
+    """An ID and a 60-value city column are flagged; a 4-value job column, numbers (even sent as text, with a stray
+    "n/a" or a blank) and a bool column are not. The kinds are the ones the snapshot gives the same cells."""
+    from omnitrain.services import snapshot as snap
+
+    c = await new_user()
+    p = await project(c, "tabular_classification")
+    rows = [
+        {
+            "customer": f"C-{i:04d}",  # every row its own value: an identifier
+            "city": f"city {i % 60}",  # 60 categories over 120 rows
+            "job": ["admin.", "student", "retired", ""][i % 4],  # a blank is an empty cell
+            "age": "n/a" if i == 5 else str(20 + i % 50) if i % 2 else 20 + i % 50,
+            "member": i % 3 == 0,
+        }
+        for i in range(120)
+    ]
+    await add(c, p["id"], *[{"split": "train", "tabularFeatures": {"featuresJson": r}} for r in rows])
+    columns = (await c.get(f"/api/projects/{p['id']}/dataset/health")).json()["health"]["tabular"]["columns"]
+    got = {col["name"]: (col["kind"], col["filled"], col["distinct"], col["issue"]) for col in columns}
+    assert got == {
+        "age": ("number", 120, 51, None),  # "n/a" is a filled cell, just not a number
+        "city": ("text", 120, 60, "many_values"),
+        "customer": ("text", 120, 120, "identifier"),
+        "job": ("text", 90, 3, None),
+        "member": ("text", 120, 2, None),
+    }
+    for name, (kind, *_rest) in got.items():
+        arrow = snap.scalar_column_type([r[name] for r in rows])
+        assert (kind == "number") == (arrow == snap.pa.float64()), name
 
 
 async def test_health_is_owner_only(client, new_user):
