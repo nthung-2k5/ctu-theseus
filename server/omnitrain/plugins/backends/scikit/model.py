@@ -30,6 +30,8 @@ class SklearnLoadedModel(LoadedModel):
         self._kind: str = meta["task"]
         self._name: str = meta["outputName"]
         self.input_columns = list(meta["inputColumns"])
+        # Absent in a model trained before text columns were kept: it took numbers only.
+        self.text_columns = list(meta.get("textColumns") or [])
         kinds = {"classify": "classification", "regress": "regression", "cluster": "cluster", "anomaly": "anomaly"}
         self.output = OutputSpec(
             name=self._name,
@@ -47,7 +49,9 @@ class SklearnLoadedModel(LoadedModel):
 
     def embed(self, frame: pd.DataFrame) -> Any:
         """The rows as the final model sees them: imputed and scaled."""
-        return self._estimator[:-1].transform(data.features(frame, self._meta["inputKind"], self.input_columns))
+        return self._estimator[:-1].transform(
+            data.features(frame, self._meta["inputKind"], self.input_columns, self.text_columns)
+        )
 
     def _affinities(self, x: Any) -> list[list[float]]:
         if self._meta["affinity"] == "probability":
@@ -55,7 +59,7 @@ class SklearnLoadedModel(LoadedModel):
         return [[-float(d) for d in row] for row in self._estimator.transform(x)]
 
     def predict(self, frame: pd.DataFrame) -> pd.DataFrame:
-        x = data.features(frame, self._meta["inputKind"], self.input_columns)
+        x = data.features(frame, self._meta["inputKind"], self.input_columns, self.text_columns)
         if self._kind == "cluster":
             affinities = self._affinities(x)
             names = self._meta["names"]

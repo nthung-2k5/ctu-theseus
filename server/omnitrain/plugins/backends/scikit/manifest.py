@@ -32,8 +32,16 @@ def build_preprocessing_manifest(run_id: str, config: dict[str, Any], meta: dict
             for column in meta["inputColumns"]
         ]
     else:
-        # One float input per column; a missing value is NaN, which the graph imputes.
-        inputs = [{"name": column, "type": "number", "column": column} for column in meta["inputColumns"]]
+        # One float input per column; a missing value is NaN, which the graph imputes. A text column is a string
+        # input instead, one-hot encoded in the graph; a missing value is the empty string, and a value the model
+        # never saw counts as none of its categories.
+        text_columns = set(meta.get("textColumns") or [])
+        inputs = [
+            {"name": column, "type": "string", "column": column, "missing": ""}
+            if column in text_columns
+            else {"name": column, "type": "number", "column": column}
+            for column in meta["inputColumns"]
+        ]
 
     if meta["task"] == "classify":
         output: dict[str, Any] = {

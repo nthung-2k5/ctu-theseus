@@ -27,7 +27,31 @@ TRUSTED = [
 
 
 def build_estimator(config: dict[str, Any]) -> Any:
-    """An unfitted pipeline: the preprocessing the model needs, then the model."""
+    """An unfitted pipeline: the preprocessing the model needs, then the model. A table with text columns
+    (`config["textColumns"]`, decided by `train` from the snapshot) gets a first step that one-hot encodes them and
+    passes the number columns through as they are, so every model below sees numbers only."""
+    model = _build_model(config)
+    text: list[str] = config.get("textColumns") or []
+    if not text or "text" in config:
+        return model
+    from sklearn.compose import ColumnTransformer
+    from sklearn.pipeline import Pipeline
+    from sklearn.preprocessing import OneHotEncoder
+
+    numbers = [c for c in config["inputColumns"] if c not in text]
+    columns = ColumnTransformer(
+        [
+            ("numbers", "passthrough", numbers),
+            # A value never seen in training is all zeros, not an error, so serving a new category still answers.
+            ("text", OneHotEncoder(handle_unknown="ignore", sparse_output=False), text),
+        ],
+        sparse_threshold=0.0,
+    )
+    steps = model.steps if hasattr(model, "steps") else [("model", model)]
+    return Pipeline([("columns", columns), *steps])
+
+
+def _build_model(config: dict[str, Any]) -> Any:
     from sklearn.ensemble import (
         HistGradientBoostingClassifier,
         HistGradientBoostingRegressor,

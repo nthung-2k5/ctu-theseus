@@ -7,7 +7,7 @@
 
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { type Detection, OmniTrainClient, type TaggedWord } from './client'
+import { type Detection, OmniTrainClient, type TableRow, type TaggedWord } from './client'
 
 const TOLERANCE = 1e-3
 // For numbers that are not probabilities (a regression value, a distance): relative to their size, since the model runs
@@ -119,7 +119,7 @@ if (client.isTagger) {
   process.exit(same ? 0 : 1)
 }
 // A tabular model takes the record in the sample file, a text model the text in it; the rest take the path.
-const sampleInput: string | Record<string, number> = client.isTabular
+const sampleInput: string | TableRow = client.isTabular
   ? JSON.parse(readFileSync(samplePath, 'utf-8'))
   : client.isText
     ? readFileSync(samplePath, 'utf-8')

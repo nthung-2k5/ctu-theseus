@@ -31,6 +31,7 @@ from omnitrain.db.models import (
     TextFeatures,
 )
 from omnitrain.domain.boxes import boxes_json
+from omnitrain.domain.table_columns import is_number_column
 from omnitrain.domain.task_registry import ColumnSpec, SnapshotContext, TaskDescriptor, get_task_descriptor
 from omnitrain.domain.token_tags import tag_count_error, tags_cell
 from omnitrain.services import storage
@@ -107,6 +108,38 @@ def resolve_column_value(col: ColumnSpec, member: SnapshotMember, class_name_by_
     raise ValueError(f"Unknown column kind: {col.kind}")
 
 
+def _is_number(value: Any) -> bool:
+    if isinstance(value, bool):
+        return False
+    if isinstance(value, (int, float)):
+        return True
+    if isinstance(value, str) and value.strip():
+        try:
+            float(value)
+        except ValueError:
+            return False
+        return True
+    return False
+
+
+def number_as_text(value: Any) -> str:
+    """A number found in a text column, as text: a whole number without ".0" (7.0 -> "7"), any other number in its
+    shortest round-trip form. Training, serving and every generated client spell it the same way."""
+    if isinstance(value, float) and value.is_integer() and abs(value) < 1e15:
+        return str(int(value))
+    return repr(value) if isinstance(value, float) else str(value)
+
+
+def scalar_column_type(values: list[Any]) -> pa.DataType:
+    """A tabular feature column is a number column when most of its non-empty cells are numbers (a stray "n/a" in a
+    column of numbers then becomes a null), and a text column otherwise, its values kept as text for the backend to
+    encode. Deciding it here, from the data, is what lets a user upload a table with text columns at all: casting
+    every column to a number would empty a column such as "job" or "month" without a word."""
+    filled = [v for v in values if v is not None and not (isinstance(v, str) and not v.strip())]
+    numbers = sum(1 for v in filled if _is_number(v))
+    return pa.float64() if is_number_column(len(filled), numbers) else pa.string()
+
+
 def _arrow_type(col: ColumnSpec, task: TaskDescriptor) -> pa.DataType:
     if col.kind == "scalar":
         return pa.float64()
@@ -119,7 +152,7 @@ def _arrow_type(col: ColumnSpec, task: TaskDescriptor) -> pa.DataType:
     return pa.string()
 
 
-def _coerce(value: Any, typ: pa.DataType) -> Any:
+def _coerce(value: Any, typ: pa.DataType, scalar: bool = False) -> Any:
     if value is None:
         return None
     if pa.types.is_floating(typ):
@@ -127,6 +160,14 @@ def _coerce(value: Any, typ: pa.DataType) -> Any:
             return float(value)
         except (TypeError, ValueError):
             return None  # a non-numeric cell in a numeric column becomes a null, not a failed build
+    if scalar and pa.types.is_string(typ):
+        # A tabular text column. A number in it (an id such as 7 among "a7") or a bool is kept as its text; an empty
+        # cell is missing, as it is in a number column.
+        if isinstance(value, bool):
+            return str(value).lower()
+        if not isinstance(value, str):
+            return number_as_text(value)
+        return value if value.strip() else None
     return value
 
 
@@ -170,8 +211,14 @@ def class_counts(task: TaskDescriptor, columns: list[ColumnSpec], rows: list[dic
 
 
 def to_parquet_bytes(task: TaskDescriptor, columns: list[ColumnSpec], rows: list[dict[str, Any]]) -> bytes:
-    types = {c.name: _arrow_type(c, task) for c in columns}
-    arrays = [pa.array([_coerce(r[c.name], types[c.name]) for r in rows], type=types[c.name]) for c in columns]
+    types = {
+        c.name: scalar_column_type([r[c.name] for r in rows]) if c.kind == "scalar" else _arrow_type(c, task)
+        for c in columns
+    }
+    arrays = [
+        pa.array([_coerce(r[c.name], types[c.name], c.kind == "scalar") for r in rows], type=types[c.name])
+        for c in columns
+    ]
     table = pa.Table.from_arrays(arrays, schema=pa.schema([(c.name, types[c.name]) for c in columns]))
     buf = io.BytesIO()
     pq.write_table(table, buf)

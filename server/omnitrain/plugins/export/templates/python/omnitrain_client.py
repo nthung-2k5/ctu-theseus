@@ -12,7 +12,7 @@ across exporter versions.
 Implements preprocessing for:
   - a single `image` input with a `category`/`number` output (image
     classification/regression) — pass a file path to `predict()`.
-  - one or more `number` inputs (tabular classification/regression) — pass
+  - one or more `number` or `string` inputs (a table's number and text columns) — pass
     a `{column: value}` dict to `predict()`, one entry per input feature.
   - a `detections` output (object detection, YOLO) — pass an image path;
     `predict()` returns a list of `{label, confidence, box}` dicts, `box`
@@ -446,7 +446,7 @@ class OmniTrainClient:
         )
         # Multiple inputs, or a single tabular (number) one, means predict()
         # expects a {column: value} dict rather than a single file path.
-        self._is_tabular = len(self.input_specs) > 1 or self.input_spec["type"] == "number"
+        self._is_tabular = len(self.input_specs) > 1 or self.input_spec["type"] in ("number", "string")
         # What `predict()` does with its input: "detection" (an image in, a list of boxes out), "video" or "audio" (a
         # file in, class probabilities out) or "standard" (everything else this client handles).
         if self.output_spec["type"] == "detections":
@@ -583,9 +583,29 @@ class OmniTrainClient:
         # 1-D, shape [1]: one number per example.
         return np.array([x], dtype=np.float32)
 
-    def _preprocess_record(self, record: dict[str, float]) -> dict[str, np.ndarray]:
+    @staticmethod
+    def _preprocess_string(value, spec: dict) -> np.ndarray:
+        """A text column of a table: the value as the platform stored it (a number as its shortest text, 7.0 as "7",
+        a bool as "true"/"false"), a missing one as the manifest's `missing`. 1-D, shape [1], a string tensor."""
+        missing = value is None or (isinstance(value, float) and math.isnan(value))
+        if missing or (isinstance(value, str) and not value.strip()):
+            text = spec.get("missing", "")
+        elif isinstance(value, bool):
+            text = str(value).lower()
+        elif isinstance(value, float) and value.is_integer() and abs(value) < 1e15:
+            text = str(int(value))
+        elif isinstance(value, float):
+            text = repr(value)
+        else:
+            text = str(value)
+        return np.array([text], dtype=object)
+
+    def _preprocess_record(self, record: dict[str, float | str | None]) -> dict[str, np.ndarray]:
         feed: dict[str, np.ndarray] = {}
         for spec in self.input_specs:
+            if spec["type"] == "string":
+                feed[self._onnx_input_names[spec["name"]]] = self._preprocess_string(record.get(spec["column"]), spec)
+                continue
             if spec["type"] != "number":
                 raise NotImplementedError(
                     f"No preprocessing implemented for input type '{spec['type']}' in a multi-input model. "

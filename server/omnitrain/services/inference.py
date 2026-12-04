@@ -61,6 +61,11 @@ class InferenceInputError(ValueError):
     """The request is well-formed but its content cannot be scored. The message is safe to show the caller."""
 
 
+def _names(columns: list[str], limit: int = 12) -> str:
+    shown = ", ".join(f'"{c}"' for c in columns[:limit])
+    return shown + (f" and {len(columns) - limit} more" if len(columns) > limit else "")
+
+
 @dataclass
 class Prediction:
     output: InferenceOutput
@@ -315,6 +320,14 @@ async def predict_batch(run: TrainingRun, task: str, file: UploadFile) -> BatchR
                 raise InferenceInputError("Uploaded batch file has no rows")
             if len(frame) > MAX_BATCH_ROWS:
                 raise InferenceInputError(f"Batch file has {len(frame)} rows, exceeding the {MAX_BATCH_ROWS}-row limit")
+            missing = [c for c in model.input_columns if c not in frame.columns]
+            if missing:
+                # The model reads its inputs by column name, which may not be what the user's own file calls them
+                # (a text model reads "text" whatever the column was called when the data was imported).
+                raise InferenceInputError(
+                    f"The file needs a column named {_names(missing)} (it has {_names(list(frame.columns))}). "
+                    "Rename the column in the file and upload it again."
+                )
             predictions = model.predict(_prepared_frame(ops, modality, frame, model.input_columns))
             result = build_batch_result_frame(frame, predictions)
             return BatchResult(result.to_csv(index=False).encode(), len(result), [c.op.id for c in ops])

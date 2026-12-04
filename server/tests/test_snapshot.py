@@ -123,10 +123,11 @@ class TestColumnsAndParquet:
 
     def test_non_numeric_cell_in_a_numeric_column_becomes_null_instead_of_failing(self):
         task = get_task_descriptor("tabular_regression")
-        members = [member(features_json={"age": "n/a"}, annotations=[])]
+        # a column of numbers with one stray word; a column of words is text (tests/test_sklearn_text_columns.py)
+        members = [member(features_json={"age": v}, annotations=[]) for v in (40, "n/a", 41)]
         columns = snap.derive_columns(task, members)
         table = pq.read_table(io.BytesIO(snap.to_parquet_bytes(task, columns, snap.build_rows(columns, members, {}))))
-        assert table.to_pylist()[0]["age"] is None
+        assert table.column("age").to_pylist() == [40.0, None, 41.0]
 
     def test_manifest_shape_matches_what_the_compiler_reads_back(self):
         columns = [col("class", "label")]

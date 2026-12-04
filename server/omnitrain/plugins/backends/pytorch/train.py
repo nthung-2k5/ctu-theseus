@@ -290,6 +290,14 @@ def _tabular_setup(run: TrainContext, df: pd.DataFrame, class_names: list[str]) 
     kind: str = cfg["task"]
     regress = kind == "regress"
     columns: list[str] = cfg["inputColumns"]
+    text = [c for c in columns if c in df.columns and not pd.api.types.is_numeric_dtype(df[c].dtype)]
+    if text:
+        # The snapshot keeps a column of words as text (services/snapshot.scalar_column_type); this network reads
+        # numbers only, and turning words into numbers silently would train on nothing.
+        raise ConfigError(
+            f"The PyTorch backend reads number columns only, and these columns hold text: {', '.join(text)}. "
+            "Train with the scikit-learn backend, which encodes text columns, or remove them from the data."
+        )
 
     splits = tabular.prepare(
         df,

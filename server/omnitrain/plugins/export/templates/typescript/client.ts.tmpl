@@ -97,10 +97,15 @@ export interface TaggedWord {
   confidence: number
 }
 
+/** One row of a table: a number for a number column, text for a text column, null when missing. */
+export type TableRow = Record<string, number | string | boolean | null>
+
 interface PreprocessingInput {
   name: string
   type: string
   column: string
+  /** A `string` (text column) input: what a missing value is sent as. */
+  missing?: string
   audioSpectrogram?: AudioRecipe
   textTokens?: TextRecipe
   tagWords?: TagRecipe
@@ -541,7 +546,7 @@ export class OmniTrainClient {
     this.inputSpecs = this.manifest.inputs
     this.inputSpec = this.inputSpecs[0]
     this.outputSpec = this.manifest.outputs[0]
-    this.isTabular = this.inputSpecs.length > 1 || this.inputSpec.type === 'number'
+    this.isTabular = this.inputSpecs.length > 1 || this.inputSpec.type === 'number' || this.inputSpec.type === 'string'
     this.isDetector = this.outputSpec.type === 'detections'
     this.isAudio = this.inputSpec.type === 'audio' && this.inputSpec.audioSpectrogram !== undefined
     if (this.isAudio && this.inputSpec.audioSpectrogram?.recipe !== 'log_mel_v1') {
@@ -840,9 +845,20 @@ export class OmniTrainClient {
     })
   }
 
-  private preprocessRecord(record: Record<string, number>): Record<string, ort.Tensor> {
+  private preprocessRecord(record: TableRow): Record<string, ort.Tensor> {
     const feed: Record<string, ort.Tensor> = {}
     for (const spec of this.inputSpecs) {
+      if (spec.type === 'string') {
+        // A text column of a table, spelled as the platform stored it: a whole number without ".0", a bool as
+        // "true"/"false", a missing value as the manifest's `missing`.
+        const value = record[spec.column]
+        let text: string
+        if (value === null || value === undefined || (typeof value === 'number' && Number.isNaN(value))) text = spec.missing ?? ''
+        else if (typeof value === 'string') text = value.trim() === '' ? (spec.missing ?? '') : value
+        else text = String(value)
+        feed[this.onnxInputNames[spec.name]] = new ort.Tensor('string', [text], [1])
+        continue
+      }
       if (spec.type !== 'number') {
         throw new Error(
           `No preprocessing implemented for input type '${spec.type}' in a multi-input model. ` +
@@ -852,7 +868,7 @@ export class OmniTrainClient {
       if (!(spec.column in record)) {
         throw new Error(`Missing required field '${spec.column}'`)
       }
-      const data = preprocessNumber(record[spec.column], spec)
+      const data = preprocessNumber(record[spec.column] as number, spec)
       feed[this.onnxInputNames[spec.name]] = new ort.Tensor('float32', data, [1])
     }
     return feed
@@ -870,13 +886,13 @@ export class OmniTrainClient {
    * (the input is the text) a `TaggedWord` for every word.
    */
   async predict(
-    input: string | Record<string, number>,
+    input: string | TableRow,
     topK = 5,
   ): Promise<Record<string, number> | AnomalyResult | Detection[] | TaggedWord[]> {
     await this.ready
     if (this.ops.length > 0) {
       // Images and audio are preprocessed where they are read; text and rows right here.
-      if (typeof input !== 'string') input = replayRecord(input, this.ops) as Record<string, number>
+      if (typeof input !== 'string') input = replayRecord(input, this.ops) as TableRow
       else if (this.isText || this.isTagger) input = replayText(input, this.ops)
     }
     if (this.isTagger) {

@@ -4,7 +4,9 @@ The graph is shaped to what the generated clients already expect of a tabular mo
 client of its own:
 
   * A tabular model takes one float input per column, named by the column, of shape `[batch]`, as raw values:
-    imputation and scaling are part of the graph, so the manifest carries no `numberNormalization`.
+    imputation and scaling are part of the graph, so the manifest carries no `numberNormalization`. A text column
+    (`textColumns` in names.json) is a string input of the same shape, one-hot encoded inside the graph; a missing
+    value is the empty string (`data.MISSING_TEXT`).
   * A classifier outputs LOGITS, one tensor named by the label column. scikit-learn gives probabilities, so the graph
     ends in `log(max(p, 1e-9))`; the client's softmax turns that back into the very same probabilities.
   * A regressor outputs its number in one tensor named by the target column.
@@ -88,9 +90,16 @@ def to_onnx(estimator: Any, meta: dict[str, Any]) -> Any:
             "no ONNX equivalent. Train it again with the word analyzer."
         )
 
+    text_columns: list[str] = [] if text else list(meta.get("textColumns") or [])
     if text:
         initial = [(columns[0], StringTensorType([None, 1]))]
         sample = np.array([["text"]])
+    elif text_columns:
+        # The pipeline starts with a ColumnTransformer that picks columns by name, so each column is its own input.
+        initial = [
+            (c, StringTensorType([None, 1]) if c in text_columns else FloatTensorType([None, 1])) for c in columns
+        ]
+        sample = None
     else:
         initial = [(_FEATURES, FloatTensorType([None, len(columns)]))]
         sample = np.zeros((1, len(columns)), dtype=np.float32)
@@ -102,9 +111,45 @@ def to_onnx(estimator: Any, meta: dict[str, Any]) -> Any:
         )
 
     _shape_outputs(graph_model, meta["outputName"], kind, meta.get("affinity"))
-    if not text:
+    if text_columns:
+        _flatten_inputs(graph_model, columns)
+    elif not text:
         _split_inputs(graph_model, columns)
     return graph_model
+
+
+def _flatten_inputs(model: Any, columns: list[str]) -> None:
+    """Turn each `[batch, 1]` column input into the `[batch]` input every tabular client sends, unsqueezed back
+    inside the graph. The element type (float or string) is kept."""
+    import numpy as np
+    from onnx import helper, numpy_helper
+
+    graph = model.graph
+    if len(set(columns)) != len(columns):
+        raise RuntimeError("Two input columns have the same name")
+    taken = {t for node in graph.node for t in node.output} | {i.name for i in graph.initializer}
+    clashes = sorted({f"{c}__2d" for c in columns} & taken)
+    if clashes:
+        raise RuntimeError(f"These column names clash with internal tensors of the converted model: {clashes}")
+    originals = {i.name: i for i in graph.input}
+    axes = "_columns__axes"
+    graph.initializer.append(numpy_helper.from_array(np.array([1], dtype=np.int64), axes))
+    renamed = {c: f"{c}__2d" for c in columns}
+    for node in graph.node:
+        for k, name in enumerate(node.input):
+            if name in renamed:
+                node.input[k] = renamed[name]
+    new_nodes = [helper.make_node("Unsqueeze", [c, axes], [renamed[c]], name=f"{c}__unsqueeze") for c in columns]
+    existing = list(graph.node)
+    del graph.node[:]
+    graph.node.extend(new_nodes + existing)
+    inputs = []
+    for c in columns:
+        original = originals[c]
+        batch = original.type.tensor_type.shape.dim[0].dim_param or None
+        inputs.append(helper.make_tensor_value_info(c, original.type.tensor_type.elem_type, [batch]))
+    del graph.input[:]
+    graph.input.extend(inputs)
 
 
 def _source_output(kind: str, affinity: str | None) -> str:

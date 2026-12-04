@@ -77,6 +77,10 @@ def train(run: TrainContext) -> SklearnLoadedModel:
     try:
         df = pd.read_parquet(run.dataset_uri)
         run.heartbeat()
+        if "text" not in cfg:
+            # Which columns are text is the snapshot's to say (services/snapshot.scalar_column_type); it is kept with
+            # the model, so serving and the export encode exactly the columns it was trained to encode.
+            cfg = {**cfg, "textColumns": data.text_columns(df, cfg["inputColumns"])}
         splits = data.prepare(df, cfg, C.SPLIT_COLUMN_NAME)
         train_split = splits["train"]
         kind: str = cfg["task"]
@@ -113,6 +117,7 @@ def train(run: TrainContext) -> SklearnLoadedModel:
             "model": cfg["model"],
             "inputKind": "text" if "text" in cfg else "record",
             "inputColumns": cfg["inputColumns"],
+            "textColumns": cfg.get("textColumns") or [],
             # Also the prediction frame's column prefix (see model.py).
             "outputName": cfg.get("outputName") or cfg["labelColumn"],
             # The model's own class order, from the fitted `classes_`. Index i of every probability list is names[i].

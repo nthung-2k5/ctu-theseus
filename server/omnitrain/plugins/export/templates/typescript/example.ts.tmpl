@@ -10,7 +10,7 @@
  * A text model takes the text itself: `bun example.ts "what a great film"`. A tagger prints one line per word.
  */
 
-import { type Detection, OmniTrainClient, type TaggedWord } from './client'
+import { type Detection, OmniTrainClient, type TableRow, type TaggedWord } from './client'
 
 const arg = process.argv[2]
 if (!arg) {
@@ -20,7 +20,7 @@ if (!arg) {
 
 const client = new OmniTrainClient()
 
-let input: string | Record<string, number>
+let input: string | TableRow
 if (client.isTabular) {
   try {
     input = JSON.parse(arg)

@@ -46,7 +46,7 @@ CLASSES = ["red", "green", "blue"]
 # The box in the 200 x 100 sample that the fake detector's one confident candidate stands for.
 BOXES = [{"label": "cat", "confidence": 0.9, "box": {"x": 0.25, "y": 0.2, "w": 0.5, "h": 0.6}}]
 CANDIDATES = [[32.0, 32.0, 32.0, 19.2, 0.88, 0.1]]
-TABLE_MODELS = ["classifier", "ridge", "kmeans", "isolation_forest"]
+TABLE_MODELS = ["classifier", "ridge", "kmeans", "isolation_forest", "text_columns"]
 
 
 def need(tool: str) -> str:
@@ -130,7 +130,37 @@ def detector_bundle(workdir: Path, fmt: str) -> Path:
     return DetectorBundles.detector_bundle(workdir, BOXES, CANDIDATES, fmt)
 
 
+def text_column_bundle(workdir: Path, fmt: str) -> Path:
+    """A table with a text column ("colour") that decides the class, as the scikit-learn backend trains one."""
+    from omnitrain.plugins.backends.scikit import artifacts, data
+    from omnitrain.plugins.backends.scikit.manifest import build_preprocessing_manifest
+
+    rng = np.random.default_rng(3)
+    colours = np.array(["red", "green", "blue", ""])[rng.integers(0, 4, 120)]
+    frame = pd.DataFrame({"x1": rng.normal(0, 1, 120), "colour": colours})
+    labels = np.where(frame["colour"] == "red", "warm", np.where(frame["x1"] > 0, "cool", "dark"))
+    config = {"task": "classify", "model": "hist_gradient_boosting", "params": {}, "inputColumns": ["x1", "colour"],
+              "textColumns": ["colour"]}  # fmt: skip
+    estimator = estimators.build_estimator(config).fit(
+        data.features(frame, "record", ["x1", "colour"], ["colour"]), labels
+    )
+    meta = {"task": "classify", "inputKind": "record", "inputColumns": ["x1", "colour"], "textColumns": ["colour"],
+            "outputName": "class", "names": [str(c) for c in estimator.classes_]}  # fmt: skip
+    model = SklearnLoadedModel(estimator, meta)
+    row = {"x1": 0.7, "colour": "red"}
+    workdir.mkdir(parents=True, exist_ok=True)
+    onnx_path = artifacts.convert(model, "onnx", str(workdir / "work"))
+    expected = {"outputColumn": "class", "outputType": "classification",
+                "predictions": model.golden_prediction(model.predict(pd.DataFrame([row])))}  # fmt: skip
+    golden = B.GoldenSample(B.to_bundle_local(expected, "input.json"), "input.json", json.dumps(row).encode())
+    return assemble(
+        workdir / "bundle", fmt, Path(onnx_path).read_bytes(), build_preprocessing_manifest("r", config, meta), golden
+    )
+
+
 def table_bundle(workdir: Path, kind: str, fmt: str) -> Path:
+    if kind == "text_columns":
+        return text_column_bundle(workdir, fmt)
     if kind != "classifier":
         task = {"ridge": "regress", "kmeans": "cluster", "isolation_forest": "anomaly"}[kind]
         model, config = a_model(task, kind)

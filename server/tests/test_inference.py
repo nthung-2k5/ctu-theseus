@@ -330,6 +330,11 @@ async def test_batch_rejects_bad_input_with_clear_messages(client, new_user, db,
     monkeypatch.setattr(svc, "MAX_BATCH_ROWS", 1)
     over = await c.post(url, files=csv_file("text\na\nb\n"))
     assert over.status_code == 422 and "exceeding the 1-row limit" in msg(over)
+    monkeypatch.setattr(svc, "MAX_BATCH_ROWS", 10)
+    # the user's own name for the text column: refused with the name the model reads, not a server error
+    renamed = await c.post(url, files=csv_file("sentence,sentiment\nhay,positive\n"))
+    assert renamed.status_code == 422
+    assert 'needs a column named "text"' in msg(renamed) and '"sentence"' in msg(renamed)
     assert FakeModel.predict_calls == []
 
 
