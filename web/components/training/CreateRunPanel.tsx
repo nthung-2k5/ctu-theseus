@@ -81,11 +81,23 @@ export function CreateRunPanel({ project, prefill, loading, onStartTraining }: C
   const modelId = selection?.modelId || null
 
   const [values, setValues] = useState<Record<string, unknown>>({})
+  // Settings whose typed value is outside the allowed range; the run cannot be launched until they are fixed.
+  const [invalidParams, setInvalidParams] = useState<Set<string>>(new Set())
+  const markInvalid = useCallback((label: string, invalid: boolean) => {
+    setInvalidParams((prev) => {
+      if (prev.has(label) === invalid) return prev
+      const next = new Set(prev)
+      if (invalid) next.add(label)
+      else next.delete(label)
+      return next
+    })
+  }, [])
   // Start from a backend's defaults, overlaid with the prefill's values for knobs that backend actually has.
   const startWith = useCallback((b: TrainingBackendOut, from?: Record<string, unknown>) => {
     const defaults = Object.fromEntries(b.params.map((p) => [p.name, p.default]))
     const overlay = Object.fromEntries(Object.entries(from ?? {}).filter(([k]) => k in defaults))
     setValues({ ...defaults, ...overlay })
+    setInvalidParams(new Set())
     const wanted = from?.[b.modelParamName]
     const model = b.models.find((m) => m.id === wanted) ?? b.models[0]
     setSelection({ backendId: b.id, modelId: model?.id ?? FIXED_MODEL_ID })
@@ -119,6 +131,8 @@ export function CreateRunPanel({ project, prefill, loading, onStartTraining }: C
 
   const classCount = project.dataset?.classes?.length ?? 0
   const problems: string[] = []
+  if (invalidParams.size > 0)
+    problems.push(`Fix the highlighted setting${invalidParams.size > 1 ? 's' : ''}: ${[...invalidParams].join(', ')}.`)
   if (readyVersions.length === 0) problems.push('Build a snapshot first: there is nothing to train on yet.')
   else if (!versionId) problems.push('Select a snapshot.')
   if (!name.trim()) problems.push('Give the run a name.')
@@ -227,7 +241,12 @@ export function CreateRunPanel({ project, prefill, loading, onStartTraining }: C
                   ) : (
                     // An optional number also carries its on/off switch, so it needs more room.
                     <div key={spec.name} style={{ width: spec.default == null ? 190 : 130 }}>
-                      <ParamField spec={spec} value={values[spec.name]} onChange={(v) => setValue(spec.name, v)} />
+                      <ParamField
+                        spec={spec}
+                        value={values[spec.name]}
+                        onChange={(v) => setValue(spec.name, v)}
+                        onInvalid={(bad) => markInvalid(spec.label, bad)}
+                      />
                     </div>
                   ),
                 )}
@@ -263,6 +282,7 @@ export function CreateRunPanel({ project, prefill, loading, onStartTraining }: C
                             spec={spec}
                             value={values[spec.name]}
                             onChange={(v) => setValue(spec.name, v)}
+                            onInvalid={(bad) => markInvalid(spec.label, bad)}
                           />
                         ))}
                       </SimpleGrid>

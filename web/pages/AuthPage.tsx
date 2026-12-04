@@ -66,7 +66,10 @@ export function AuthPage() {
     validate: {
       name: (v) => (isRegister && v.trim().length === 0 ? 'Name is required' : null),
       email: (v) => (/^\S+@\S+$/.test(v) ? null : 'Invalid email address'),
-      password: (v) => (v.length >= 6 ? null : 'Password must be at least 6 characters'),
+      password: (v) => {
+        if (!isRegister) return v.length > 0 ? null : 'Enter your password'
+        return v.length >= 8 && v.length <= 128 ? null : 'Password must be 8 to 128 characters'
+      },
       confirmPassword: (v, values) => (isRegister && v !== values.password ? 'Passwords do not match' : null),
     },
   })

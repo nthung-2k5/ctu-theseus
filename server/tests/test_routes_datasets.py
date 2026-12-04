@@ -269,6 +269,23 @@ async def test_listing_a_snapshot_or_a_foreign_version_and_ownership(client, new
 # -- Upload ----------------------------------------------------------------------------------
 
 
+async def test_a_text_file_renamed_to_jpg_is_rejected_and_not_added(client, new_user, db, fake_s3):
+    c = await new_user()
+    p = await project(c, "image_classification")
+    r = await c.post(
+        f"/api/projects/{p['id']}/upload", data={"split": "train"},
+        files=[
+            ("files", ("good.png", png(8, 8), "image/png")),
+            ("files", ("broken.jpg", b"this is not a picture", "image/jpeg")),
+        ],
+    )  # fmt: skip
+    assert r.status_code == 200, r.text
+    good, bad = r.json()["results"]
+    assert good["status"] == "fulfilled"
+    assert bad["status"] == "rejected" and "readable image" in bad["reason"]
+    assert [i["externalId"] for i in (await listing(c, p["id"]))["items"]] == ["good.png"]
+
+
 async def test_uploading_an_image_stores_it_content_addressed_reads_its_size_and_labels_it(
     client, new_user, db, fake_s3
 ):

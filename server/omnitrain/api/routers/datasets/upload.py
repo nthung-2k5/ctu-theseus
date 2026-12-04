@@ -26,7 +26,7 @@ from omnitrain.db.models import (
 )
 from omnitrain.domain import video as video_media
 from omnitrain.domain.boxes import validate_box_annotation
-from omnitrain.domain.image_size import ImageDimensions, read_image_dimensions
+from omnitrain.domain.image_size import ImageDimensions, is_readable_image, read_image_dimensions
 from omnitrain.domain.task_registry import get_task_descriptor
 from omnitrain.schemas.datasets import (
     CreateItemsBody,
@@ -217,6 +217,13 @@ async def upload_items(
                     if dataset.modality == "vision" and (f.content_type or "").startswith("image/")
                     else None
                 )
+                if (
+                    dataset.modality == "vision"
+                    and (f.content_type or "").startswith("image/")
+                    and dims is None
+                    and not await loop.run_in_executor(None, is_readable_image, data)
+                ):
+                    return _Pooled(reason="Not a readable image (the file is damaged or is not a picture)")
                 upload = await loop.run_in_executor(
                     None, storage.upload_to_pool, str(project_id), data, ext, f.content_type
                 )

@@ -33,7 +33,7 @@ from omnitrain.plugins.backends.registry import (
     find_backend,
     list_backends,
     model_param_name,
-    preferred_first,
+    trainable_backends,
 )
 from omnitrain.schemas.training import (
     ErrorItem,
@@ -90,15 +90,14 @@ async def list_training_backends() -> TrainingBackendListResponse:
 @router.get("/projects/{project_id}/training-backends", response_model=TrainingBackendListResponse)
 async def list_project_training_backends(project: ProjectDep, session: SessionDep) -> TrainingBackendListResponse:
     """Backends that can train this project's task, with their models and hyperparameters — what
-    the create-run / create-sweep panel renders. Only available backends are included.
+    the create-run / create-sweep panel renders. Only available, enabled backends are included.
 
     A backend's models are its built-ins (minus what an admin switched off) plus the custom models the
     project's owner may use: their own private ones and the global ones an admin made available."""
     task = get_task_descriptor(project.task)
     backends = []
-    for b in preferred_first(task, list_backends()):
-        if b.available() is not None or not b.supports(task):
-            continue
+    # trainable_backends leaves out a backend an admin switched off for this task, so it is no longer offered.
+    for b in trainable_backends(task):
         info = describe(b, task)
         info.models = await model_catalog.list_models(session, project.user_id, task, b)
         backends.append(_backend_out(info))

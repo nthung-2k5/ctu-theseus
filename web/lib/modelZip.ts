@@ -80,3 +80,59 @@ function concat(chunks: Uint8Array[], size: number): Uint8Array {
   }
   return out
 }
+
+/** The names of the files in a zip, read from its central directory at the end, so no weights are read. */
+export async function readZipNames(file: Blob): Promise<string[] | null> {
+  try {
+    const tailSize = Math.min(file.size, 70 * 1024)
+    const tail = new Uint8Array(await file.slice(file.size - tailSize).arrayBuffer())
+    let eocd = -1
+    for (let i = tail.length - 22; i >= 0; i--) {
+      if (tail[i] === 0x50 && tail[i + 1] === 0x4b && tail[i + 2] === 0x05 && tail[i + 3] === 0x06) {
+        eocd = i
+        break
+      }
+    }
+    if (eocd < 0) return null
+    const end = new DataView(tail.buffer, tail.byteOffset + eocd)
+    const count = end.getUint16(10, true)
+    const size = end.getUint32(12, true)
+    const offset = end.getUint32(16, true)
+    // ZIP64 (a field at its maximum) or a directory too big to read here: say nothing rather than guess.
+    if (count === 0xffff || size === 0xffffffff || offset === 0xffffffff || size > 8 * 1024 * 1024) return null
+    const directory = new Uint8Array(await file.slice(offset, offset + size).arrayBuffer())
+    const view = new DataView(directory.buffer, directory.byteOffset)
+    const names: string[] = []
+    let at = 0
+    while (at + 46 <= directory.length && view.getUint32(at, true) === 0x02014b50) {
+      const nameLength = view.getUint16(at + 28, true)
+      const extraLength = view.getUint16(at + 30, true)
+      const commentLength = view.getUint16(at + 32, true)
+      names.push(new TextDecoder().decode(directory.subarray(at + 46, at + 46 + nameLength)))
+      at += 46 + nameLength + extraLength + commentLength
+    }
+    return names
+  } catch {
+    return null
+  }
+}
+
+/** The extensions the server refuses in a model (`FORBIDDEN_EXTENSIONS` in `custom_models.py`): pickle-based weights and code. */
+const FORBIDDEN_EXTENSIONS = [
+  '.bin', '.pt', '.pth', '.ckpt', '.pkl', '.pickle', '.joblib', '.npy', '.npz', '.h5', '.hdf5', '.msgpack',
+  '.py', '.pyc', '.pyd', '.so', '.dll', '.dylib', '.exe', '.sh', '.bat', '.cmd', '.ps1', '.jar',
+] // biome-ignore format: one list
+
+/** The first file in `names` the server would refuse, as a message the form can show; null when none. */
+export function forbiddenFileMessage(names: string[]): string | null {
+  for (const name of names) {
+    if (name.startsWith('__MACOSX/') || name.endsWith('/')) continue
+    const base = name.split('/').pop() ?? name
+    const dot = base.lastIndexOf('.')
+    const extension = dot >= 0 ? base.slice(dot).toLowerCase() : ''
+    if (FORBIDDEN_EXTENSIONS.includes(extension)) {
+      return `'${base}' is a ${extension} file. Pickle-based weights and code are not accepted; convert the weights to .safetensors`
+    }
+  }
+  return null
+}

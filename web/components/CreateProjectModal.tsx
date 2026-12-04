@@ -112,7 +112,7 @@ function CreateProjectModal() {
               label="Project name"
               placeholder="e.g. Defect Detection Model"
               autoFocus
-              required
+              withAsterisk
               {...form.getInputProps('name')}
             />
 
@@ -221,12 +221,7 @@ function CreateProjectModal() {
               <Button variant="subtle" onClick={modals.closeAll}>
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                loading={createProject.isPending}
-                disabled={form.values.name.trim().length === 0}
-                leftSection={<PlusIcon size={16} />}
-              >
+              <Button type="submit" loading={createProject.isPending} leftSection={<PlusIcon size={16} />}>
                 Create Project
               </Button>
             </Group>

@@ -46,3 +46,18 @@ def _read_jpeg(data: bytes) -> ImageDimensions | None:
         (segment_length,) = struct.unpack_from(">H", data, offset + 2)
         offset += 2 + segment_length
     return None
+
+
+def is_readable_image(data: bytes) -> bool:
+    """True when Pillow can open `data` as an image. For the formats `read_image_dimensions` does not parse (WebP, GIF,
+    ...) this is the only check, so a text file renamed `.jpg` is told apart from a real picture."""
+    import io
+
+    from PIL import Image
+
+    try:
+        with Image.open(io.BytesIO(data)) as image:
+            image.verify()
+    except Exception:  # noqa: BLE001 - any failure to decode means "not an image" (ultralytics also patches `open`)
+        return False
+    return True

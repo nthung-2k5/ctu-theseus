@@ -48,7 +48,7 @@ import { getGetHuggingfaceQueryOptions } from '@public/lib/api/generated/integra
 import type { CustomModelKindOut, InspectModelResponse } from '@public/lib/api/generated/models'
 import { getListCustomModelKindsQueryOptions, inspectModel } from '@public/lib/api/generated/models/models'
 import { formatBytes, IMPORTED_MODELS_KEY, type ModelsApi, taskLabel } from '@public/lib/importedModels'
-import { readZipConfig } from '@public/lib/modelZip'
+import { forbiddenFileMessage, readZipConfig, readZipNames } from '@public/lib/modelZip'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -163,8 +163,10 @@ export function ImportedModelForm({
     mutationFn: async (): Promise<InspectModelResponse> => {
       if (source === 'hub') return inspectModel({ sourceRef: hubId.trim(), shared: isShared })
       const config = file ? await readZipConfig(file) : null
-      if (config) return inspectModel({ config })
-      return { ...EMPTY_INSPECTION, warnings: [NO_CONFIG_WARNING] }
+      // The zip's own file list is read too, so pickle weights are refused here and not only after the upload.
+      const refused = file ? forbiddenFileMessage((await readZipNames(file)) ?? []) : null
+      const result = config ? await inspectModel({ config }) : { ...EMPTY_INSPECTION, warnings: [NO_CONFIG_WARNING] }
+      return refused ? { ...result, errors: [...result.errors, refused] } : result
     },
     onSuccess: (result) => {
       setInspection(result)

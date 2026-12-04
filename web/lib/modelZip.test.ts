@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { strToU8, zipSync } from 'fflate'
-import { readZipConfig } from './modelZip'
+import { forbiddenFileMessage, readZipConfig, readZipNames } from './modelZip'
 
 const zip = (files: Record<string, string | Uint8Array>) =>
   new Blob([
@@ -39,4 +39,16 @@ test('is null when there is no config.json, it is deeper than one folder, or it 
 
 test('is null for a file that is not a zip', async () => {
   expect(await readZipConfig(new Blob(['definitely not a zip']))).toBeNull()
+})
+
+test('lists the files of a zip from its central directory', async () => {
+  const names = await readZipNames(zip({ 'config.json': CONFIG, 'pytorch_model.bin': new Uint8Array(64) }))
+  expect(names).toEqual(['config.json', 'pytorch_model.bin'])
+  expect(await readZipNames(new Blob(['not a zip at all']))).toBeNull()
+})
+
+test('names the first file the server would refuse', () => {
+  expect(forbiddenFileMessage(['config.json', 'model.safetensors'])).toBeNull()
+  expect(forbiddenFileMessage(['m/config.json', 'm/pytorch_model.bin'])).toContain("'pytorch_model.bin'")
+  expect(forbiddenFileMessage(['__MACOSX/x.bin', 'a.safetensors'])).toBeNull()
 })

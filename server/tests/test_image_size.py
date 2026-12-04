@@ -1,4 +1,4 @@
-from omnitrain.domain.image_size import ImageDimensions, read_image_dimensions
+from omnitrain.domain.image_size import ImageDimensions, is_readable_image, read_image_dimensions
 
 PNG_SIGNATURE = bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
 
@@ -56,3 +56,15 @@ def test_truncated_png_returns_none():
 
 def test_jpeg_with_garbage_marker_returns_none():
     assert read_image_dimensions(bytes([0xFF, 0xD8, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00])) is None
+
+
+def test_is_readable_image_tells_a_picture_from_a_renamed_text_file():
+    import io
+
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new("RGB", (4, 4)).save(out, "WEBP")  # a format read_image_dimensions does not parse
+    assert is_readable_image(out.getvalue())
+    assert not is_readable_image(b"this is not a picture")
+    assert not is_readable_image(b"")

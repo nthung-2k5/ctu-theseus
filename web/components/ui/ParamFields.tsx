@@ -7,7 +7,7 @@
 
 import { Group, Input, NumberInput, Select, Switch } from '@mantine/core'
 import type { ParamSpec } from '@public/lib/api/generated/models'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { LabelWithTip } from './InfoTip'
 
 /**
@@ -41,6 +41,7 @@ export function ParamField({
   onChange,
   size = 'xs',
   disabled,
+  onInvalid,
 }: {
   spec: ParamSpec
   value: unknown
@@ -48,8 +49,13 @@ export function ParamField({
   size?: 'xs' | 'sm'
   /** Greys the field out, e.g. a setting that does not apply to what else is chosen. */
   disabled?: boolean
+  /** Told whether what is typed is outside the allowed range, so a form can hold back its submit button. */
+  onInvalid?: (invalid: boolean) => void
 }) {
   const controlId = useId()
+  // What is typed in a plain number field. A number outside the range is kept here, with an error, and is never
+  // passed on: the field no longer snaps back to the old value without a word.
+  const [typed, setTyped] = useState<number | string | null>(null)
   if (spec.type === 'bool') {
     return (
       <ControlRow id={controlId} spec={spec} size={size}>
@@ -151,20 +157,31 @@ export function ParamField({
       </ControlRow>
     )
   }
+  const outOfRange =
+    typeof typed === 'number' && ((spec.min != null && typed < spec.min) || (spec.max != null && typed > spec.max))
+  const range = [spec.min != null && `at least ${spec.min}`, spec.max != null && `at most ${spec.max}`]
+    .filter(Boolean)
+    .join(' and ')
   return (
     <NumberInput
       size={size}
       label={<LabelWithTip label={spec.label} tip={spec.description} />}
       disabled={disabled}
-      value={typeof value === 'number' ? value : ''}
+      value={typed ?? (typeof value === 'number' ? value : '')}
       min={spec.min ?? undefined}
       max={spec.max ?? undefined}
       step={spec.step ?? undefined}
       allowDecimal={spec.type === 'float'}
       decimalScale={spec.type === 'float' ? 6 : 0}
-      clampBehavior="strict"
-      // Ignore the transient empty string while typing: only real numbers reach the request.
-      onChange={(v) => typeof v === 'number' && onChange(v)}
+      clampBehavior="none"
+      error={outOfRange ? `Must be ${range}` : undefined}
+      // Ignore the transient empty string while typing: only real, in-range numbers reach the request.
+      onChange={(v) => {
+        const bad = typeof v === 'number' && ((spec.min != null && v < spec.min) || (spec.max != null && v > spec.max))
+        setTyped(bad ? v : null)
+        onInvalid?.(bad)
+        if (typeof v === 'number' && !bad) onChange(v)
+      }}
     />
   )
 }

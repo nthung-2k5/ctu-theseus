@@ -185,6 +185,14 @@ async def test_a_disabled_backend_is_not_trainable_for_that_task_only(admin):
     assert (await create_project(admin)).status_code == 422  # nothing can train it now
 
 
+async def test_a_disabled_backend_leaves_the_projects_backend_list(admin):
+    project = (await create_project(admin)).json()["project"]
+    url = f"/api/projects/{project['id']}/training-backends"
+    assert "yolo" in [b["id"] for b in (await admin.get(url)).json()["backends"]]
+    await put(admin, "backend", "yolo", False, task=TASK)
+    assert "yolo" not in [b["id"] for b in (await admin.get(url)).json()["backends"]]
+
+
 async def test_a_disabled_builtin_model_leaves_the_picker(admin):
     await put(admin, "builtin_model", "pytorch:resnet18", False)
     project = (await create_project(admin)).json()["project"]
