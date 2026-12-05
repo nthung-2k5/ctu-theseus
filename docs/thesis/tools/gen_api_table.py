@@ -57,7 +57,7 @@ def main() -> None:
         total += len(rows)
         lines.append("#tbl(")
         lines.append(f"  [{title}],")
-        lines.append("  (1.8cm, 1fr, 4.4cm),")
+        lines.append("  (1.8cm, 1fr, 6.3cm),")
         lines.append("  ([Phương thức], [Đường dẫn], [Hàm xử lý]),")
         lines.append("  (")
         for m, p, name in rows:

@@ -320,10 +320,12 @@ def type_of(col) -> str:
     except Exception:  # pragma: no cover - exotic types
         t = str(col.type)
     t = SHORT_TYPE.get(t, t)
-    # A native Postgres enum compiles to its type name (e.g. `training_status`).
+    # A native Postgres enum compiles to its type name (e.g. `training_status`): set it as code, so a long name
+    # wraps after "_" like the other identifiers in a table.
     if t.islower() and "_" in t or t in {"modality"}:
-        return f"ENUM {t}"
-    return t
+        return f"ENUM `{t}`"
+    # "NUMERIC(10, 3)" must not wrap after its comma.
+    return t.replace(", ", ",")
 
 
 def constraints_of(col, table) -> str:
@@ -340,7 +342,7 @@ def constraints_of(col, table) -> str:
     if col.server_default is not None:
         default = str(getattr(col.server_default, "arg", col.server_default))
         if default not in ("uuidv7()",) and "Identity" not in default:
-            tags.append(f"mặc định {default}")
+            tags.append("mặc định " + (default or "`''`"))
     return ", ".join(tags)
 
 
@@ -382,16 +384,18 @@ def main() -> None:
             lines.append("set text(size: 10pt)")
             lines.append("tbl(")
             lines.append(f"  [Cấu trúc bảng `{name}`],")
-            lines.append("  (3.2cm, 3.0cm, 3.3cm, 1fr),")
+            lines.append("  (3.2cm, 3.4cm, 3.3cm, 1fr),")
             lines.append("  ([Cột], [Kiểu], [Ràng buộc], [Mô tả]),")
             lines.append("  (")
             lines.extend(rows)
             lines.append("  ),")
             lines.append(")")
             lines.append("}")
-            idx = [i for i in t.indexes]
-            cons = [k for k in t.constraints if type(k).__name__ in ("UniqueConstraint", "CheckConstraint")
-                    and not (type(k).__name__ == "UniqueConstraint" and len(k.columns) == 1)]
+            # Indexes and constraints are sets: sort them so every run writes the same file.
+            idx = sorted(t.indexes, key=lambda i: i.name or "")
+            cons = sorted((k for k in t.constraints if type(k).__name__ in ("UniqueConstraint", "CheckConstraint")
+                           and not (type(k).__name__ == "UniqueConstraint" and len(k.columns) == 1)),
+                          key=lambda k: (type(k).__name__, str(k.name), [c.name for c in k.columns]))
             extras = []
             for i in idx:
                 cols = ", ".join(c.name for c in i.columns)
