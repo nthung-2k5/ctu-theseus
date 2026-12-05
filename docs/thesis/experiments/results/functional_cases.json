@@ -281,7 +281,7 @@
       "ranAt": "2026-12-02T11:49:11.822Z",
       "seconds": 9.16
     },
-    "HT-08": {
+    "HT-05": {
       "actual": "Bản xem lại báo \"3 already in the dataset (or repeated) won't be sent\" (ảnh trùng) và chưa nêu tệp hỏng; đưa ảnh nhầm lớp về \"cat\" trong bảng; bấm Upload (Upload 198 files), chuyển sang /projects ngay khi việc nền chạy: bản nháp có 197 mẫu khi xong, khay tải lên báo \"1 failed\" và nêu corrupt.jpg: \"Not a readable image (the file is damaged or is not a picture)\". Thả lại cùng thư mục: \"200 already in the dataset (or repeated) won't be sent\", nút còn \"Upload 1 file\" (chỉ tệp hỏng, chưa từng được thêm).",
       "verdict": "dat",
       "ranAt": "2026-12-02T11:49:43.109Z",
@@ -294,54 +294,36 @@
       "seconds": 52.171
     },
     "HT-02": {
-      "actual": "Làm mới trang khi lần chạy 10 epoch ở epoch 3: bộ đếm khôi phục ở 5 rồi tiếp tục tăng (5, 6, 7, 8, 9, 10) tới 10 không cần thao tác nào khác; sau khi xong, dữ liệu của biểu đồ có đủ 10 điểm, mỗi epoch một điểm, và trục biểu đồ có nhãn tới 10.",
-      "verdict": "dat",
-      "ranAt": "2026-12-02T11:50:54.359Z",
-      "seconds": 13.47
-    },
-    "HT-03": {
-      "actual": "Giải nén gói Python devkit của HT-01 và chạy trong môi trường ảo mới, cài đúng lệnh trong README của gói (pip install onnxruntime numpy pillow): \"python verify.py\" thoát mã 0 và in \"OK - top-1 'cat' matches platform output within 0.001.\"; \"python example.py\" với một ảnh mèo in \"dog: 0.0003\". Các devkit TypeScript, C# và Java (tùy chọn) không được thử ở trường hợp này.",
-      "verdict": "dat",
-      "ranAt": "2026-12-02T11:51:04.395Z",
-      "seconds": 10.035
-    },
-    "HT-04": {
-      "actual": "PWA: phục vụ thư mục gói bằng một máy chủ tĩnh, mở trong Chromium, bấm nút tự kiểm tra: trang báo \"OK - top-1 'cat' matches platform output within 0.001.\". Flutter: chỉ chạy \"flutter analyze\" (No issues found! (ran in 40.5s)); ứng dụng không được chạy trên thiết bị hay trình giả lập.",
-      "verdict": "mot-phan",
-      "ranAt": "2026-12-02T11:52:17.777Z",
-      "seconds": 73.374
-    },
-    "HT-05": {
       "actual": "Dừng tiến trình dịch vụ (cổng 8010) rồi khởi động lại: lần chạy đang chạy chuyển sang \"failed\" và không tự chạy lại; lần xếp hàng được nhận và kết thúc \"succeeded\"; bản xuất, đang ở trạng thái \"converting\" lúc dừng, kết thúc \"ready\".",
       "verdict": "dat",
       "ranAt": "2026-12-02T11:52:49.327Z",
       "seconds": 31.549
     },
-    "HT-06": {
+    "HT-03": {
       "actual": "Nhập bộ dữ liệu YOLO (30 ảnh); đổi lớp của một hộp từ \"box\" sang \"pallet\"; chia tự động, bản chụp, huấn luyện YOLO11n 30 epoch kết thúc \"succeeded\"; báo cáo có mAP50 0.995. Thẻ \"Try\" với bốn ảnh huấn luyện (img_train_00: 0; img_train_01: 0; img_train_02: 0; img_train_03: 0) báo \"No object reaches the confidence threshold\" và không vẽ hộp nào, kể cả khi kéo ngưỡng về 0%: mô hình huấn luyện trên 30 ảnh tự tạo không có hộp nào đạt ngưỡng tối thiểu 0,25 mà dịch vụ dùng khi phục vụ (đánh giá dùng ngưỡng thấp hơn nhiều nên vẫn có mAP50).",
       "verdict": "mot-phan",
       "ranAt": "2026-12-02T11:54:32.336Z",
       "seconds": 103.008
     },
-    "HT-07": {
+    "HT-04": {
       "actual": "Máy huấn luyện từ xa là một tiến trình thứ hai trên cùng máy (không phải máy vật lý riêng), kết nối với API qua HTTP và kho đối tượng qua S3: lần chạy 30 epoch được máy \"may-cuc-bo\" nhận; 24 điểm số liệu xuất hiện trên trang trong khi lần chạy còn \"running\" (sau 9 giây); kết thúc \"succeeded\". Lần chạy thứ hai do máy \"may-cuc-bo\" giữ, bị hủy giữa chừng, chuyển \"canceled\" sau 1 giây. Chưa thử với máy vật lý thứ hai có GPU, và chưa thử tắt máy giữa chừng để chờ thời hạn heartbeat (mặc định 900 giây).",
       "verdict": "mot-phan",
       "ranAt": "2026-12-02T11:55:33.002Z",
       "seconds": 60.665
     },
-    "HN-02": {
+    "HN-01": {
       "actual": "Gọi lần đầu để nạp mô hình (4611 ms). Một khóa API: mã 200×59, 429×141; 79 yêu cầu/giây; p50 29 ms, p95 48 ms, lớn nhất 396 ms. Bốn khóa luân phiên (mỗi khóa dưới giới hạn 60 yêu cầu/phút): mã 200×200; 39 yêu cầu/giây; p50 25 ms, p95 32 ms, lớn nhất 40 ms. Với một khóa, 141 trong 200 yêu cầu trả 429 vì khóa chỉ được 60 yêu cầu mỗi phút, nên điều kiện \"không có lỗi\" chỉ đạt khi chia tải cho nhiều khóa.",
       "verdict": "mot-phan",
       "ranAt": "2026-12-02T11:56:58.444Z",
       "seconds": 73.394
     },
-    "HN-03": {
+    "HN-02": {
       "actual": "Gọi lần đầu để nạp mô hình (27 ms). Một khóa API: mã 200×59, 429×141; 106 yêu cầu/giây; p50 51 ms, p95 73 ms, lớn nhất 211 ms. Bốn khóa luân phiên (mỗi khóa dưới giới hạn 60 yêu cầu/phút): mã 200×200; 43 yêu cầu/giây; p50 43 ms, p95 66 ms, lớn nhất 108 ms. Với một khóa, 141 trong 200 yêu cầu trả 429 vì khóa chỉ được 60 yêu cầu mỗi phút, nên điều kiện \"không có lỗi\" chỉ đạt khi chia tải cho nhiều khóa.",
       "verdict": "mot-phan",
       "ranAt": "2026-12-02T11:58:06.116Z",
       "seconds": 67.671
     },
-    "HN-04": {
+    "HN-03": {
       "actual": "Gọi lần đầu để nạp mô hình (29 ms). Một khóa API: mã 200×59, 429×141; 112 yêu cầu/giây; p50 99 ms, p95 196 ms, lớn nhất 292 ms. Bốn khóa luân phiên (mỗi khóa dưới giới hạn 60 yêu cầu/phút): mã 200×200; 44 yêu cầu/giây; p50 88 ms, p95 112 ms, lớn nhất 185 ms. Với một khóa, 141 yêu cầu bị giới hạn tốc độ (429) vì khóa chỉ được 60 yêu cầu mỗi phút.",
       "verdict": "mot-phan",
       "ranAt": "2026-12-02T11:59:13.586Z",

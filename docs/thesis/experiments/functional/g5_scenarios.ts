@@ -1,4 +1,4 @@
-/** HT-01..HT-08: end-to-end scenarios. */
+/** HT-01..HT-05: end-to-end scenarios. */
 import { Failed, WORK, api, check, poll, record, newPage, shot } from './harness'
 import { FIX, asA, classIds, createProjectApi, findProject, flat, items, openAdd, projectInfo, sleep } from './common'
 
@@ -7,8 +7,8 @@ export async function run() {
   const page = A.page
   const draftCount = async (id: string) => (await projectInfo(page, id)).dataset.draft?.itemCount ?? 0
 
-  await record('HT-08', async () => {
-    const id = await createProjectApi(page, 'HT-08', 'image_classification')
+  await record('HT-05', async () => {
+    const id = await createProjectApi(page, 'HT-05', 'image_classification')
     const dlg = await openAdd(page, id)
     await dlg.locator('input[type="file"][webkitdirectory]').setInputFiles(`${FIX}/ht08`)
     await dlg.getByText(/files/).first().waitFor({ timeout: 30_000 })

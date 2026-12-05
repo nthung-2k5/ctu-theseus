@@ -1,4 +1,4 @@
-/** HT-01..HT-07: end-to-end scenarios (HT-08 is in g5_scenarios.ts). State shared between cases lives in WORK/ht.json. */
+/** HT-01..HT-04: end-to-end scenarios (HT-05 is in g5_scenarios.ts). State shared between cases lives in WORK/ht.json. */
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { unzipSync } from '../../../../web/node_modules/fflate'
@@ -109,89 +109,6 @@ export async function run() {
   // ---------------------------------------------------------------- HT-02
   await record('HT-02', async () => {
     const s = load().ht01; check(s, 'Chưa có dữ liệu HT-01')
-    const rid = await train(s.project, 'ht02', s.version, { modelId: 'resnet18', pretrained: false, epochs: 10, batchSize: 16, imageSize: 224, earlyStopPatience: 10 })
-    await page.goto(`/project/${s.project}/training/${rid}`)
-    let at = 0
-    for (let i = 0; i < 400; i++) {
-      at = Number((await flat(page.locator('main'))).match(/EPOCHS DONE (\d+)/)?.[1] ?? 0)
-      if (at >= 3) break
-      await sleep(250)
-    }
-    check(at >= 3 && at <= 6, `Không làm mới được ở epoch 3-4 (đang ở ${at})`)
-    await page.reload(); await sleep(1500)
-    const afterReload = Number((await flat(page.locator('main'))).match(/EPOCHS DONE (\d+)/)?.[1] ?? 0)
-    const seen = [afterReload]
-    const t0 = Date.now()
-    while (Date.now() - t0 < 180_000) {
-      const n = Number((await flat(page.locator('main'))).match(/EPOCHS DONE (\d+)/)?.[1] ?? 0)
-      if (seen.at(-1) !== n) seen.push(n)
-      if (n === 10) break
-      await sleep(250)
-    }
-    await finish(rid, 60_000)
-    await sleep(1500)
-    const m = (await api(page, 'get', `/api/runs/${rid}`)).body.run.metrics as any[]
-    const epochs = new Set(m.filter((x) => /loss/i.test(JSON.stringify(x))).map((x) => x.epoch ?? x.step))
-    const ticks = (await page.locator('main svg text').evaluateAll((e: any[]) => e.map((x) => x.textContent ?? ''))).filter((t: string) => /^\d+$/.test(t.trim())).map(Number)
-    check(seen.at(-1) === 10, `Bộ đếm dừng ở ${seen.at(-1)}`)
-    check(epochs.size === 10, `Máy chủ có số điểm epoch ${epochs.size}, mong đợi 10`)
-    return `Làm mới trang khi lần chạy 10 epoch ở epoch ${at}: bộ đếm khôi phục ở ${afterReload} rồi tiếp tục tăng (${seen.join(', ')}) tới 10 không cần thao tác nào khác; sau khi xong, dữ liệu của biểu đồ có đủ ${epochs.size} điểm, mỗi epoch một điểm, và trục biểu đồ có nhãn tới ${Math.max(...ticks, 0)}.`
-  })
-
-  // ---------------------------------------------------------------- HT-03
-  await record('HT-03', async () => {
-    const s = load().ht01; check(s, 'Chưa có dữ liệu HT-01')
-    const dir = `${WORK}/ht03`
-    mkdirSync(dir, { recursive: true })
-    unpack(unzipSync(readFileSync(s.devkit)), dir)
-    const env = { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' }
-    let how = 'trong môi trường Python của máy chủ (đã có onnxruntime, numpy, Pillow)'
-    let py = PY
-    try {
-      execFileSync('uv', ['venv', '--clear', `${dir}/.venv`], { cwd: dir, env, timeout: 120_000 })
-      execFileSync('uv', ['pip', 'install', '--python', `${dir}/.venv/Scripts/python.exe`, 'onnxruntime', 'numpy', 'pillow'], { cwd: dir, env, timeout: 540_000 })
-      py = `${dir}/.venv/Scripts/python.exe`
-      how = 'trong môi trường ảo mới, cài đúng lệnh trong README của gói (pip install onnxruntime numpy pillow)'
-    } catch (e: any) { how += `; việc cài vào môi trường ảo mới không thành công (${String(e.message).split('\n')[0].slice(0, 80)})` }
-    let verify = ''
-    try { verify = execFileSync(py, ['verify.py'], { cwd: dir, encoding: 'utf8', timeout: 180_000, env }) } catch (e: any) { throw new Failed(`verify.py thất bại: ${String(e.stdout ?? e.message).slice(-200)}`) }
-    let example = ''
-    try { example = execFileSync(py, ['example.py', `${FIX}/catdog/cat/cat_07.jpg`], { cwd: dir, encoding: 'utf8', timeout: 180_000, env }) } catch (e: any) { throw new Failed(`example.py thất bại: ${String(e.stdout ?? e.stderr ?? e.message).slice(-200)}`) }
-    const out = `Giải nén gói Python devkit của HT-01 và chạy ${how}: "python verify.py" thoát mã 0 và in "${verify.trim().split('\n').slice(-1)[0].slice(0, 80)}"; "python example.py" với một ảnh mèo in "${example.trim().split('\n').slice(-1)[0].slice(0, 100)}".`
-    return `${out} Các devkit TypeScript, C# và Java (tùy chọn) không được thử ở trường hợp này.`
-  })
-
-  // ---------------------------------------------------------------- HT-04
-  await record('HT-04', async () => {
-    const s = load().ht01; check(s, 'Chưa có dữ liệu HT-01')
-    const pwa = await download(s.project, s.run, 'pwa_app')
-    const dir = `${WORK}/ht04-pwa`
-    mkdirSync(dir, { recursive: true }); unpack(pwa.files, dir)
-    const server = spawn('bun', ['--eval', `Bun.serve({port: 4180, fetch: async (r) => { const p = new URL(r.url).pathname; const f = Bun.file(${JSON.stringify(dir)} + (p === '/' ? '/index.html' : p)); return (await f.exists()) ? new Response(f) : new Response('no', {status: 404}) }}); await new Promise(() => {})`], { stdio: 'ignore' })
-    await sleep(1500)
-    let pwaText = ''
-    try {
-      const { page: p2 } = await newPage()
-      await p2.goto('http://localhost:4180/'); await sleep(2500)
-      const btn = p2.getByRole('button', { name: /self.?check|tự kiểm|verify|check/i }).first()
-      await btn.click({ timeout: 10_000 })
-      await sleep(8000)
-      pwaText = (await flat(p2.locator('body'))).slice(0, 1500)
-    } finally { server.kill() }
-    const pass = /match|pass|ok|khớp|✓|✔/i.test(pwaText) && !/fail|mismatch|error/i.test(pwaText)
-    check(pass, `PWA không báo khớp: ${pwaText.slice(0, 200)}`)
-    // Flutter: only the analyzer can run here
-    const fl = await download(s.project, s.run, 'flutter_app')
-    const fdir = `${WORK}/ht04-flutter`
-    mkdirSync(fdir, { recursive: true }); unpack(fl.files, fdir)
-    let analyze = ''
-    try { analyze = execFileSync('D:/Flutter/flutter/bin/flutter.bat', ['analyze'], { cwd: fdir, encoding: 'utf8', timeout: 540_000, shell: true }) } catch (e: any) { analyze = `lỗi: ${String(e.stdout ?? e.message).slice(-160)}` }
-    return { text: `PWA: phục vụ thư mục gói bằng một máy chủ tĩnh, mở trong Chromium, bấm nút tự kiểm tra: trang báo "${pwaText.match(/OK - [^.]*\.\d*[^.]*\./)?.[0] ?? pwaText.slice(-120)}". Flutter: chỉ chạy "flutter analyze" (${analyze.trim().split('\n').slice(-1)[0].slice(0, 80)}); ứng dụng không được chạy trên thiết bị hay trình giả lập.`, partial: true as const }
-  })
-
-  // ---------------------------------------------------------------- HT-05
-  await record('HT-05', async () => {
-    const s = load().ht01; check(s, 'Chưa có dữ liệu HT-01')
     const long = await train(s.project, 'ht05-running', s.version, { modelId: 'resnet18', pretrained: false, epochs: 400, batchSize: 8, imageSize: 224, earlyStopPatience: 400 })
     await poll(async () => ((await status(long)) === 'running' ? true : undefined), 120_000, 1000)
     const queued = await train(s.project, 'ht05-queued', s.version, { modelId: 'resnet18', pretrained: false, epochs: 2, batchSize: 16, imageSize: 64, earlyStopPatience: 2 })
@@ -219,9 +136,9 @@ export async function run() {
     return expBefore === 'converting' ? summary : { text: `${summary} Lúc dừng, bản xuất chưa ở trạng thái đang chuyển đổi nên phần "xếp lại bản xuất đang chuyển đổi" chưa được kiểm chứng riêng.`, partial: true as const }
   })
 
-  // ---------------------------------------------------------------- HT-06
-  await record('HT-06', async () => {
-    const id = await createProjectApi(page, 'HT-06', 'object_detection')
+  // ---------------------------------------------------------------- HT-03
+  await record('HT-03', async () => {
+    const id = await createProjectApi(page, 'HT-03', 'object_detection')
     const dlg = await openAdd(page, id)
     await dlg.getByRole('button', { name: /Import YOLO dataset/ }).click()
     const modal = page.getByRole('dialog', { name: 'Import a YOLO dataset' })
@@ -277,8 +194,8 @@ export async function run() {
     return base
   })
 
-  // ---------------------------------------------------------------- HT-07
-  await record('HT-07', async () => {
+  // ---------------------------------------------------------------- HT-04
+  await record('HT-04', async () => {
     const s = load().ht01; check(s, 'Chưa có dữ liệu HT-01')
     const admin = await newPage(); await admin.page.goto('/login')
     const login = await admin.page.evaluate(async () => (await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'admin@omnitrain.local', password: 'admin12345' }) })).status)

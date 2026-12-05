@@ -1,4 +1,4 @@
-/** HN-02..HN-04: load on POST /api/v1/predict/{run_id}, 200 requests at 1, 2 and 4 in flight, tabular model, real API key. */
+/** HN-01..HN-03: load on POST /api/v1/predict/{run_id}, 200 requests at 1, 2 and 4 in flight, tabular model, real API key. */
 import { Failed, api, check, record } from './harness'
 import { asA, findProject, items, sleep } from './common'
 
@@ -35,7 +35,7 @@ export async function run() {
     return { codes, secs, rps: n / secs, p50: pct(ok.map((r) => r.ms), 50), p95: pct(ok.map((r) => r.ms), 95), max: Math.max(...ok.map((r) => r.ms)), retryAfter: out.find((r) => r.status === 503)?.retryAfter ?? null }
   }
   const fmt = (x: Awaited<ReturnType<typeof load>>) => `mã ${Object.entries(x.codes).map(([k, v]) => `${k}×${v}`).join(', ')}; ${x.rps.toFixed(0)} yêu cầu/giây; p50 ${x.p50.toFixed(0)} ms, p95 ${x.p95.toFixed(0)} ms, lớn nhất ${x.max.toFixed(0)} ms`
-  const timeSlot = (c: number) => ['HN-02', 'HN-03', 'HN-04'][[1, 2, 4].indexOf(c)]
+  const timeSlot = (c: number) => ['HN-01', 'HN-02', 'HN-03'][[1, 2, 4].indexOf(c)]
 
   for (const c of [1, 2, 4]) {
     await record(timeSlot(c), async () => {
