@@ -223,18 +223,9 @@ dist/
 # Orval output (regenerate with `bun run generate` in web/; source is schema/openapi.json)
 /web/lib/api/generated/
 
-# Thesis / capstone documentation: the report itself stays local, but the experiment scripts, their results and the
-# generators the report is built from are versioned, so an evaluator can re-run them against a tagged commit.
-docs/*
-!docs/thesis/
-docs/thesis/*
-!docs/thesis/experiments/
-!docs/thesis/tools/
-docs/thesis/experiments/__pycache__/
-docs/thesis/tools/__pycache__/
-# Cover-page helpers carry the author's personal details and play no part in the results.
-docs/thesis/tools/import_user_pages.py
-docs/thesis/tools/merge_cover.py
+# Thesis / capstone documentation is versioned except the built PDFs; cover.pdf is a source the build merges in.
+docs/**/*.pdf
+!docs/thesis/cover.pdf
 
 # Playwright end-to-end test output
 web/test-results/

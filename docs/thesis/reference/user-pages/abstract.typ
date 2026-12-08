@@ -1,0 +1,27 @@
+= TÓM TẮT
+
+#set par(first-line-indent: (amount: 1cm, all: true))
+
+Học sâu hiện được ứng dụng trên dữ liệu hình ảnh, văn bản, âm thanh và dữ liệu dạng bảng ở nhiều lĩnh vực, nhưng việc xây dựng một mô hình hoạt động được vẫn khó đối với người không chuyên. Người dùng phải viết cấu hình riêng cho từng framework, chuẩn bị và chia dữ liệu sao cho tái lập được, theo dõi thử nghiệm và chuyển mô hình sang dạng có thể triển khai. Các công cụ hiện có thường chỉ giải quyết một phần quy trình hoặc phụ thuộc vào dịch vụ đám mây trả phí, khiến sinh viên, nhà nghiên cứu và nhóm nhỏ thiếu môi trường tự lưu trữ cho toàn bộ quy trình.
+
+Đề tài nhằm thiết kế và xây dựng một nền tảng AutoML trên nền web giúp người dùng đi từ dữ liệu thô đến mô hình có thể triển khai mà không cần viết cấu hình thủ công. Nền tảng hỗ trợ dữ liệu hình ảnh, văn bản, âm thanh và dạng bảng, bảo đảm mọi thử nghiệm tái lập được, và dễ mở rộng thêm tác vụ, framework huấn luyện và định dạng xuất mới.
+
+Hệ thống dùng Ludwig, một framework học sâu theo hướng khai báo, làm bộ máy huấn luyện. Ứng dụng web React giao tiếp với một dịch vụ FastAPI duy nhất, dùng PostgreSQL và kho đối tượng tương thích S3, toàn bộ được điều phối bằng .NET Aspire. Bảng đăng ký tác vụ là nguồn tham chiếu duy nhất cho giao diện, lược đồ dữ liệu và cấu hình Ludwig; các backend huấn luyện, định dạng xuất, tiền xử lý và tăng cường dữ liệu đều là plugin. Dữ liệu được chốt thành các bản chụp (snapshot) bất biến, tác vụ chạy lâu đi qua hàng đợi công việc lưu trong cơ sở dữ liệu, và chỉ số huấn luyện được truyền tới trình duyệt theo thời gian thực. Người dùng cũng có thể huấn luyện trên mô hình riêng từ Hugging Face Hub hoặc tải trọng số lên, sau khi qua bước kiểm tra an toàn.
+
+Kết quả là một nền tảng hoạt động được, bao phủ toàn bộ quy trình: tải lên và gán nhãn dữ liệu, tạo snapshot kèm tiền xử lý và tăng cường dữ liệu, huấn luyện và quét siêu tham số với chỉ số thời gian thực, suy luận và quản trị hệ thống. Mô hình có thể được xuất dưới dạng ONNX hoặc PyTorch, bộ mã nguồn devkit cho Python, TypeScript, C\# và Java, hoặc ứng dụng Progressive Web App và Flutter chạy suy luận ngay trên thiết bị người dùng. Mỗi bản xuất kèm một mẫu chuẩn (golden sample) để đối chiếu kết quả với dự đoán của nền tảng.
+
+Tóm lại, việc kết hợp framework huấn luyện khai báo với kiến trúc plugin dựa trên bảng đăng ký có thể giảm đáng kể công sức đi từ dữ liệu đến mô hình được triển khai, đồng thời giữ thử nghiệm tái lập được và hệ thống dễ mở rộng. Phiên bản hiện tại chạy một tiến trình trên một GPU; hướng phát triển tiếp theo gồm huấn luyện phân tán, tiền xử lý khi suy luận, thêm backend huấn luyện và đánh giá với người dùng thực tế.
+
+#pagebreak()
+
+= ABSTRACT
+
+Deep learning is now applied to images, text, audio and tabular data in many fields, yet building a working model remains difficult for non-specialists. It requires writing framework-specific configuration, preparing and splitting datasets reproducibly, tracking experiments, and converting the trained model into a deployable form. Existing tools usually cover only part of this workflow or depend on paid cloud services, leaving students, researchers and small teams without a self-hosted environment for the whole process.
+
+This project aims to design and implement a web-based AutoML platform that takes a user from raw data to a deployable model without hand-written configuration. It must support vision, text, audio and tabular data, keep every experiment reproducible, and be easy to extend with new tasks, training frameworks and export targets.
+
+The system uses Ludwig, a declarative deep learning framework, as its training engine. A React web application talks to a single FastAPI service backed by PostgreSQL and an S3-compatible object store, all orchestrated by .NET Aspire. A task registry is the single source of truth for the interface, dataset schema and Ludwig configuration, while trainer backends, export formats, preprocessing and augmentation are plugins. Data is frozen into immutable snapshots, long-running work goes through a database-backed job queue, and training metrics stream to the browser live. Users can also train on their own models from the Hugging Face Hub or uploaded weights, after safety validation.
+
+The result is a working platform covering the whole workflow: uploading and labelling data, building snapshots with preprocessing and augmentation, training and hyperparameter sweeps with live metrics, inference, and administration. Trained models can be exported as ONNX or PyTorch artifacts, as source-code devkits for Python, TypeScript, C\# and Java, or as Progressive Web and Flutter apps that run inference on the user's own device. Each export includes a golden sample for checking its output against the platform's predictions.
+
+In conclusion, combining a declarative training framework with a registry-driven, plugin-based architecture can substantially reduce the effort needed to go from data to a deployed model while keeping experiments reproducible and the system extensible. The current version runs as one process on one GPU; future work includes distributed training, preprocessing at inference time, more training backends, and an evaluation with real users.

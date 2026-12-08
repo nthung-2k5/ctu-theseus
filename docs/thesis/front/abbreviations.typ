@@ -1,0 +1,40 @@
+#import "../template/lib.typ": *
+
+#heading(numbering: none)[Danh mục từ viết tắt]
+
+#tbl(
+  [Các từ viết tắt dùng trong luận văn],
+  (3cm, 1fr),
+  ([Từ viết tắt], [Nghĩa]),
+  (
+    [AutoML], [Automated Machine Learning: học máy tự động],
+    [API], [Application Programming Interface: giao diện lập trình ứng dụng],
+    [CAS], [Compare-and-swap: cập nhật có điều kiện],
+    [CRUD], [Create, Read, Update, Delete: thêm, truy vấn, sửa, xóa],
+    [CSRF], [Cross-Site Request Forgery: giả mạo yêu cầu liên trang],
+    [ER], [Entity-Relationship: thực thể - quan hệ],
+    [GPU], [Graphics Processing Unit: bộ xử lý đồ họa],
+    [JWT], [JSON Web Token],
+    [HKDF], [HMAC-based Key Derivation Function: hàm dẫn xuất khóa],
+    [LRU], [Least Recently Used: ít dùng gần đây nhất],
+    [mAP], [Mean Average Precision: trung bình của độ chính xác trung bình (chỉ số của phát hiện đối tượng)],
+    [NAS], [Neural Architecture Search: tìm kiếm kiến trúc mạng thần kinh],
+    [LoRA], [Low-Rank Adaptation: tinh chỉnh bằng ma trận hạng thấp],
+    [ONNX], [Open Neural Network Exchange],
+    [OTLP], [OpenTelemetry Protocol],
+    [PWA], [Progressive Web App: ứng dụng web tiến bộ],
+    [REST], [Representational State Transfer],
+    [RQ], [Research Question: câu hỏi nghiên cứu],
+    [S3], [Giao diện lưu trữ đối tượng của Amazon Simple Storage Service],
+    [SDD], [Software Design Description: mô tả thiết kế phần mềm],
+    [SPA], [Single-Page Application: ứng dụng một trang],
+    [SRS], [Software Requirements Specification: đặc tả yêu cầu phần mềm],
+    [SSE], [Server-Sent Events],
+    [p50, p95], [Phân vị 50 (trung vị) và phân vị 95 của thời gian trả lời],
+    [SUS], [System Usability Scale: thang đo tính dùng được của hệ thống],
+    [TOST], [Two One-Sided Tests: hai kiểm định một phía (kiểm định tương đương)],
+    [UUID], [Universally Unique Identifier: mã định danh duy nhất toàn cầu],
+    [YARP], [Yet Another Reverse Proxy],
+    [YOLO], [You Only Look Once: họ mô hình phát hiện đối tượng một giai đoạn],
+  ),
+)

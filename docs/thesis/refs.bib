@@ -1,0 +1,544 @@
+@article{pedregosa2011sklearn,
+  author  = {Fabian Pedregosa and Gaël Varoquaux and Alexandre Gramfort and Vincent Michel and Bertrand Thirion and Olivier Grisel and Mathieu Blondel and Peter Prettenhofer and Ron Weiss and Vincent Dubourg and Jake Vanderplas and Alexandre Passos and David Cournapeau and Matthieu Brucher and Matthieu Perrot and Édouard Duchesnay},
+  number   = {85},
+  journal = {Journal of Machine Learning Research},
+  pages   = {2825-2830},
+  title   = {Scikit-learn: Machine Learning in Python},
+  volume  = {12},
+  url     = {http://jmlr.org/papers/v12/pedregosa11a.html},
+  year    = {2011}
+}
+@inproceedings{hu2022lora,
+  author    = {Edward J. Hu and Yelong Shen and Phillip Wallis and Zeyuan Allen-Zhu and Yuanzhi Li and Shean Wang and Lu Wang and Weizhu Chen},
+  title     = {{LoRA}: Low-Rank Adaptation of Large Language Models},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2022},
+  url       = {https://openreview.net/forum?id=nZeVKeeFYf9}
+}
+@article{kapoor2023leakage,
+  abstract  = {The use of machine learning (ML) methods for prediction and forecasting has become widespread across the quantitative sciences. However, there are many known methodological pitfalls, including data leakage, in ML-based science. In this paper, we systematically investigate reproducibility issues in ML-based science. We show that data leakage is indeed a widespread problem and has led to severe reproducibility failures. Specifically, through a survey of literature in research communities that adopted ML methods, we find 17 fields where errors have been found, collectively affecting 329 papers and in some cases leading to wildly overoptimistic conclusions. Based on our survey, we present a fine-grained taxonomy of 8 types of leakage that range from textbook errors to open research problems. We argue for fundamental methodological changes to ML-based science so that cases of leakage can be caught before publication. To that end, we propose model info sheets for reporting scientific claims based on ML models that would address all types of leakage identified in our survey. To investigate the impact of reproducibility errors and the efficacy of model info sheets, we undertake a reproducibility study in a field where complex ML models are believed to vastly outperform older statistical models such as Logistic Regression (LR): civil war prediction. We find that all papers claiming the superior performance of complex ML models compared to LR models fail to reproduce due to data leakage, and complex ML models don't perform substantively better than decades-old LR models. While none of these errors could have been caught by reading the papers, model info sheets would enable the detection of leakage in each case.},
+  author    = {Sayash Kapoor and Arvind Narayanan},
+  doi       = {10.1016/j.patter.2023.100804},
+  pages     = {100804},
+  issn      = {26663899},
+  number     = {9},
+  journal   = {Patterns},
+  keywords  = {DSML 3: Development/Pre,leakage,machine learning,production: Data science output has been rolled out/validated across multiple domains/problems,reproducibility},
+  month     = {9},
+  publisher = {Elsevier},
+  title     = {Leakage and the Reproducibility Crisis in Machine-Learning-Based Science},
+  volume    = {4},
+  url       = {https://doi.org/10.1016/j.patter.2023.100804},
+  year      = {2023}
+}
+@article{rfc9106,
+  abstract  = {We present a new hash function Argon2, which is oriented at protection of low-entropy secrets without secret keys. It requires a certain (but tunable) amount of memory, imposes prohibitive time-memory and computation-memory tradeoffs on memory-saving users, and is exceptionally fast on regular PC. Overall, it can provide ASIC-and botnet-resistance by filling the memory in 0.6 cycles per byte in the non-compressible way.},
+  author    = {Alex Biryukov and Daniel Dinu and Dmitry Khovratovich},
+  doi       = {10.1109/EUROSP.2016.31},
+  isbn      = {9781509017515},
+  journal   = {Proceedings - 2016 IEEE European Symposium on Security and Privacy, EURO S and P 2016},
+  keywords  = {Argon2,memory-hard,passwords},
+  month     = {5},
+  pages     = {292-302},
+  publisher = {Institute of Electrical and Electronics Engineers Inc.},
+  title     = {Argon2: New Generation of Memory-Hard Functions for Password Hashing and Other Applications},
+  url       = {https://ieeexplore.ieee.org/abstract/document/7467361},
+  year      = {2016}
+}
+@article{pytorch,
+  abstract = {Deep learning frameworks have often focused on either usability or speed, but not both. PyTorch is a machine learning library that shows that these two goals are in fact compatible: it provides an imperative and Pythonic programming style that supports code as a model, makes debugging easy and is consistent with other popular scientific computing libraries, while remaining efficient and supporting hardware accelerators such as GPUs. In this paper, we detail the principles that drove the implementation of PyTorch and how they are reflected in its architecture. We emphasize that every aspect of PyTorch is a regular Python program under the full control of its user. We also explain how the careful and pragmatic implementation of the key components of its runtime enables them to work together to achieve compelling performance. We demonstrate the efficiency of individual subsystems, as well as the overall speed of PyTorch on several common benchmarks.},
+  author   = {Adam Paszke and Sam Gross and Francisco Massa and Adam Lerer and James Bradbury Google and Gregory Chanan and Trevor Killeen and Zeming Lin and Natalia Gimelshein and Luca Antiga and Alban Desmaison and Andreas Köpf Xamla and Edward Yang and Zach Devito and Martin Raison Nabla and Alykhan Tejani and Sasank Chilamkurthy and Qure Ai and Benoit Steiner and Lu Fang Facebook and Junjie Bai Facebook and Soumith Chintala},
+  journal  = {Advances in Neural Information Processing Systems},
+  title    = {PyTorch: An Imperative Style, High-Performance Deep Learning Library},
+  volume   = {32},
+  year     = {2019}
+}
+@article{transformers,
+  abstract  = {Recent progress in natural language processing has been driven by advances in both model architecture and model pretraining. Transformer architectures have facilitated building higher-capacity models and pretraining has made it possible to effectively utilize this capacity for a wide variety of tasks. Transformers is an open-source library with the goal of opening up these advances to the wider machine learning community. The library consists of carefully engineered stateof- the art Transformer architectures under a unified API. Backing this library is a curated collection of pretrained models made by and available for the community. Transformers is designed to be extensible by researchers, simple for practitioners, and fast and robust in industrial deployments. The library is available at https://github.com/huggingface/transformers.},
+  author    = {Thomas Wolf and Lysandre Debut and Victor Sanh and Julien Chaumond and Clement Delangue and Anthony Moi and Pierric Cistac and Tim Rault and Rémi Louf and Morgan Funtowicz and Joe Davison and Sam Shleifer and Patrick Von Platen and Clara Ma and Yacine Jernite and Julien Plu and Canwen Xu and Teven Le Scao and Sylvain Gugger and Mariama Drame and Quentin Lhoest and Alexander M. Rush},
+  doi       = {10.18653/V1/2020.EMNLP-DEMOS.6},
+  isbn      = {9781952148620},
+  journal   = {EMNLP 2020 - Conference on Empirical Methods in Natural Language Processing, Proceedings of Systems Demonstrations},
+  pages     = {38-45},
+  publisher = {Association for Computational Linguistics (ACL)},
+  title     = {Transformers: State-of-the-Art Natural Language Processing},
+  url       = {https://aclanthology.org/2020.emnlp-demos.6/},
+  year      = {2020}
+}
+@article{teachablemachine,
+  abstract  = {Teachable Machine (teachablemachine.withgoogle.com) is a web-based GUI tool for creating custom machine learning classification models without specialized technical expertise. (Machine learning, or ML, lets systems learn to analyze data without being explicitly programmed.) We created it to help students, teachers, designers, and others learn about ML by creating and using their own classification models. Its broad uptake suggests it has empowered people to learn, teach, and explore ML concepts: People have created curriculum, tutorials, and other resources using Teachable Machine on topics like AI ethics at institutions including the Stanford d.school, NYU's Interactive Telecommunications Program, the MIT Media Lab, as well as creative experiments. Users in 201 countries have created over 125,000 classification models. Here we outline the project and its key contributions of (1) a flexible, approachable interface for ML classification models without ML or coding expertise, (2) a set of technical and design decisions that can inform future interactive machine learning tools, and (3) an example of how structured learning content surrounding the tool supports people accessing ML concepts.},
+  author    = {Michelle Carney and Barron Webster and Irene Alvarado and Kyle Phillips and Noura Howell and Jordan Griffith and Jonas Jongejan and Amit Pitaru and Alexander Chen},
+  doi       = {10.1145/3334480.3382839;CTYPE:STRING:BOOK},
+  isbn      = {9781450368193},
+  journal   = {Conference on Human Factors in Computing Systems - Proceedings},
+  keywords  = {Human-centered ML,Interactive ML},
+  month     = {4},
+  publisher = {Association for Computing Machinery},
+  title     = {Teachable Machine: Approachable Web-Based Tool for Exploring Machine Learning Classification},
+  url       = {/doi/pdf/10.1145/3334480.3382839?download=true},
+  year      = {2020}
+}
+@article{h2oautoml,
+  author  = {Erin LeDell and Sebastien Poirier and others},
+  journal = {Proceedings of the AutoML Workshop at ICML},
+  pages   = {24},
+  title   = {H2O AutoML: Scalable Automatic Machine Learning},
+  volume  = {2020},
+  url     = {https://www.automl.org/wp-content/uploads/2020/07/AutoML_2020_paper_61.pdf},
+  year    = {2020}
+}
+@article{autogluon,
+  abstract = {We introduce AutoGluon-Tabular, an open-source AutoML framework that requires only a single line of Python to train highly accurate machine learning models on an unprocessed tabular dataset such as a CSV file. Unlike existing AutoML frameworks that primarily focus on model/hyperparameter selection, AutoGluon-Tabular succeeds by ensembling multiple models and stacking them in multiple layers. Experiments reveal that our multi-layer combination of many models offers better use of allocated training time than seeking out the best. A second contribution is an extensive evaluation of public and commercial AutoML platforms including TPOT, H2O, AutoWEKA, auto-sklearn, AutoGluon, and Google AutoML Tables. Tests on a suite of 50 classification and regression tasks from Kaggle and the OpenML AutoML Benchmark reveal that AutoGluon is faster, more robust, and much more accurate. We find that AutoGluon often even outperforms the best-in-hindsight combination of all of its competitors. In two popular Kaggle competitions, AutoGluon beat 99% of the participating data scientists after merely 4h of training on the raw data.},
+  author   = {Nick Erickson and Jonas Mueller and Alexander Shirkov and Hang Zhang and Pedro Larroy and Mu Li and Alexander Smola},
+  month    = {3},
+  title    = {AutoGluon-Tabular: Robust and Accurate AutoML for Structured Data},
+  url      = {https://arxiv.org/pdf/2003.06505},
+  year     = {2020}
+}
+@article{autokeras,
+  abstract  = {Neural architecture search (NAS) has been proposed to automatically tune deep neural networks, but existing search algorithms, e.g., NASNet [51], PNAS [29], usually suffer from expensive computational cost. Network morphism, which keeps the functionality of a neural network while changing its neural architecture, could be helpful for NAS by enabling more efficient training during the search. In this paper, we propose a novel framework enabling Bayesian optimization to guide the network morphism for efficient neural architecture search. The framework develops a neural network kernel and a tree-structured acquisition function optimization algorithm to efficiently explores the search space. Extensive experiments on real-world benchmark datasets have been done to demonstrate the superior performance of the developed framework over the state-of-the-art methods. Moreover, we build an open-source AutoML system based on our method, namely Auto-Keras. The code and documentation are available at https://autokeras.com. The system runs in parallel on CPU and GPU, with an adaptive search strategy for different GPU memory limits.},
+  author    = {Haifeng Jin and Qingquan Song and Xia Hu},
+  doi       = {10.1145/3292500.3330648;PAGE:STRING:ARTICLE/CHAPTER},
+  isbn      = {9781450362016},
+  journal   = {Proceedings of the ACM SIGKDD International Conference on Knowledge Discovery and Data Mining},
+  keywords  = {AutoML,Automated Machine Learning,Bayesian Optimization,Network Morphism,Neural Architecture Search},
+  month     = {7},
+  pages     = {1946-1956},
+  publisher = {Association for Computing Machinery},
+  title     = {Auto-Keras: An Efficient Neural Architecture Search System},
+  url       = {/doi/pdf/10.1145/3292500.3330648?download=true},
+  year      = {2019}
+}
+@article{nas,
+  abstract  = {Neural networks are powerful and flexible models that work well for many difficult learning tasks in image, speech and natural language understanding. Despite their success, neural networks are still hard to design. In this paper, we use a recurrent network to generate the model descriptions of neural networks and train this RNN with reinforcement learning to maximize the expected accuracy of the generated architectures on a validation set. On the CIFAR-10 dataset, our method, starting from scratch, can design a novel network architecture that rivals the best human-invented architecture in terms of test set accuracy. Our CIFAR-10 model achieves a test error rate of 3.65, which is 0.09 percent better and 1.05x faster than the previous state-of-the-art model that used a similar architectural scheme. On the Penn Treebank dataset, our model can compose a novel recurrent cell that outperforms the widely-used LSTM cell, and other state-of-the-art baselines. Our cell achieves a test set perplexity of 62.4 on the Penn Treebank, which is 3.6 perplexity better than the previous state-of-the-art model. The cell can also be transferred to the character language modeling task on PTB and achieves a state-of-the-art perplexity of 1.214.},
+  author    = {Barret Zoph and Quoc V. Le},
+  isbn      = {1611.01578v2},
+  journal   = {5th International Conference on Learning Representations, ICLR 2017 - Conference Track Proceedings},
+  month     = {11},
+  publisher = {International Conference on Learning Representations, ICLR},
+  title     = {Neural Architecture Search with Reinforcement Learning},
+  url       = {https://arxiv.org/pdf/1611.01578},
+  year      = {2016}
+}
+@article{autosklearn,
+  abstract = {The success of machine learning in a broad range of applications has led to an ever-growing demand for machine learning systems that can be used off the shelf by non-experts. To be effective in practice, such systems need to automatically choose a good algorithm and feature preprocessing steps for a new dataset at hand, and also set their respective hyperparameters. Recent work has started to tackle this automated machine learning (AutoML) problem with the help of efficient Bayesian optimization methods. Building on this, we introduce a robust new AutoML system based on scikit-learn (using 15 classifiers, 14 feature preprocessing methods, and 4 data preprocessing methods, giving rise to a structured hypothesis space with 110 hyperparameters). This system, which we dub AUTO-SKLEARN, improves on existing AutoML methods by automatically taking into account past performance on similar datasets, and by constructing ensembles from the models evaluated during the optimization. Our system won the first phase of the ongoing ChaLearn AutoML challenge, and our comprehensive analysis on over 100 diverse datasets shows that it substantially outperforms the previous state of the art in AutoML. We also demonstrate the performance gains due to each of our contributions and derive insights into the effectiveness of the individual components of AUTO-SKLEARN.},
+  author   = {Matthias Feurer and Aaron Klein and Katharina Eggensperger Jost and Tobias Springenberg and Manuel Blum and Frank Hutter},
+  journal  = {Advances in Neural Information Processing Systems},
+  title    = {Efficient and Robust Automated Machine Learning},
+  volume   = {28},
+  url      = {http://automl.org},
+  year     = {2015}
+}
+@article{autoweka,
+  abstract  = {Many different machine learning algorithms exist; taking into account each algorithm's hyperparameters, there is a staggeringly large number of possible alternatives overall. We consider the problem of simultaneously selecting a learning algorithm and setting its hyperparameters, going beyond previous work that addresses these issues in isolation. We show that this problem can be addressed by a fully automated approach, leveraging recent innovations in Bayesian optimization. Specifically, we consider a wide range of feature selection techniques (combining 3 search and 8 evaluator methods) and all classification approaches implemented in WEKA, spanning 2 ensemble methods, 10 meta-methods, 27 base classifiers, and hyperparameter settings for each classifier. On each of 21 popular datasets from the UCI repository, the KDD Cup 09, variants of the MNIST dataset and CIFAR-10, we show classification performance often much better than using standard selection/hyperparameter optimization methods. We hope that our approach will help non-expert users to more effectively identify machine learning algorithms and hyperparameter settings appropriate to their applications, and hence to achieve improved performance.},
+  author    = {Chris Thornton and Frank Hutter and Holger H. Hoos and Kevin Leyton-Brown},
+  doi       = {10.1145/2487575.2487629},
+  isbn      = {9781450321747},
+  journal   = {Proceedings of the ACM SIGKDD International Conference on Knowledge Discovery and Data Mining},
+  keywords  = {Hyperparameter optimization,Model selection,Weka},
+  month     = {8},
+  pages     = {847-855},
+  publisher = {Association for Computing Machinery},
+  title     = {Auto-WEKA: Combined Selection and Hyperparameter Optimization of Classification Algorithms},
+  volume    = {Part F128815},
+  url       = {https://arxiv.org/pdf/1208.3719},
+  year      = {2012}
+}
+@article{iso29119,
+  doi      = {10.1109/IEEESTD.2021.9591577},
+  journal  = {ISO/IEC/IEEE 29119-3:2021(E)},
+  keywords = {IEEE Standards;ISO Standards;IEC Standards;Software engineering;Software testing;System analysis and design;Documentation ;29119;29119-1;software testing;Test Planning Process;Test Plan;verification and validation.},
+  pages    = {1-98},
+  title    = {IEEE/ISO/IEC International Standard for Software and systems engineering–Software testing–Part 3:Test documentation},
+  year     = {2021}
+}
+@misc{dvc,
+  author = {{Iterative}},
+  note   = {Accessed 2026-10-16},
+  title  = {Data Version Control (DVC)},
+  url    = {https://dvc.org}
+}
+@article{iso29148,
+  doi      = {10.1109/IEEESTD.2018.8559686},
+  journal  = {ISO/IEC/IEEE 29148:2018(E)},
+  keywords = {IEEE Standards;IEC Standards;ISO Standards;Software engineering;requirement;requirement characteristics;concept of operations;ConOps;operational concept;OpsCon;prototyping;software requirements specification;system;system requirements specification;SyRS},
+  pages    = {1-104},
+  title    = {ISO/IEC/IEEE International Standard - Systems and software engineering – Life cycle processes – Requirements engineering},
+  year     = {2018}
+}
+@misc{h2ollmstudio,
+  author = {{H2O.ai}},
+  note   = {Accessed 2026-10-16},
+  title  = {H2O LLM Studio: a framework and no-code GUI for fine-tuning large language models},
+  url    = {https://github.com/h2oai/h2o-llmstudio}
+}
+@misc{molino2019ludwig,
+  author        = {Piero Molino and Yaroslav Dudin and Sai Sumanth Miryala},
+  title         = {Ludwig: a type-based declarative deep learning toolbox},
+  year          = {2019},
+  eprint        = {1909.07930},
+  archiveprefix = {arXiv},
+  url           = {https://arxiv.org/abs/1909.07930}
+}
+@article{thakur2024autotrain,
+  abstract  = {With the advancements in open-source models, training(or finetuning) models on custom datasets has become a crucial part of developing solutions which are tailored to specific industrial or open-source applications. Yet, there is no single tool which simplifies the process of training across different types of modalities or tasks. We introduce AutoTrain (aka AutoTrain Advanced)-an open-source, no code tool/library which can be used to train (or finetune) models for different kinds of tasks such as: large language model (LLM) finetuning, text classification/regression, token classification, sequence-to-sequence task, finetuning of sentence transformers, visual language model (VLM) finetuning, image classification/regression and even classification and regression tasks on tabular data. AutoTrain Advanced is an open-source library providing best practices for training models on custom datasets. The library is available at https://github.com/huggingface/autotrain-advanced. AutoTrain can be used in fully local mode or on cloud machines and works with tens of thousands of models shared on Hugging Face Hub and their variations.},
+  author    = {Abhishek Thakur},
+  doi       = {10.18653/V1/2024.EMNLP-DEMO.44},
+  isbn      = {9798891761674},
+  journal   = {EMNLP 2024 - 2024 Conference on Empirical Methods in Natural Language Processing, Proceedings of System Demonstrations},
+  pages     = {419-423},
+  publisher = {Association for Computational Linguistics (ACL)},
+  title     = {AutoTrain: No-code training for state-of-the-art models},
+  url       = {https://aclanthology.org/2024.emnlp-demo.44/},
+  year      = {2024}
+}
+@article{he2021automl,
+  abstract  = {Deep learning (DL) techniques have obtained remarkable achievements on various tasks, such as image recognition, object detection, and language modeling. However, building a high-quality DL system for a specific task highly relies on human expertise, hindering its wide application. Meanwhile, automated machine learning (AutoML) is a promising solution for building a DL system without human assistance and is being extensively studied. This paper presents a comprehensive and up-to-date review of the state-of-the-art (SOTA) in AutoML. According to the DL pipeline, we introduce AutoML methods – covering data preparation, feature engineering, hyperparameter optimization, and neural architecture search (NAS) – with a particular focus on NAS, as it is currently a hot sub-topic of AutoML. We summarize the representative NAS algorithms’ performance on the CIFAR-10 and ImageNet datasets and further discuss the following subjects of NAS methods: one/two-stage NAS, one-shot NAS, joint hyperparameter and architecture optimization, and resource-aware NAS. Finally, we discuss some open problems related to the existing AutoML methods for future research.Deep learning (DL) techniques have obtained remarkable achievements on various tasks, such as image recognition, object detection, and language modeling. However, building a high-quality DL system for a specific task highly relies on human expertise, hindering its wide application. Meanwhile, automated machine learning (AutoML) is a promising solution for building a DL system without human assistance and is being extensively studied. This paper presents a comprehensive and up-to-date review of the state-of-the-art (SOTA) in AutoML. According to the DL pipeline, we introduce AutoML methods – covering data preparation, feature engineering, hyperparameter optimization, and neural architecture search (NAS) – with a particular focus on NAS, as it is currently a hot sub-topic of AutoML. We summarize the representative NAS algorithms’ performance on the CIFAR-10 and ImageNet datasets and further discuss the following subjects of NAS methods: one/two-stage NAS, one-shot NAS, joint hyperparameter and architecture optimization, and resource-aware NAS. Finally, we discuss some open problems related to the existing AutoML methods for future research.},
+  author    = {Xin He and Kaiyong Zhao and Xiaowen Chu},
+  doi       = {10.1016/j.knosys.2020.106622},
+  issn      = {0950-7051},
+  journal   = {Knowledge-Based Systems},
+  keywords  = {Automated machine learning (autoML),Deep learning,Hyperparameter optimization (HPO),Neural architecture search (NAS)},
+  month     = {1},
+  pages     = {106622},
+  publisher = {Elsevier},
+  title     = {AutoML: A survey of the state-of-the-art},
+  volume    = {212},
+  url       = {https://www.sciencedirect.com/science/article/abs/pii/S0950705120307516},
+  year      = {2021}
+}
+@article{breck2017mltestscore,
+  abstract  = {Creating reliable, production-level machine learning systems brings on a host of concerns not found in small toy examples or even large offline research experiments. Testing and monitoring are key considerations for ensuring the production-readiness of an ML system, and for reducing technical debt of ML systems. But it can be difficult to formulate specific tests, given that the actual prediction behavior of any given model is difficult to specify a priori. In this paper, we present 28 specific tests and monitoring needs, drawn from experience with a wide range of production ML systems to help quantify these issues and present an easy to follow road-map to improve production readiness and pay down ML technical debt.},
+  author    = {Eric Breck and Shanqing Cai and Eric Nielsen and Michael Salib and D. Sculley},
+  doi       = {10.1109/BIGDATA.2017.8258038},
+  isbn      = {9781538627143},
+  journal   = {Proceedings - 2017 IEEE International Conference on Big Data, Big Data 2017},
+  keywords  = {Best Practices,Machine Learning,Monitoring,Reliability,Technical Debt,Testing},
+  month     = {7},
+  pages     = {1123-1132},
+  publisher = {Institute of Electrical and Electronics Engineers Inc.},
+  title     = {The ML test score: A rubric for ML production readiness and technical debt reduction},
+  volume    = {2018-January},
+  url       = {https://ieeexplore.ieee.org/abstract/document/8258038},
+  year      = {2017}
+}
+@incollection{brooke1996sus,
+  author    = {John Brooke},
+  abstract  = {Usability is not a quality that exists in any real or absolute sense. Perhaps it can be best summed up as being a general quality of the appropriateness to a purpose of any particular artefact. This notion is neatly summed up by Terry Pratchett in his novel Moving Pictures: In just the same way, the usability of any tool or system has to be viewed in terms of the context in which it is used, and its appropriateness to that context. With particular reference to information systems, this view of usability is reflected in the current draft international standard ISO 9241-11 and in the European Community ESPRIT project MUSiC (Measuring Usability of Systems in Context) (e.g. Bevan et al., 1991). In general, it is impossible to specify the usability of a system (i.e. its fitness for purpose) without first defining who are the intended users of the system, the tasks those users will perform with it, and the characteristics of the physical, organizational and social environment in which it will be used.},
+  doi       = {10.1201/9781498710411-35},
+  booktitle = {Usability Evaluation in Industry},
+  month     = {6},
+  pages     = {207-212},
+  publisher = {CRC Press},
+  title     = {SUS: A 'Quick and Dirty' Usability Scale},
+  url       = {https://www.taylorfrancis.com/chapters/edit/10.1201/9781498710411-35/sus-quick-dirty-usability-scale-john-brooke},
+  year      = {1996}
+}
+@article{tong2022videomae,
+  abstract  = {Pre-training video transformers on extra large-scale datasets is generally required to achieve premier performance on relatively small datasets. In this paper, we show that video masked autoencoders (VideoMAE) are data-efficient learners for self-supervised video pre-training (SSVP). We are inspired by the recent ImageMAE [30] and propose customized video tube masking with an extremely high ratio. This simple design makes video reconstruction a more challenging and meaningful self-supervision task, thus encouraging extracting more effective video representations during the pre-training process. We obtain three important findings with VideoMAE: (1) An extremely high proportion of masking ratio (i.e., 90% to 95%) still yields favorable performance for VideoMAE. The temporally redundant video content enables higher masking ratio than that of images. (2) VideoMAE achieves impressive results on very small datasets (i.e., around 3k-4k videos) without using any extra data. This is partially ascribed to the challenging task of video reconstruction to enforce high-level structure learning. (3) VideoMAE shows that data quality is more important than data quantity for SSVP. Domain shift between pre-training and target datasets is an important factor. Notably, our VideoMAE with the vanilla ViT backbone can achieve 87.4% on Kinects-400, 75.4% on Something-Something V2, 91.3% on UCF101, and 62.6% on HMDB51, without using any extra data. Code is available at https://github.com/MCG-NJU/VideoMAE.},
+  author    = {Zhan Tong and Yibing Song and Jue Wang and Limin Wang},
+  doi       = {10.52202/068431-0732},
+  isbn      = {9781713871088},
+  issn      = {10495258},
+  journal   = {Advances in Neural Information Processing Systems},
+  month     = {12},
+  pages     = {10078-10093},
+  publisher = {Neural information processing systems foundation},
+  title     = {VideoMAE: Masked Autoencoders are Data-Efficient Learners for Self-Supervised Video Pre-Training},
+  volume    = {35},
+  url       = {https://github.com/MCG-NJU/VideoMAE.},
+  year      = {2022}
+}
+@article{kay2017kinetics,
+  abstract = {We describe the DeepMind Kinetics human action video dataset. The dataset contains 400 human action classes, with at least 400 video clips for each action. Each clip lasts around 10s and is taken from a different YouTube video. The actions are human focussed and cover a broad range of classes including human-object interactions such as playing instruments, as well as human-human interactions such as shaking hands. We describe the statistics of the dataset, how it was collected, and give some baseline performance figures for neural network architectures trained and tested for human action classification on this dataset. We also carry out a preliminary analysis of whether imbalance in the dataset leads to bias in the classifiers.},
+  author   = {Will Kay and Joao Carreira and Karen Simonyan and Brian Zhang and Chloe Hillier and Sudheendra Vijayanarasimhan and Fabio Viola and Tim Green and Trevor Back and Paul Natsev and Mustafa Suleyman and Andrew Zisserman},
+  month    = {5},
+  title    = {The Kinetics Human Action Video Dataset},
+  url      = {https://arxiv.org/pdf/1705.06950},
+  year     = {2017}
+}
+@article{tran2018closer,
+  abstract  = {In this paper we discuss several forms of spatiotemporal convolutions for video analysis and study their effects on action recognition. Our motivation stems from the observation that 2D CNNs applied to individual frames of the video have remained solid performers in action recognition. In this work we empirically demonstrate the accuracy advantages of 3D CNNs over 2D CNNs within the framework of residual learning. Furthermore, we show that factorizing the 3D convolutional filters into separate spatial and temporal components yields significantly gains in accuracy. Our empirical study leads to the design of a new spatiotemporal convolutional block 'R(2+1)D' which produces CNNs that achieve results comparable or superior to the state-of-the-art on Sports-1M, Kinetics, UCF101, and HMDB51.},
+  author    = {Du Tran and Heng Wang and Lorenzo Torresani and Jamie Ray and Yann Lecun and Manohar Paluri},
+  doi       = {10.1109/CVPR.2018.00675},
+  isbn      = {9781538664209},
+  issn      = {10636919},
+  journal   = {Proceedings of the IEEE Computer Society Conference on Computer Vision and Pattern Recognition},
+  month     = {12},
+  pages     = {6450-6459},
+  publisher = {IEEE Computer Society},
+  title     = {A Closer Look at Spatiotemporal Convolutions for Action Recognition},
+  url       = {https://ieeexplore.ieee.org/abstract/document/8578773},
+  year      = {2018}
+}
+@misc{ultralytics,
+  author = {{Ultralytics}},
+  title  = {Ultralytics YOLO documentation},
+  url    = {https://docs.ultralytics.com}
+}
+@misc{redmon2016yolo,
+  abstract = {We present YOLO, a new approach to object detection. Prior work on object detection repurposes classifiers to perform detection. Instead, we frame object detection as a regression problem to spatially separated bounding boxes and associated class probabilities. A single neural network predicts bounding boxes and class probabilities directly from full images in one evaluation. Since the whole detection pipeline is a single network, it can be optimized end-to-end directly on detection performance. Our unified architecture is extremely fast. Our base YOLO model processes images in real-time at 45 frames per second. A smaller version of the network, Fast YOLO, processes an astounding 155 frames per second while still achieving double the mAP of other real-time detectors. Compared to state-of-the-art detection systems, YOLO makes more localization errors but is less likely to predict false positives on background. Finally, YOLO learns very general representations of objects. It outperforms other detection methods, including DPM and R-CNN, when generalizing from natural images to other domains like artwork.},
+  author   = {Joseph Redmon and Santosh Divvala and Ross Girshick and Ali Farhadi},
+  pages    = {779-788},
+  title    = {You Only Look Once: Unified, Real-Time Object Detection},
+  url      = {http://pjreddie.com/yolo/},
+  year     = {2016}
+}
+@article{hevner2004design,
+  abstract  = {Two paradigms characterize much of the research in the Information Systems discipline: behavioral science and design science. The behavioral-science paradigm seeks to develop and verify theories that explain or predict human or organizational behavior. The design-science paradigm seeks to extend the boundaries of human and organizational capabilities by creating new and innovative artifacts. Both paradigms are foundational to the IS discipline, positioned as it is at the confluence of people, organizations, and technology. Our objective is to describe the performance of design-science research in Information Systems via a concise conceptual framework and clear guidelines for understanding, executing, and evaluating the research. In the design-science paradigm, knowledge and understanding of a problem domain and its solution are achieved in the building and application of the designed artifact. Three recent exemplars in the research literature are used to demonstrate the application of these guidelines. We conclude with an analysis of the challenges of performing high-quality design-science research in the context of the broader IS community.},
+  author    = {Alan R. Hevner and Salvatore T. March and Jinsoo Park and Sudha Ram},
+  doi       = {10.2307/25148625},
+  issn      = {0276-7783},
+  number     = {1},
+  journal   = {Management Information Systems Quarterly},
+  keywords  = {Business environment,Creativity,Design artifact,Design science,Experimental methods,Information systems research methodologies,Search strategies,Technology infrastructure},
+  month     = {3},
+  pages     = {75-106},
+  publisher = {MIS Quarterly},
+  title     = {Design Science in Information Systems Research},
+  volume    = {28},
+  url       = {https://dx.doi.org/10.2307/25148625},
+  year      = {2004}
+}
+@article{sculley2015debt,
+  abstract = {Machine learning offers a fantastically powerful toolkit for building useful complex prediction systems quickly. This paper argues it is dangerous to think of these quick wins as coming for free. Using the software engineering framework of technical debt, we find it is common to incur massive ongoing maintenance costs in real-world ML systems. We explore several ML-specific risk factors to account for in system design. These include boundary erosion, entanglement, hidden feedback loops, undeclared consumers, data dependencies, configuration issues, changes in the external world, and a variety of system-level anti-patterns.},
+  author   = {D. Sculley and Gary Holt and Daniel Golovin and Eugene Davydov and Todd Phillips and Dietmar Ebner and Vinay Chaudhary and Michael Young and Jean-François Crespo and Dan Dennison},
+  journal  = {Advances in Neural Information Processing Systems},
+  title    = {Hidden Technical Debt in Machine Learning Systems},
+  volume   = {28},
+  year     = {2015}
+}
+@article{pineau2021reproducibility,
+  abstract = {One of the challenges in machine learning research is to ensure that presented and published results are sound and reliable. Reproducibility, that is obtaining similar results as presented in a paper or talk, using the same code and data (when available), is a necessary step to verify the reliability of research findings. Reproducibility is also an important step to promote open and accessible research, thereby allowing the scientific community to quickly integrate new findings and convert ideas to practice. Reproducibility also promotes the use of robust experimental workflows, which potentially reduce unintentional errors. In 2019, the Neural Information Processing Systems (NeurIPS) conference, the premier international conference for research in machine learning, introduced a reproducibility program, designed to improve the standards across the community for how we conduct, communicate, and evaluate machine learning research. The program contained three components: a code submission policy, a community-wide reproducibility challenge, and the inclusion of the Machine Learning Reproducibility checklist as part of the paper submission process. In this paper, we describe each of these components, how it was deployed, as well as what we were able to learn from this initiative.},
+  author   = {Joelle Pineau and Philippe Vincent-Lamarre and Koustuv Sinha and Vincent Larivière and Alina Beygelzimer and Florence d'Alché-Buc and Emily Fox and Hugo Larochelle},
+  issn     = {1533-7928},
+  number    = {164},
+  journal  = {Journal of Machine Learning Research},
+  keywords = {Beygelzimer,Fox,Larivì ere,Larochelle Keywords: Reproducibility,NeurIPS 2019,Pineau,Sinha,Vincent-Lamarre,d'Alché-Buc},
+  pages    = {1-20},
+  title    = {Improving Reproducibility in Machine Learning Research (A Report from the NeurIPS 2019 Reproducibility Program)},
+  volume   = {22},
+  url      = {http://jmlr.org/papers/v22/20-303.html},
+  year     = {2021}
+}
+@article{kaufman2012leakage,
+  abstract  = {Deemed “one of the top ten data mining mistakes”, leakage is the introduction of information about the data mining target that should not be legitimately available to mine from. In addition to our ...},
+  author    = {Shachar Kaufman and Saharon Rosset and Claudia Perlich and Ori Stitelman},
+  doi       = {10.1145/2382577.2382579},
+  issn      = {15564681},
+  number     = {4},
+  journal   = {ACM Transactions on Knowledge Discovery from Data (TKDD)},
+  keywords  = {Data mining,O 2012 Leakage in data mining: Formulation,Perlich,Rosset,S,and Stitelman,and avoidance ACM Trans,detection,leakage,predictive modeling,predictive modeling ACM Reference Format: Kaufman},
+  month     = {12},
+  publisher = {ACMPUB27New York, NY, USA},
+  title     = {Leakage in data mining: Formulation, detection, and avoidance},
+  volume    = {6},
+  url       = {/doi/pdf/10.1145/2382577.2382579?download=true},
+  year      = {2012}
+}
+@misc{roboflow,
+  author = {{Roboflow}},
+  title  = {Roboflow: computer vision tools for datasets, annotation, training and deployment},
+  url    = {https://roboflow.com}
+}
+@misc{owaspcsrf,
+  author = {{OWASP Foundation}},
+  title  = {Cross-Site Request Forgery Prevention Cheat Sheet},
+  url    = {https://cheatsheetseries.owasp.org}
+}
+@misc{conventionalcommits,
+  author = {{Conventional Commits}},
+  title  = {Conventional Commits 1.0.0},
+  url    = {https://www.conventionalcommits.org}
+}
+@misc{uv,
+  author = {{Astral}},
+  title  = {uv: an extremely fast Python package and project manager},
+  url    = {https://docs.astral.sh/uv/}
+}
+@misc{aspire,
+  author = {{Microsoft}},
+  title  = {.NET Aspire documentation},
+  url    = {https://aspire.dev}
+}
+@misc{orval,
+  author = {{Orval contributors}},
+  title  = {Orval: generate typed clients from OpenAPI},
+  url    = {https://orval.dev}
+}
+@misc{vite,
+  author = {{Vite contributors}},
+  title  = {Vite documentation},
+  url    = {https://vite.dev}
+}
+@misc{mantine,
+  author = {{Mantine contributors}},
+  title  = {Mantine documentation},
+  url    = {https://mantine.dev}
+}
+@misc{tanstack,
+  author = {{TanStack}},
+  title  = {TanStack Router and TanStack Query documentation},
+  url    = {https://tanstack.com}
+}
+@misc{react,
+  author = {{Meta Open Source}},
+  title  = {React documentation},
+  url    = {https://react.dev}
+}
+@misc{postgresql,
+  author = {{PostgreSQL Global Development Group}},
+  title  = {PostgreSQL documentation},
+  url    = {https://www.postgresql.org/docs/}
+}
+@misc{alembic,
+  author = {{SQLAlchemy authors}},
+  title  = {Alembic documentation},
+  url    = {https://alembic.sqlalchemy.org}
+}
+@misc{pydantic,
+  author = {{Pydantic contributors}},
+  title  = {Pydantic documentation},
+  url    = {https://docs.pydantic.dev}
+}
+@misc{sqlalchemy,
+  author = {{SQLAlchemy authors}},
+  title  = {SQLAlchemy 2.0 documentation},
+  url    = {https://docs.sqlalchemy.org}
+}
+@misc{fastapi,
+  author = {Sebastián Ramírez},
+  title  = {FastAPI documentation},
+  url    = {https://fastapi.tiangolo.com/}
+}
+@misc{safetensors,
+  author = {{Hugging Face}},
+  title  = {Safetensors: A Simple, Safe Way to Store and Distribute Tensors},
+  url    = {https://github.com/safetensors/safetensors},
+  year   = {2023}
+}
+@article{rfc7519,
+  author   = {M. Jones and J. Bradley and N. Sakimura},
+  doi      = {10.17487/RFC7519},
+  keywords = {Assertion,Claim,JOSE,JSON,JSON Object Signing and Encryption,JSON Web Algorithms,JSON Web Encryption,JSON Web Key,JSON Web Signature,JSON Web Token,JWA,JWE,JWK,JWS,JWT,JavaScript Object Notation,Security Token},
+  month    = {5},
+  title    = {JSON Web Token (JWT)},
+  url      = {https://www.rfc-editor.org/info/rfc7519/},
+  year     = {2015}
+}
+@article{mlflow,
+  author  = {M. Zaharia and Andrew Chen and Aaron Davidson and Ali Ghodsi and Sue Ann Hong and A. Konwinski and Siddharth Murching and Tomas Nykodym and Paul Ogilvie and Mani Parkhe and Fen Xie and Corey Zumar},
+  journal = {IEEE Data Engineering Bulletin},
+  title   = {Accelerating the Machine Learning Lifecycle with MLflow},
+  year    = {2018}
+}
+@misc{parquet,
+  author = {{Apache Software Foundation}},
+  title  = {Apache Parquet},
+  url    = {https://parquet.apache.org/}
+}
+@misc{onnx,
+  author = {{ONNX Runtime developers}},
+  title  = {ONNX Runtime},
+  url    = {https://onnxruntime.ai/},
+  year   = {2021}
+}
+@misc{sse,
+  author = {{WHATWG}},
+  title  = {HTML Living Standard, Section 9.2: Server-sent events},
+  url    = {https://html.spec.whatwg.org/multipage/server-sent-events.html}
+}
+
+@article{amershi2014power,
+  author  = {Saleema Amershi and Maya Cakmak and William Bradley Knox and Todd Kulesza},
+  title   = {Power to the People: The Role of Humans in Interactive Machine Learning},
+  journal = {AI Magazine},
+  volume  = {35},
+  number  = {4},
+  pages   = {105--120},
+  year    = {2014},
+  doi     = {10.1609/aimag.v35i4.2513}
+}
+
+@inproceedings{yang2018grounding,
+  author    = {Qian Yang and Jina Suh and Nan-Chen Chen and Gonzalo Ramos},
+  title     = {Grounding Interactive Machine Learning Tool Design in How Non-Experts Actually Build Models},
+  booktitle = {Proceedings of the 2018 Designing Interactive Systems Conference (DIS '18)},
+  pages     = {573--584},
+  year      = {2018},
+  publisher = {ACM},
+  doi       = {10.1145/3196709.3196729}
+}
+
+@inproceedings{carney2020teachable,
+  author    = {Michelle Carney and Barron Webster and Irene Alvarado and Kyle Phillips and Noura Howell and Jordan Griffith and Jonas Jongejan and Amit Pitaru and Alexander Chen},
+  title     = {Teachable Machine: Approachable Web-Based Tool for Exploring Machine Learning Classification},
+  booktitle = {Extended Abstracts of the 2020 CHI Conference on Human Factors in Computing Systems (CHI EA '20)},
+  year      = {2020},
+  publisher = {ACM},
+  doi       = {10.1145/3334480.3382839}
+}
+
+@book{hiep2015kientruc,
+  author    = {Huỳnh Xuân Hiệp and Võ Huỳnh Trâm and Phan Phương Lan and Huỳnh Quang Nghi},
+  title     = {Giáo trình Kiến trúc và Thiết kế phần mềm},
+  publisher = {Nhà xuất bản Đại học Cần Thơ},
+  address   = {Cần Thơ},
+  year      = {2015},
+}
+
+@misc{danh-dbclpm,
+  author       = {Nguyễn Công Danh and Trần Cao Đệ},
+  title        = {Giáo trình Đảm bảo chất lượng phần mềm},
+  howpublished = {Khoa Công nghệ Thông tin và Truyền thông, Trường Đại học Cần Thơ},
+}
+
+@article{demsar2013orange,
+  author  = {Janez Dem{\v{s}}ar and Toma{\v{z}} Curk and Ale{\v{s}} Erjavec and {\v{C}}rt Gorup and Toma{\v{z}} Ho{\v{c}}evar and Mitar Milutinovi{\v{c}} and Martin Mo{\v{z}}ina and Matija Polajnar and Marko Toplak and An{\v{z}}e Stari{\v{c}} and Miha {\v{S}}tajdohar and Lan Umek and Lan {\v{Z}}agar and Jure {\v{Z}}bontar and Marinka {\v{Z}}itnik and Bla{\v{z}} Zupan},
+  title   = {Orange: Data Mining Toolbox in Python},
+  journal = {Journal of Machine Learning Research},
+  volume  = {14},
+  pages   = {2349--2353},
+  year    = {2013},
+}
+
+@incollection{berthold2008knime,
+  author    = {Michael R. Berthold and Nicolas Cebron and Fabian Dill and Thomas R. Gabriel and Tobias K{\"o}tter and Thorsten Meinl and Peter Ohl and Christoph Sieb and Kilian Thiel and Bernd Wiswedel},
+  title     = {{KNIME}: The {K}onstanz Information Miner},
+  booktitle = {Data Analysis, Machine Learning and Applications},
+  series    = {Studies in Classification, Data Analysis, and Knowledge Organization},
+  publisher = {Springer},
+  pages     = {319--326},
+  year      = {2008},
+}
+@article{moro2014bank,
+  author  = {S{\'e}rgio Moro and Paulo Cortez and Paulo Rita},
+  title   = {A data-driven approach to predict the success of bank telemarketing},
+  journal = {Decision Support Systems},
+  volume  = {62},
+  pages   = {22--31},
+  year    = {2014},
+  doi     = {10.1016/j.dss.2014.03.001}
+}
+@misc{uci2012bank,
+  author = {S{\'e}rgio Moro and Paulo Rita and Paulo Cortez},
+  title  = {Bank Marketing},
+  year   = {2012},
+  note   = {UCI Machine Learning Repository, CC BY 4.0. Accessed 2026-12-04},
+  doi    = {10.24432/C5K306}
+}
+@misc{makerere2020beans,
+  author = {{Makerere AI Lab}},
+  title  = {Bean disease dataset},
+  year   = {2020},
+  note   = {MIT licence; Hugging Face dataset AI-Lab-Makerere/beans. Accessed 2026-12-04},
+  url    = {https://github.com/AI-Lab-Makerere/ibean/}
+}
+@inproceedings{nguyen2018vsfc,
+  author    = {Kiet Van Nguyen and Vu Duc Nguyen and Phu X. V. Nguyen and Tham T. H. Truong and Ngan Luu-Thuy Nguyen},
+  title     = {{UIT-VSFC}: {Vietnamese} Students' Feedback Corpus for Sentiment Analysis},
+  booktitle = {2018 10th International Conference on Knowledge and Systems Engineering (KSE)},
+  pages     = {19--24},
+  year      = {2018},
+  doi       = {10.1109/KSE.2018.8573337}
+}
