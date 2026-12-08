@@ -7,7 +7,7 @@ Các trường hợp kiểm thử dưới đây được thực hiện trên gia
 
 *Cách thực hiện.* Các bước được một tập lệnh Playwright (`docs/thesis/experiments/functional/`) thực hiện trên trình duyệt Chromium như một người dùng: bấm, gõ, thả tệp, kéo chuột để vẽ hộp, chờ trạng thái đổi. Tập lệnh ghi điều nó quan sát được vào `docs/thesis/experiments/results/functional_cases.json` cùng mã commit của mã nguồn (#raw(func-data.source.commit)#if func-data.source.workingTreeClean == false [, kèm các thay đổi chưa được commit]); các bảng dưới đây đọc tệp này khi biên dịch, nên cột kết quả thực tế là điều đã thấy chứ không phải điều được mong đợi. Một trường hợp *đạt* khi kết quả thực tế đúng với kết quả mong đợi, *một phần* khi chỉ đúng một phần (phần còn lại được nêu ngay trong ô kết quả) và *không đạt* khi trái với kết quả mong đợi. 
 
-*Môi trường chạy.* Hệ thống chạy trực tiếp, không dùng Aspire: dịch vụ bằng `uv run python main.py`, PostgreSQL 18 và RustFS trong container, giao diện là bản dựng được phục vụ bằng `vite preview`; huấn luyện chạy trên CPU. Có ba điều cần lưu ý: (1) trọng số huấn luyện trước của ResNet-18 được tải sẵn vào bộ nhớ đệm vì đường truyền chậm làm lần tải đầu vượt thời hạn heartbeat; (2) máy huấn luyện từ xa của HT-04 là một tiến trình thứ hai trên cùng máy.
+*Môi trường chạy.* Hệ thống chạy trực tiếp, không dùng Aspire: dịch vụ bằng `uv run python main.py`, PostgreSQL 18 và RustFS trong container, giao diện là bản dựng được phục vụ bằng `vite preview`; huấn luyện chạy trên CPU. Có hai điều cần lưu ý: (1) trọng số huấn luyện trước của ResNet-18 được tải sẵn vào bộ nhớ đệm vì đường truyền chậm làm lần tải đầu vượt thời hạn heartbeat; (2) máy huấn luyện từ xa của HT-04 là một tiến trình thứ hai trên cùng máy.
 
 
 #landscape[
