@@ -3,7 +3,7 @@
 
 == Cài đặt <ch:implementation>
 
-Chương này trình bày quá trình cài đặt hệ thống theo thiết kế ở @ch:design, từ lựa chọn công nghệ và phiên bản đến tổ chức mã nguồn và triển khai. Cuối chương, bảng truy vết chỉ ra phần mã nguồn tương ứng với từng yêu cầu. Mọi số liệu về mã lấy từ kho ở commit #raw(meta.repo-commit) (#meta.repo-checked).
+Chương này trình bày quá trình cài đặt hệ thống theo thiết kế ở @ch:design, từ lựa chọn công nghệ và phiên bản đến tổ chức mã nguồn và triển khai. Cuối chương, bảng truy vết chỉ ra phần mã nguồn tương ứng với từng yêu cầu. Số liệu về quy mô mã được đếm ở commit `3a69900` (09/12/2026), commit gần nhất có thay đổi mã nguồn.
 
 === Môi trường và công nghệ
 
@@ -124,7 +124,7 @@ Backend YOLO dùng Ultralytics, phát hành theo giấy phép AGPL-3.0, nên m�
   )
 } <tab:source-tree>
 
-@tab:size tóm tắt quy mô mã nguồn tại commit dùng để đánh giá hệ thống.
+@tab:size tóm tắt quy mô mã nguồn tại commit `3a69900`.
 
 #tbl(
   [Quy mô mã nguồn],
@@ -132,15 +132,15 @@ Backend YOLO dùng Ultralytics, phát hành theo giấy phép AGPL-3.0, nên m�
   ([Phần], [Số dòng]),
   (
     [Dịch vụ backend (`server/omnitrain/`, Python)],
-    align(right)[33.721],
+    align(right)[34.704],
     [Kiểm thử phía máy chủ / Kiểm thử backend (`server/tests/`, Python)],
-    align(right)[26.713],
+    align(right)[27.504],
     [Giao diện (`web/`, TypeScript, không kể mã sinh)],
-    align(right)[30.559],
+    align(right)[31.533],
     [Bảng dữ liệu / bản migration],
-    align(right)[26 / 20],
+    align(right)[27 / 21],
     [Thao tác API trong hợp đồng],
-    align(right)[105],
+    align(right)[109],
   ),
 ) <tab:size>
 

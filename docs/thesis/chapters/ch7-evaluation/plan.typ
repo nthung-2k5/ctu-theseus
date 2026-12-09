@@ -82,7 +82,7 @@ Các kiểm thử được viết theo hành vi (tên kiểm thử là một câ
 
 === Sản phẩm bàn giao của kiểm thử
 
-Kế hoạch này; các trường hợp kiểm thử (@sec:test-functional đến @sec:test-nonfunctional); mã kiểm thử trong `server/tests/` (94 tệp) và `web/**/*.test.ts`; nhật ký chạy từng lượt; bảng kết quả (@sec:verification); và danh sách các bất thường ghi nhận trong quá trình kiểm thử (kiểm thử thất bại, treo, cảnh báo của công cụ kiểm tra).
+Kế hoạch này; các trường hợp kiểm thử (@sec:test-functional đến @sec:test-nonfunctional); mã kiểm thử trong `server/tests/` (98 tệp) và `web/**/*.test.ts`; nhật ký chạy từng lượt; bảng kết quả (@sec:verification); và danh sách các bất thường ghi nhận trong quá trình kiểm thử (kiểm thử thất bại, treo, cảnh báo của công cụ kiểm tra).
 
 === Môi trường kiểm thử <sec:test-env>
 

@@ -46,7 +46,7 @@ Cấu trúc triển khai đã được trình bày ở @fig:deploy; @fig:compone
     [Khóa S3, tải lên/xuống, URL có chữ ký tạm thời, loại trùng theo mã băm, tải mô hình về thư mục tạm.],
     [Dữ liệu],
     [`omnitrain/db/`, `migrations/`],
-    [Mô hình SQLAlchemy (26 bảng), kiểu liệt kê, 20 bản migration Alembic.],
+    [Mô hình SQLAlchemy (27 bảng), kiểu liệt kê, 21 bản migration Alembic.],
   ),
 ) <tab:subsystems>
 

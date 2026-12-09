@@ -5,7 +5,7 @@
 
 === Mô tả dữ liệu
 
-Dữ liệu có cấu trúc nằm trong PostgreSQL 18, gồm 26 bảng do Alembic quản lý (lược đồ cơ sở là `0001_baseline`, kèm 19 bản migration sau đó). Các tệp lớn (mẫu dữ liệu, bản chụp, mô hình, gói xuất) nằm trong kho đối tượng, và cơ sở dữ liệu chỉ giữ khóa của chúng. Các bảng chia thành bốn miền: tài khoản và truy cập, dự án và dữ liệu, huấn luyện và đánh giá, xuất mô hình và mô hình riêng (@fig:er-account, @fig:er-data, @fig:er-training).
+Dữ liệu có cấu trúc nằm trong PostgreSQL 18, gồm 27 bảng do Alembic quản lý (lược đồ cơ sở là `0001_baseline`, kèm 19 bản migration sau đó). Các tệp lớn (mẫu dữ liệu, bản chụp, mô hình, gói xuất) nằm trong kho đối tượng, và cơ sở dữ liệu chỉ giữ khóa của chúng. Các bảng chia thành bốn miền: tài khoản và truy cập, dự án và dữ liệu, huấn luyện và đánh giá, xuất mô hình và mô hình riêng (@fig:er-account, @fig:er-data, @fig:er-training).
 
 #fig-er-account() <fig:er-account>
 
@@ -33,4 +33,4 @@ Dữ liệu có cấu trúc nằm trong PostgreSQL 18, gồm 26 bảng do Alembi
 
 === Từ điển dữ liệu
 
-Từ điển dữ liệu đầy đủ của 26 bảng (kiểu, khóa, ràng buộc, chỉ mục và mô tả từng cột) nằm ở @app:dictionary. Hệ thống sinh từ điển dữ liệu tự động từ các mô hình SQLAlchemy. Từ điển phản ánh lược đồ mà phiên bản mã nguồn đó khai báo.
+Từ điển dữ liệu đầy đủ của 27 bảng (kiểu, khóa, ràng buộc, chỉ mục và mô tả từng cột) nằm ở @app:dictionary. Hệ thống sinh từ điển dữ liệu tự động từ các mô hình SQLAlchemy. Từ điển phản ánh lược đồ mà phiên bản mã nguồn đó khai báo.

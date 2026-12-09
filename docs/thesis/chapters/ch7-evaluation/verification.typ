@@ -44,7 +44,7 @@ Kiểm thử trên giao diện của hệ thống đang chạy được trình b
 
 === Kết quả kiểm thử phía máy chủ
 
-Bộ kiểm thử gồm #total.files tệp với #(total.passed + total.failed + total.skipped) trường hợp, chạy liên tục một lần trong #num(suite-seconds, digits: 0) giây: *#total.passed đạt, #total.failed không đạt, #total.skipped bỏ qua*. @tab:results-by-group chia kết quả theo phần của hệ thống.
+Bộ kiểm thử gồm #total.files tệp với #(total.passed + total.failed + total.skipped) trường hợp, chạy liên tục một lần trong #num(suite-seconds, digits: 0) giây: *#total.passed đạt, #total.failed không đạt, #total.skipped bỏ qua*. @tab:results-by-group chia kết quả theo phần của hệ thống. Bốn tệp kiểm thử được viết cùng các chức năng thêm sau lượt chạy này (`test_onnx_version.py`, `test_published_apps.py`, `test_sklearn_text_columns.py`, `test_table_columns.py`) được chạy riêng ngày 09/12/2026 trên cùng máy và cơ sở dữ liệu kiểm thử: 39 trường hợp, đều đạt.
 
 #tbl(
   [Kết quả kiểm thử phía máy chủ theo nhóm],

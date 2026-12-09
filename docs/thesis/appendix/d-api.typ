@@ -2,7 +2,7 @@
 
 = Danh sách các endpoint API <app:api>
 
-Các bảng dưới liệt kê 105 thao tác của hợp đồng OpenAPI (`schema/openapi.json`). Công cụ `tools/gen_api_table.py` *sinh tự động* các bảng từ lược đồ OpenAPI, vì vậy nội dung bảng phản ánh phiên bản lược đồ dùng để sinh tài liệu. Tiền tố chung là `/api`; phần trong dấu ngoặc nhọn là tham số. Khi dịch vụ chạy, có thể tra cứu kiểu dữ liệu và mã lỗi của các thao tác khai báo trong OpenAPI tại `/api/docs`.
+Các bảng dưới liệt kê 109 thao tác của hợp đồng OpenAPI (`schema/openapi.json`). Công cụ `tools/gen_api_table.py` *sinh tự động* các bảng từ lược đồ OpenAPI, vì vậy nội dung bảng phản ánh phiên bản lược đồ dùng để sinh tài liệu. Tiền tố chung là `/api`; phần trong dấu ngoặc nhọn là tham số. Khi dịch vụ chạy, có thể tra cứu kiểu dữ liệu và mã lỗi của các thao tác khai báo trong OpenAPI tại `/api/docs`.
 
 Các endpoint cố ý *không* nằm trong lược đồ nên không có trong bảng:
 

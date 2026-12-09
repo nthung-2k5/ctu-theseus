@@ -30,7 +30,7 @@ Qua quá trình thực hiện đề tài, tác giả đã:
 - *Xuất bộ dữ liệu:* một bản chụp tải về được dưới dạng CSV/JSON Lines, YOLO, COCO, bố cục Hugging Face datasets hoặc bản chụp gốc.
 - *Mô hình riêng* từ Hugging Face hoặc từ tệp tải lên, có các kiểm tra an toàn (không nhận pickle hay mã, chống zip-slip, ghim phiên bản và mã băm).
 - *Triển khai chính thức* trên một máy chủ bằng Docker Compose (TLS qua Caddy, kiểm tra trạng thái sẵn sàng, sao lưu và khôi phục); hai quy trình chính đã được kiểm thử đầu cuối tự động trên chính bản triển khai này chạy bằng Docker Desktop.
-- *Quy mô:* khoảng 33,7 nghìn dòng Python ở phía máy chủ, 30,6 nghìn dòng TypeScript ở giao diện, 26,7 nghìn dòng kiểm thử phía máy chủ; 26 bảng dữ liệu; 105 thao tác API. Bộ kiểm thử tự động phía máy chủ có 2.248 trường hợp, 2.215 đạt, 33 trường hợp được bỏ qua (32 smoke test và một kiểm thử cần thư viện `datasets`) và không có trường hợp nào thất bại (@sec:verification).
+- *Quy mô:* khoảng 34,7 nghìn dòng Python ở phía máy chủ, 31,5 nghìn dòng TypeScript ở giao diện, 27,5 nghìn dòng kiểm thử phía máy chủ; 27 bảng dữ liệu; 109 thao tác API. Bộ kiểm thử tự động phía máy chủ có 2.248 trường hợp, 2.215 đạt, 33 trường hợp được bỏ qua (32 smoke test và một kiểm thử cần thư viện `datasets`) và không có trường hợp nào thất bại (@sec:verification).
 
 Về khả năng ứng dụng, #meta.product phù hợp cho sinh viên, giảng viên và các nhóm nhỏ cần huấn luyện mô hình cho dữ liệu của riêng mình (phân loại ảnh sản phẩm, phân loại văn bản phản hồi, dự đoán trên dữ liệu bảng) rồi đưa mô hình vào ứng dụng của họ qua API hoặc gói mã nguồn, mà không phải tự viết mã huấn luyện. Hệ thống chạy trên một máy chủ (có GPU nếu cần huấn luyện nhanh) và có thể mở rộng năng lực huấn luyện bằng các máy huấn luyện từ xa.
 
