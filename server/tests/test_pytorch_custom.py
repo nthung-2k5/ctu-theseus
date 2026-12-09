@@ -24,6 +24,7 @@ from omnitrain.plugins.backends.pytorch.compile import PytorchHyperparameters, c
 from omnitrain.plugins.backends.pytorch.manifest import build_preprocessing_manifest  # noqa: E402
 from omnitrain.plugins.backends.pytorch.model import ImageModel, PytorchLoadedModel, wrap  # noqa: E402
 from omnitrain.plugins.backends.registry import get_backend  # noqa: E402
+from tests.onnx_checks import assert_old_runtime_onnx
 
 TASK = get_task_descriptor("image_classification")
 CLASSES = ["red", "green", "blue"]
@@ -385,6 +386,7 @@ class TestNetwork:
         loaded = wrap(net, meta)
         path = PytorchBackend.convert(loaded, "onnx", str(tmp_path / "export"))
         assert [p.name for p in Path(path).parent.iterdir()] == ["model.onnx"]
+        assert_old_runtime_onnx(path)
         batch = torch.randn(3, 3, 32, 32)
         with torch.no_grad():
             expected = loaded.net(batch.to(runtime.device())).cpu().numpy()
@@ -545,6 +547,7 @@ def test_the_export_agrees_with_the_platform_through_the_generated_client(traine
     loaded = PytorchBackend.load(str(trained.uploaded))
     path = get_backend("pytorch").convert(loaded, "onnx", str(tmp_path / "export"))
     assert [p.name for p in Path(path).parent.iterdir()] == ["model.onnx"]
+    assert_old_runtime_onnx(path)
     session = ort.InferenceSession(path)
     assert session.get_inputs()[0].name == "images" and session.get_inputs()[0].shape[1:] == [3, 32, 32]
 

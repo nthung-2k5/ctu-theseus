@@ -24,6 +24,7 @@ from omnitrain.plugins.backends.scikit.compile import (
     compile_sklearn_config,
     hyperparameter_specs,
 )
+from tests.onnx_checks import assert_old_runtime_onnx
 
 TABULAR = get_task_descriptor("tabular_classification")
 REGRESSION = get_task_descriptor("tabular_regression")
@@ -524,6 +525,7 @@ def softmax(x: np.ndarray) -> np.ndarray:
 def export(model, tmp_path: Path, run_id: str = "run-1") -> tuple[Path, Path]:
     """Convert a trained model and write its manifest next to it, as a bundle does."""
     path = Path(SklearnBackend.convert(model, "onnx", str(tmp_path / "export")))
+    assert_old_runtime_onnx(path)
     manifest = SklearnBackend.preprocessing_manifest(run_id, {}, model.meta)
     manifest_path = tmp_path / "preprocessing.json"
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")

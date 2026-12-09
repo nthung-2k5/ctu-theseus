@@ -889,6 +889,8 @@ String columnText(Object? value, String missing) {
 
 class OmniTrainClient {
   late OrtSession _session;
+  // Whether [load] got as far as opening the model: [dispose] after a failed load has no session to release.
+  bool _hasSession = false;
   late List<PreprocessingInput> _inputSpecs;
   /// The graph's tensor for each input, by the input's name in preprocessing.json.
   final Map<String, String> _onnxInputNames = {};
@@ -938,6 +940,7 @@ class OmniTrainClient {
 
     final modelBytes = (await rootBundle.load(modelAssetPath)).buffer.asUint8List();
     _session = OrtSession.fromBuffer(modelBytes, OrtSessionOptions());
+    _hasSession = true;
     _onnxInputName = _matchTensorName(_session.inputNames, _inputSpec.column);
     for (final spec in _inputSpecs) {
       _onnxInputNames[spec.name] = _matchTensorName(_session.inputNames, spec.name);
@@ -1321,6 +1324,6 @@ class OmniTrainClient {
   }
 
   void dispose() {
-    _session.release();
+    if (_hasSession) _session.release();
   }
 }

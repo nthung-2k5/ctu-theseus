@@ -20,6 +20,7 @@ from omnitrain.plugins.backends.video import VideoBackend, custom, data, frames,
 from omnitrain.plugins.backends.video import train as train_mod  # noqa: E402
 from omnitrain.plugins.backends.video.compile import VideoHyperparameters, compile_video_config  # noqa: E402
 from omnitrain.plugins.backends.video.model import VideoLoadedModel  # noqa: E402
+from tests.onnx_checks import assert_old_runtime_onnx
 
 TASK = get_task_descriptor("video_classification")
 CLASSES = ["red", "green", "blue"]
@@ -254,6 +255,7 @@ def test_fine_tune_load_predict_evaluate_and_export_a_custom_model(tiny, tmp_pat
     import torch
 
     path = get_backend("video").convert(loaded, "onnx", str(tmp_path / "export"))
+    assert_old_runtime_onnx(path)
     session = ort.InferenceSession(path)
     assert session.get_inputs()[0].name == "clips" and session.get_inputs()[0].shape[1:] == [3, 4, 32, 32]
     [array] = frames.load_clips(str(clip), loaded.spec, clips=1)

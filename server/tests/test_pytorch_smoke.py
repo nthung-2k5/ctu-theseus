@@ -28,6 +28,7 @@ from omnitrain.plugins.backends.pytorch import train as train_mod
 from omnitrain.plugins.backends.pytorch.compile import PytorchHyperparameters, compile_pytorch_config
 from omnitrain.plugins.backends.pytorch.manifest import build_preprocessing_manifest
 from omnitrain.plugins.backends.pytorch.model import PytorchLoadedModel, wrap
+from tests.onnx_checks import assert_old_runtime_onnx
 
 pytestmark = pytest.mark.skipif(not os.environ.get("PYTORCH_SMOKE"), reason="set PYTORCH_SMOKE=1 to train for real")
 
@@ -162,6 +163,7 @@ def test_the_onnx_export_matches_the_module_and_a_generated_client(trained, tmp_
     assert Path(path).name == "model.onnx"
     # A bundle carries the model as one file, so the weights must be inside it and not in a sidecar.
     assert [p.name for p in Path(path).parent.iterdir()] == ["model.onnx"]
+    assert_old_runtime_onnx(path)
     session = ort.InferenceSession(path)
     assert session.get_inputs()[0].name == "images" and session.get_inputs()[0].shape[1:] == [3, 64, 64]
 
@@ -215,6 +217,7 @@ def test_every_catalog_model_builds_trains_a_step_and_exports(model_id, tmp_path
     loaded = wrap(net, meta)
     path = PytorchBackend.convert(loaded, "onnx", str(tmp_path))
     assert [p.name for p in Path(path).parent.iterdir()] == ["model.onnx"]
+    assert_old_runtime_onnx(path)
     batch = torch.randn(3, 3, size, size)
     with torch.no_grad():
         expected = loaded.net(batch.to(runtime.device())).cpu().numpy()
@@ -293,6 +296,7 @@ def bundle_for(run, tmp_path) -> Path:
     """What an export bundle holds: the one-file model and the manifest built from names.json."""
     path = PytorchBackend.convert(PytorchBackend.load(str(run.uploaded)), "onnx", str(tmp_path / "export"))
     assert [p.name for p in Path(path).parent.iterdir()] == ["model.onnx"]
+    assert_old_runtime_onnx(path)
     bundle = tmp_path / "bundle"
     bundle.mkdir()
     shutil.copyfile(path, bundle / "model.onnx")
@@ -556,6 +560,7 @@ def test_a_sound_classifier_trains_serves_evaluates_and_exports(tmp_path, monkey
     # ONNX: the bare network on a standardised spectrogram, one file, dynamic batch.
     path = PytorchBackend.convert(loaded, "onnx", str(tmp_path / "export"))
     assert [p.name for p in Path(path).parent.iterdir()] == ["model.onnx"]
+    assert_old_runtime_onnx(path)
     session = ort.InferenceSession(path)
     assert session.get_inputs()[0].name == "spectrograms"
     assert session.get_inputs()[0].shape[1:] == [1, 40, spec.frames]
@@ -631,6 +636,7 @@ def test_every_audio_model_takes_a_spectrogram_trains_a_step_and_exports(model_i
     loaded = wrap(net, meta)
     path = PytorchBackend.convert(loaded, "onnx", str(tmp_path))
     assert [p.name for p in Path(path).parent.iterdir()] == ["model.onnx"]
+    assert_old_runtime_onnx(path)
     batch = torch.randn(3, 1, spec.n_mels, spec.frames)
     with torch.no_grad():
         expected = loaded.net(batch.to(runtime.device())).cpu().numpy()
@@ -748,6 +754,7 @@ def test_a_text_classifier_trains_serves_evaluates_and_exports(model_id, tmp_pat
     # The ONNX graph takes int64 ids and agrees with the module.
     path = PytorchBackend.convert(loaded, "onnx", str(tmp_path / "export"))
     assert [p.name for p in Path(path).parent.iterdir()] == ["model.onnx"]
+    assert_old_runtime_onnx(path)
     ids = text.encode(frame["text"].tolist(), spec)
     with torch.no_grad():
         expected = loaded.net(torch.from_numpy(ids).to(runtime.device())).cpu().numpy()

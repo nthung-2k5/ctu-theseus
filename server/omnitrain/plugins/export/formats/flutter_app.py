@@ -23,8 +23,19 @@ class FlutterApp(AppFormat):
     handles = frozenset({STANDARD, DETECTION, AUDIO, CLUSTER, ANOMALY})
     readme_info = {
         "label": "Flutter app",
-        "setup_cmd": "flutter pub get",
-        "run_cmd": "flutter run   # or: flutter build apk / flutter build ios",
+        "runs": "runs fully on the device (Android, iOS, Windows, macOS or Linux)",
+        # The bundle holds the app's code and assets but no platform folders: `flutter create .` adds them, for the
+        # platforms you name, and leaves lib/, assets/ and pubspec.yaml as they are.
+        "setup_cmd": (
+            "flutter create --platforms=android,ios,windows .   # adds the platform folders; keeps lib/ and assets/\n"
+            "flutter pub get"
+        ),
+        "run_note": (
+            "Then `flutter run` (pick a device), or build an installable app: `flutter build apk` for Android, "
+            "`flutter build ipa` for iOS (on a Mac, with an Apple developer account to sign it), "
+            "`flutter build windows` for Windows. It does not run in a browser: the `onnxruntime` package it uses "
+            "is native only, so use the PWA export for that."
+        ),
         "verify_note": "Tap the checkmark icon in the app bar to run the built-in self-check screen.",
         "kinds": {
             "detection": {"limitation": DETECTION_LIMITATION},

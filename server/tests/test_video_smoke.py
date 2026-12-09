@@ -21,6 +21,7 @@ from omnitrain.plugins.backends.video import VideoBackend, data, frames, runtime
 from omnitrain.plugins.backends.video import train as train_mod
 from omnitrain.plugins.backends.video.compile import VideoHyperparameters, compile_video_config
 from omnitrain.plugins.backends.video.model import VideoLoadedModel
+from tests.onnx_checks import assert_old_runtime_onnx
 
 pytestmark = pytest.mark.skipif(not os.environ.get("VIDEO_SMOKE"), reason="set VIDEO_SMOKE=1 to train for real")
 
@@ -143,6 +144,7 @@ def test_train_load_predict_evaluate_and_export_with_the_real_library(tmp_path, 
     import torch
 
     path = VideoBackend.convert(loaded, "onnx", str(tmp_path / "export"))
+    assert_old_runtime_onnx(path)
     assert Path(path).name == "model.onnx"
     # A bundle carries the model as one file, so the weights must be inside it and not in a sidecar.
     assert [p.name for p in Path(path).parent.iterdir()] == ["model.onnx"]

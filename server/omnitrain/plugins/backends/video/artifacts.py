@@ -8,6 +8,7 @@ applies its own softmax to. This module imports neither torch nor torchvision at
 import os
 from typing import Any
 
+from omnitrain.core.onnx_version import ONNX_OPSET, pin_ir_version
 from omnitrain.plugins.backends.base import ARTIFACT_FILENAMES, Artifact
 
 ARTIFACTS: dict[str, Artifact] = {"onnx": Artifact("onnx", ARTIFACT_FILENAMES["onnx"])}
@@ -39,6 +40,8 @@ def convert(model: Any, artifact_id: str, workdir: str) -> str:
                 (sample,),
                 f=path,
                 dynamo=True,
+                # Opset 18: what the oldest runtime a generated client bundles can run (see core/onnx_version.py).
+                opset_version=ONNX_OPSET,
                 # One self-contained file: a bundle carries the model as a single file, and torch's default of
                 # writing the weights to a `model.onnx.data` beside it would ship a graph with no weights.
                 external_data=False,
@@ -50,4 +53,5 @@ def convert(model: Any, artifact_id: str, workdir: str) -> str:
         net.to(original_device)
     if not os.path.isfile(path):
         raise RuntimeError(f"torch did not write {artifact.filename} for artifact {artifact_id!r}")
+    pin_ir_version(path)
     return path

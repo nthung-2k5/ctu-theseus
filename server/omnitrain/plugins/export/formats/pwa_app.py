@@ -23,8 +23,9 @@ class PwaApp(AppFormat):
     handles = frozenset({STANDARD, DETECTION, AUDIO, CLUSTER, ANOMALY})
     readme_info = {
         "label": "Progressive Web App",
+        "runs": "runs fully in the browser, on the device",
         "setup_cmd": "python -m http.server 8000   # or: npx serve .",
-        "run_cmd": 'Open http://localhost:8000 in a browser, then use the browser\'s "Install" prompt.',
+        "run_note": 'Open http://localhost:8000 in a browser, then use the browser\'s "Install" prompt.',
         "verify_note": 'Use the "Run built-in self-check" button on the page.',
         "kinds": {
             "detection": {"limitation": DETECTION_LIMITATION},

@@ -212,7 +212,7 @@ for a leftover `pytest.exe` before re-running (Git Bash's `ps` cannot see native
   `inputs[0].textTokens` (recipe `word_ids_v1`, which a client refuses if it does not know) carries the separator ranges and
   the whole vocabulary. Every generated client re-implements the split and the lookup (`predict` takes the text itself, never
   a path; Java and Dart call it `predictText`), and they match the platform exactly on the token ids (Python, TypeScript,
-  C#, Java, Dart) and to ~5e-5 in probability (the PWA in Chrome too; the Flutter ONNX session was never run). It is `kind`
+  C#, Java, Dart) and to ~5e-5 in probability (the PWA in Chrome too; the Flutter app passes its self-check on Windows). It is `kind`
   `text` in `ReadmeVars` only when the manifest carries `textTokens`; a scikit-learn text model is `raw_text`. Change the recipe in `text.py` and you must change all six clients.
   The shared number report lives in `domain/regression_report.py`, beside the classification one.
   **Token classification is one more input kind, `words` (`tagging.py`, `WordsSpec`, `TaggerModel`)**, and `task: "tag"` in
@@ -304,6 +304,12 @@ for a leftover `pytest.exe` before re-running (Git Bash's `ps` cannot see native
   weights to a `model.onnx.data` sidecar by default, always, even for a tiny model, and a bundle (and the S3 copy in
   `jobs/export.py`) carries only `model.onnx`, so the shipped graph cannot load. Every backend that calls it sets
   `external_data=False` and its test asserts that the output directory holds only `model.onnx`.
+- **Every exported ONNX graph is opset 18 / IR version 8 at most** (`core/onnx_version.py`), because the oldest runtime a
+  generated client bundles is ONNX Runtime 1.15.1 (the Flutter `onnxruntime` 1.4.x package): it refuses IR 10 and has no
+  kernel for some opset-19 operators. The torch exports pass `opset_version=ONNX_OPSET`, YOLO passes `opset=ONNX_OPSET`,
+  scikit-learn writes opset 17, and each calls `pin_ir_version(path)` afterwards (an exporter writes its `onnx`
+  package's IR version, not the one its opset needs). Conversion tests call `tests/onnx_checks.assert_old_runtime_onnx`.
+  Verified by running the Flutter app's self-check on Windows (`flutter test integration_test -d windows`).
 - **Video is a file modality with its own backend.** `video_classification` (one class per clip, like audio) is
   trained only by `plugins/backends/video/` (torchvision's Kinetics-400 classifiers, BSD-3). Decoding is OpenCV
   (`domain/video.py` to validate an upload and cut a poster frame; `plugins/backends/video/frames.py` to sample clips),
@@ -447,7 +453,8 @@ for a leftover `pytest.exe` before re-running (Git Bash's `ps` cannot see native
     `exif_transpose` does, checked against Pillow for all eight orientations by the harness. Run
     end to end: TypeScript (real onnxruntime-node and sharp), C#, Java and the PWA (in the Browser pane) with an
     image bundle, TypeScript also with a table; Flutter passes `flutter analyze` and its ops pass in plain Dart,
-    but its app was never run.
+    and its app ran on Windows (an image bundle whose snapshot resizes: it applies the op, then misses the
+    probabilities by ~0.04 because it does not repeat the JPEG re-encode, like every client but Python).
 - **The generated clients are compiled and run in CI** (`tests/test_client_bundles.py`, marker `clients`, excluded from
   the default run; job `clients` with `OMNITRAIN_REQUIRE_TOOLCHAINS=1`). TypeScript, C# and Java run an image
   classifier, a detector, the five scikit-learn table models (classifier, regressor, k-means, isolation forest, a table

@@ -27,6 +27,7 @@ from omnitrain.plugins.backends.pytorch.manifest import build_preprocessing_mani
 from omnitrain.plugins.backends.pytorch.model import HFTaggerModel, PytorchLoadedModel  # noqa: E402
 from omnitrain.plugins.backends.pytorch.spec import HFTextSpec  # noqa: E402
 from omnitrain.plugins.backends.registry import get_backend  # noqa: E402
+from tests.onnx_checks import assert_old_runtime_onnx
 
 TASK = get_task_descriptor("token_classification")
 TEXT_TASK = get_task_descriptor("text_classification")
@@ -457,6 +458,7 @@ class TestNetwork:
         assert isinstance(model, PytorchLoadedModel) and model.output.kind == "tokens"
         path = get_backend("pytorch").convert(model, "onnx", str(tmp_path / "export"))
         assert [p.name for p in Path(path).parent.iterdir()] == ["model.onnx"]
+        assert_old_runtime_onnx(path)
 
         session = ort.InferenceSession(path)
         assert [i.name for i in session.get_inputs()] == ["input_ids"]

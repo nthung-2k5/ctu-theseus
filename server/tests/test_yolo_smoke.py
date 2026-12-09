@@ -23,6 +23,7 @@ from omnitrain.plugins.backends.yolo import YoloBackend, data, runtime
 from omnitrain.plugins.backends.yolo import train as train_mod
 from omnitrain.plugins.backends.yolo.compile import YoloHyperparameters, compile_yolo_config
 from omnitrain.plugins.backends.yolo.model import YoloLoadedModel
+from tests.onnx_checks import assert_old_runtime_onnx
 
 pytestmark = pytest.mark.skipif(not os.environ.get("YOLO_SMOKE"), reason="set YOLO_SMOKE=1 to train for real")
 
@@ -142,6 +143,7 @@ def test_train_load_predict_evaluate_and_export_with_the_real_library(tmp_path, 
     import onnxruntime as ort
 
     path = YoloBackend.convert(loaded, "onnx", str(tmp_path / "export"))
+    assert_old_runtime_onnx(path)
     assert Path(path).name == "model.onnx"
     session = ort.InferenceSession(path)
     pixels = (
@@ -340,6 +342,7 @@ def test_detection_trains_serves_evaluates_and_exports_with_the_real_library(tmp
     import onnxruntime as ort
 
     path = YoloBackend.convert(loaded, "onnx", str(tmp_path / "export"))
+    assert_old_runtime_onnx(path)
     session = ort.InferenceSession(path)
     output = session.run(None, {session.get_inputs()[0].name: np.zeros((1, 3, 128, 128), dtype=np.float32)})[0]
     anchors = (128 // 8) ** 2 + (128 // 16) ** 2 + (128 // 32) ** 2  # the three detection strides

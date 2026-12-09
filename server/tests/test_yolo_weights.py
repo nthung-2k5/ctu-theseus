@@ -14,6 +14,7 @@ from PIL import Image
 from safetensors.torch import load_file, save_file
 
 from omnitrain.plugins.backends.yolo import YoloBackend, runtime, weights
+from tests.onnx_checks import assert_old_runtime_onnx
 
 NAMES = ["cat", "dog", "bird"]
 
@@ -109,6 +110,7 @@ def test_onnx_conversion_of_a_loaded_model_writes_only_inside_the_workdir(tmp_pa
     monkeypatch.chdir(cwd)
 
     path = Path(YoloBackend.convert(loaded, "onnx", str(tmp_path / "export")))
+    assert_old_runtime_onnx(path)
 
     assert path.name == "model.onnx" and path.is_file()
     assert list(cwd.iterdir()) == []

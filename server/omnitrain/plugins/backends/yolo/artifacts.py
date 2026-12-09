@@ -9,6 +9,7 @@ import os
 import shutil
 from typing import Any
 
+from omnitrain.core.onnx_version import ONNX_OPSET, pin_ir_version
 from omnitrain.plugins.backends.base import ARTIFACT_FILENAMES, Artifact
 
 ARTIFACTS: dict[str, Artifact] = {"onnx": Artifact("onnx", ARTIFACT_FILENAMES["onnx"])}
@@ -35,8 +36,15 @@ def convert(model: Any, artifact_id: str, workdir: str) -> str:
     # simplify=False: the simplifier is an optional package Ultralytics would try to pip install.
     # nms=False and dynamic=False: the plain, fixed-size graph every generated client can run. For detection that
     # means the raw candidate boxes (see manifest.py), with non-maximum suppression left to the client.
+    # opset: Ultralytics would pick the newest torch knows; clients' runtimes may be older (see core/onnx_version.py).
     exported = private.export(
-        format="onnx", imgsz=model.meta["imgsz"], simplify=False, dynamic=False, nms=False, device="cpu"
+        format="onnx",
+        imgsz=model.meta["imgsz"],
+        simplify=False,
+        dynamic=False,
+        nms=False,
+        device="cpu",
+        opset=ONNX_OPSET,
     )
 
     out_dir = os.path.join(workdir, artifact.id)
@@ -47,6 +55,7 @@ def convert(model: Any, artifact_id: str, workdir: str) -> str:
         raise RuntimeError(f"Ultralytics did not write {artifact.filename} for artifact {artifact_id!r}")
     if model.meta["task"] == "classify":
         strip_final_softmax(path)
+    pin_ir_version(path)
     return path
 
 

@@ -251,7 +251,7 @@ def app_readme(v: ReadmeVars, info: dict[str, Any]) -> str:
             "re-implementation of the platform's preprocessing is correct.\n"
         )
     return f"""{_header(v)}
-A {info["label"]}: runs fully on-device (or in-browser), no server involved.
+A {info["label"]}: {info["runs"]}, no server involved.
 
 ## Limitation
 
@@ -263,7 +263,7 @@ A {info["label"]}: runs fully on-device (or in-browser), no server involved.
 {info["setup_cmd"]}
 ```
 
-{info["run_cmd"]}
+{info["run_note"]}
 {verify}"""
 
 

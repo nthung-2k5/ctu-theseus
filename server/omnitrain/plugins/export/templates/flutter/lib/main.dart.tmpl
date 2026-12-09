@@ -52,6 +52,9 @@ class _HomeScreenState extends State<HomeScreen> {
   final _picker = ImagePicker();
 
   bool _loading = true;
+  // Whether the model loaded. A failed load must not open the self-check, which would only fail on the half-loaded
+  // client with an unrelated error instead of the one shown here.
+  bool _loaded = false;
   String? _error;
   Uint8List? _previewBytes;
   // An audio classifier shows the name of the chosen recording instead of a picture.
@@ -76,6 +79,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _client.load().then(
       (_) => setState(() {
         _loading = false;
+        _loaded = true;
         if (_client.isTabular) {
           for (final (column, _) in _client.columns) {
             _columnControllers[column] = TextEditingController();
@@ -232,7 +236,7 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(
             icon: const Icon(Icons.fact_check_outlined),
             tooltip: 'Run built-in self-check',
-            onPressed: _loading ? null : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VerifyScreen(client: _client))),
+            onPressed: !_loaded ? null : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VerifyScreen(client: _client))),
           ),
         ],
       ),
