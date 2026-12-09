@@ -13,11 +13,11 @@
 + Người dùng mở trang tạo lần huấn luyện, nhập tên và chọn bản chụp.
 + Hệ thống đề xuất backend, mô hình nền và siêu tham số mặc định; người dùng có thể thay đổi hoặc mở thiết lập nâng cao.
 + Người dùng bấm chạy.
-+ Hệ thống kiểm tra, biên dịch cấu hình, tạo lần chạy ở trạng thái xếp hàng và trả về ngay.
++ Hệ thống kiểm tra, biên dịch cấu hình, tạo lần chạy ở trạng thái chờ trong hàng đợi và phản hồi ngay.
 + Bộ điều phối nhận việc, huấn luyện, rồi đánh giá mô hình trên tập kiểm thử.
   ],
   alt: [
-- 3a. Thiếu điều kiện (chưa có bản chụp, chưa đủ lớp): nút chạy bị khóa kèm thông báo cần làm gì.
+- 3a. Thiếu điều kiện (chưa có bản chụp, chưa đủ lớp): nút chạy bị vô hiệu hóa, kèm thông báo cho biết cần làm gì.
 - 4a. Bản chụp chưa sẵn sàng (409), backend hoặc mô hình bị tắt (400), siêu tham số ngoài khoảng (422): hệ thống từ chối, không tạo lần chạy.
 - 5a. Người dùng hủy: lần chạy dừng ở lô dữ liệu kế tiếp và chuyển sang "đã hủy".
 - 2a. Quét siêu tham số: người dùng chọn các giá trị ứng viên và chiến lược; hệ thống sinh nhiều lần chạy (tối đa 50).
@@ -28,11 +28,11 @@
 
 #req(
   "REQ-TRAIN-01",
-  [Liệt kê các backend huấn luyện khả dụng cho dự án; mỗi backend cung cấp danh sách mô hình nền (có sẵn, mô hình riêng của người dùng, mô hình dùng chung) và các siêu tham số kèm mô tả, giá trị mặc định, khoảng cho phép. Giao diện dựng biểu mẫu từ danh sách này.],
+  [Liệt kê các backend huấn luyện khả dụng cho dự án; mỗi backend cung cấp danh sách mô hình nền (có sẵn, mô hình riêng của người dùng, mô hình dùng chung) và các siêu tham số kèm mô tả, giá trị mặc định, khoảng cho phép. Giao diện tạo biểu mẫu từ danh sách này.],
 )
 #req(
   "REQ-TRAIN-02",
-  [Tạo lần huấn luyện với tên (1-255 ký tự), bản chụp, backend và siêu tham số. Backend được suy ra từ mô hình nền người dùng chọn; nếu không chỉ định, hệ thống dùng backend mặc định của tác vụ (@tab:task-backends), và với tác vụ không có backend mặc định thì dùng backend đầu tiên khả dụng hỗ trợ tác vụ. Hệ thống từ chối khi: bản chụp chưa ở trạng thái sẵn sàng (409); backend hoặc mô hình nền bị quản trị viên tắt (400); siêu tham số chứa tên khóa không được khai báo hoặc giá trị ngoài khoảng (422); cấu hình không biên dịch được (400, kèm lý do). Cấu hình được biên dịch và kiểm tra *trước* khi bản ghi được lưu, nên lỗi cấu hình không bao giờ thành lỗi của bộ điều phối.],
+  [Tạo lần huấn luyện với tên (1-255 ký tự), bản chụp, backend và siêu tham số. Backend được suy ra từ mô hình nền người dùng chọn; nếu không chỉ định, hệ thống dùng backend mặc định của tác vụ (@tab:task-backends), và với tác vụ không có backend mặc định thì dùng backend đầu tiên khả dụng hỗ trợ tác vụ. Hệ thống từ chối khi: bản chụp chưa ở trạng thái sẵn sàng (409); backend hoặc mô hình nền bị quản trị viên tắt (400); siêu tham số chứa tên khóa không được khai báo hoặc giá trị ngoài khoảng (422); cấu hình không biên dịch được (400, kèm lý do). Cấu hình được biên dịch và kiểm tra *trước* khi bản ghi được lưu, nên lỗi cấu hình không bao giờ phát sinh trong bộ điều phối.],
 )
 #req(
   "REQ-TRAIN-03",
@@ -52,23 +52,23 @@
 )
 #req(
   "REQ-TRAIN-07",
-  [Trên máy chủ, các lần huấn luyện chạy lần lượt, theo thứ tự tạo, mỗi lần một trên GPU. Huấn luyện không bao giờ được thử lại tự động. Có thể hủy lần chạy đang xếp hàng hoặc đang chạy (dừng ở lô dữ liệu kế tiếp, hoặc ngay sau bước khớp với các mô hình không huấn luyện theo epoch; trạng thái "đã hủy" hiển thị ngay) và xóa lần chạy đã kết thúc.],
+  [Trên máy chủ, các lần huấn luyện chạy lần lượt theo thứ tự tạo, mỗi lúc chỉ một lần chạy trên GPU. Huấn luyện không bao giờ được thử lại tự động. Có thể hủy lần chạy đang chờ trong hàng đợi hoặc đang chạy (dừng ở lô dữ liệu kế tiếp, hoặc ngay sau lần fit với các mô hình không huấn luyện theo epoch; trạng thái "đã hủy" hiển thị ngay) và xóa lần chạy đã kết thúc.],
 )
 #req(
   "REQ-TRAIN-08",
-  [Quét siêu tham số: không gian tìm kiếm ánh xạ tên siêu tham số tới danh sách giá trị ứng viên (không rỗng), một chiến lược trong số đã cài (lưới, ngẫu nhiên, ngẫu nhiên không lặp, cân bằng, từng siêu tham số một; giao diện liệt kê đúng các chiến lược đã cài; chiến lược lạ bị từ chối), số lần chạy tối đa 1-50. Mọi chiến lược trả ngay toàn bộ các lần thử và số lần thử bị cắt ở mức tối đa, không lấy mẫu lại; một chiến lược chưa nhìn được kết quả của các lần thử trước (quét thích nghi chưa có). Mỗi lần chạy thử là một lần huấn luyện bình thường đặt tên "tên - trial N"; lần chạy không biên dịch được vẫn được ghi lại ở trạng thái lỗi để bảng xếp hạng đủ số lần thử.],
+  [Quét siêu tham số: không gian tìm kiếm ánh xạ tên siêu tham số tới danh sách giá trị ứng viên (không rỗng), một chiến lược trong số đã cài (lưới, ngẫu nhiên, ngẫu nhiên không lặp, cân bằng, từng siêu tham số một; giao diện liệt kê đúng các chiến lược đã cài; chiến lược lạ bị từ chối), số lần chạy tối đa 1-50. Mọi chiến lược đều sinh toàn bộ các lần thử ngay từ đầu, và số lần thử bị cắt ở mức tối đa, không lấy mẫu lại; chiến lược không thấy được kết quả của các lần thử trước (chưa có quét thích nghi). Mỗi lần chạy thử là một lần huấn luyện bình thường đặt tên "tên - trial N"; lần chạy không biên dịch được vẫn được ghi lại ở trạng thái lỗi để bảng xếp hạng đủ số lần thử.],
 )
 #req(
   "REQ-TRAIN-09",
-  [Trạng thái quét tự chuyển sang hoàn tất khi mọi lần thử đã kết thúc (tính khi đọc); hủy quét hủy mọi lần thử chưa kết thúc.],
+  [Trạng thái quét tự chuyển sang hoàn tất khi mọi lần thử đã kết thúc (được tính mỗi khi đọc); hủy một lượt quét sẽ hủy mọi lần thử chưa kết thúc.],
 )
 #req(
   "REQ-TRAIN-10",
-  [Khi dịch vụ khởi động lại, mọi lần huấn luyện đang chạy *trên máy chủ* bị đánh dấu lỗi ("máy chủ khởi động lại trong khi huấn luyện") và không được tự chạy lại; các lần đang xếp hàng được giữ nguyên và sẽ được nhận. Lần chạy đang ở máy huấn luyện từ xa không bị can thiệp. Lần chạy không có heartbeat hoặc sự kiện nào trong 900 giây bị đánh dấu lỗi, dù chạy ở đâu.],
+  [Khi dịch vụ khởi động lại, mọi lần huấn luyện đang chạy *trên máy chủ* bị đánh dấu lỗi ("máy chủ khởi động lại trong khi huấn luyện") và không được tự chạy lại; các lần đang chờ trong hàng đợi được giữ nguyên và sẽ được nhận. Lần chạy đang ở máy huấn luyện từ xa không bị can thiệp. Lần chạy không có heartbeat hoặc sự kiện nào trong 900 giây bị đánh dấu lỗi, dù chạy ở đâu.],
 )
 #req(
   "REQ-TRAIN-11",
-  [Dùng được mô hình riêng làm mô hình nền nếu nó hiển thị với chủ dự án, ở trạng thái sẵn sàng, đang bật, chưa lưu trữ và đúng tác vụ (xem REQ-BYOM).],
+  [Dùng được mô hình riêng làm mô hình nền nếu chủ dự án được phép thấy mô hình đó, ở trạng thái sẵn sàng, đang bật, chưa lưu trữ và đúng tác vụ (xem REQ-BYOM).],
 )
 #req(
   "REQ-TRAIN-12",
@@ -80,7 +80,7 @@
 )
 #req(
   "REQ-TRAIN-13",
-  [Bốn tác vụ sinh văn bản (sinh văn bản, tóm tắt, chuỗi sang chuỗi, hỏi đáp) tinh chỉnh bằng LoRA một mô hình ngôn ngữ nhân quả (causal LM) do người dùng nhập; không có mô hình dựng sẵn. Siêu tham số gồm hạng, hệ số alpha và dropout của LoRA, độ dài tối đa của lời nhắc (prompt) cùng câu trả lời và của câu trả lời, số lô cộng dồn gradient, tái tính kích hoạt (gradient checkpointing) và lượng tử hóa 4 hoặc 8 bit của trọng số gốc (QLoRA, cần GPU NVIDIA). Mô hình đã huấn luyện là một thư mục mô hình Hugging Face tự chứa: phục vụ, xuất và huấn luyện trên máy huấn luyện từ xa đều không cần tệp của mô hình gốc.],
+  [Bốn tác vụ sinh văn bản (sinh văn bản, tóm tắt, chuỗi sang chuỗi, hỏi đáp) tinh chỉnh bằng LoRA một mô hình ngôn ngữ nhân quả (causal LM) do người dùng nhập; không có mô hình có sẵn. Siêu tham số gồm hạng, hệ số alpha và dropout của LoRA, độ dài tối đa của lời nhắc (prompt) cùng câu trả lời và của câu trả lời, số lô cộng dồn gradient, tái tính kích hoạt (gradient checkpointing) và lượng tử hóa 4 hoặc 8 bit của trọng số gốc (QLoRA, cần GPU NVIDIA). Mô hình đã huấn luyện là một thư mục mô hình Hugging Face tự chứa: phục vụ, xuất và huấn luyện trên máy huấn luyện từ xa đều không cần tệp của mô hình gốc.],
 )
 #req(
   "REQ-TRAIN-14",
@@ -114,19 +114,19 @@
 
 #req(
   "REQ-WORK-01",
-  [Máy huấn luyện từ xa *kéo* việc: nó chỉ mở kết nối đi ra (tới API và kho đối tượng), không cần cổng vào, và không có kết nối cơ sở dữ liệu. Mọi thay đổi trạng thái của lần chạy vẫn do máy chủ ghi, qua cùng nơi ghi sự kiện mà huấn luyện cục bộ dùng.],
+  [Máy huấn luyện từ xa chủ động *lấy* việc (pull): máy chỉ mở kết nối ra ngoài (tới API và kho đối tượng), không cần mở cổng nhận kết nối và không kết nối tới cơ sở dữ liệu. Mọi thay đổi trạng thái của lần chạy vẫn do máy chủ ghi, thông qua cùng bộ ghi sự kiện mà việc huấn luyện cục bộ sử dụng.],
 )
 #req(
   "REQ-WORK-02",
-  [Máy huấn luyện từ xa xác thực bằng token `thwk_...`, chỉ lưu băm ở máy chủ, hiển thị một lần khi đăng ký. Lời gọi nhận việc khai báo các backend máy huấn luyện từ xa huấn luyện được và phiên bản giao thức; phiên bản khác với máy chủ bị từ chối kèm thông báo cần nâng cấp.],
+  [Máy huấn luyện từ xa xác thực bằng token `thwk_...`, máy chủ chỉ lưu giá trị băm, và token chỉ hiển thị một lần khi đăng ký. Yêu cầu nhận việc khai báo các backend mà máy huấn luyện được và phiên bản giao thức; phiên bản khác với máy chủ bị từ chối kèm thông báo cần nâng cấp.],
 )
 #req(
   "REQ-WORK-03",
-  [Định tuyến tự động: một lần chạy mới được *giữ lại* cho máy huấn luyện từ xa tối đa 20 giây nếu có một máy huấn luyện từ xa đang bật, chưa bị thu hồi, vừa liên lạc trong 30 giây, huấn luyện được backend của lần chạy và đang rảnh; quá hạn đó, hoặc không có máy huấn luyện từ xa như vậy, máy chủ tự huấn luyện. Khi không đăng ký máy huấn luyện từ xa nào, hành vi giống hệt hệ thống không có tính năng này.],
+  [Định tuyến tự động: một lần chạy mới được *giữ lại* cho máy huấn luyện từ xa tối đa 20 giây nếu có một máy huấn luyện từ xa đang bật, chưa bị thu hồi, đã liên lạc trong vòng 30 giây gần nhất, huấn luyện được backend của lần chạy và đang rảnh; quá hạn đó, hoặc không có máy huấn luyện từ xa như vậy, máy chủ tự huấn luyện. Khi không đăng ký máy huấn luyện từ xa nào, hành vi giống hệt hệ thống không có tính năng này.],
 )
 #req(
   "REQ-WORK-04",
-  [Một máy huấn luyện từ xa chạy mỗi lúc một lần huấn luyện. Nhận việc là cùng phép cập nhật có điều kiện như máy chủ dùng, nên một lần chạy không bao giờ được giao cho hai bên.],
+  [Một máy huấn luyện từ xa chạy mỗi lúc một lần huấn luyện. Việc nhận việc dùng cùng phép cập nhật có điều kiện như máy chủ, nên một lần chạy không bao giờ được giao cho hai bên.],
 )
 #req(
   "REQ-WORK-05",
@@ -134,7 +134,7 @@
 )
 #req(
   "REQ-WORK-06",
-  [Máy huấn luyện từ xa gửi chỉ số theo lô kèm heartbeat; câu trả lời cho biết lần chạy đã bị hủy hoặc đã kết thúc để máy huấn luyện từ xa dừng. Sự kiện tới sau khi lần chạy đã kết thúc bị bỏ. Khi máy báo kết quả cuối, máy chủ chỉ trả lời thành công sau khi trạng thái cuối đã được commit; nếu không ghi được, máy chủ trả 503 để máy gửi lại. Máy huấn luyện từ xa chỉ thao tác được trên lần chạy mà chính nó đang giữ.],
+  [Máy huấn luyện từ xa gửi chỉ số theo lô kèm heartbeat; phản hồi cho biết lần chạy đã bị hủy hoặc đã kết thúc để máy huấn luyện từ xa dừng. Sự kiện đến sau khi lần chạy đã kết thúc bị bỏ qua. Khi máy báo kết quả cuối, máy chủ chỉ phản hồi thành công sau khi trạng thái cuối đã được commit; nếu không ghi được, máy chủ trả về mã 503 để máy gửi lại. Máy huấn luyện từ xa chỉ thao tác được trên lần chạy mà chính nó đang giữ.],
 )
 #req(
   "REQ-WORK-07",
@@ -158,7 +158,7 @@
   ],
   alt: [
 - 2a. Mất kết nối: trình duyệt kết nối lại và nhận lại các sự kiện bị lỡ, không trùng không thiếu; nếu phiên đã hết hạn, giao diện làm mới phiên rồi mới kết nối lại.
-- 3a. Bản chụp không có tập kiểm thử hay kiểm định: hệ thống đánh giá trên dữ liệu huấn luyện, đánh dấu "(train)" và không xếp hạng lần chạy là tốt nhất.
+- 3a. Bản chụp không có tập kiểm thử hay kiểm định: hệ thống đánh giá trên dữ liệu huấn luyện, đánh dấu "(train)" và không xét lần chạy đó là lần chạy tốt nhất.
   ],
 )
 
@@ -166,11 +166,11 @@
 
 #req(
   "REQ-EVAL-01",
-  [Mỗi thay đổi trạng thái và mỗi chỉ số theo epoch (tập, tên chỉ số, giá trị hữu hạn) được ghi thành một sự kiện có số thứ tự và được đẩy ngay tới trình duyệt. Khi trình duyệt kết nối lại, người dùng nhận lại đúng phần đã bỏ lỡ, không mất và không trùng, miễn là tiến trình máy chủ vẫn đang hoạt động (sự kiện đã giao cho nơi ghi nhưng chưa commit mất khi tiến trình bị dừng đột ngột); các sự kiện quá 7 ngày sẽ được tự động xóa dọn.],
+  [Mỗi thay đổi trạng thái và mỗi chỉ số theo epoch (tập, tên chỉ số, giá trị hữu hạn) được ghi thành một sự kiện có số thứ tự và được đẩy ngay tới trình duyệt. Khi trình duyệt kết nối lại, người dùng nhận lại đúng phần đã bỏ lỡ, không mất và không trùng, miễn là tiến trình máy chủ vẫn đang hoạt động (sự kiện đã chuyển cho bộ ghi nhưng chưa commit sẽ mất nếu tiến trình dừng đột ngột); các sự kiện cũ hơn 7 ngày được tự động xóa.],
 )
 #req(
   "REQ-EVAL-02",
-  [Một thay đổi trạng thái đến muộn không bao giờ khôi phục sai lệch trạng thái của lần chạy đã kết thúc (đã thành công, lỗi hoặc đã hủy): thay đổi đó bị bỏ và không sinh sự kiện.],
+  [Một thay đổi trạng thái đến muộn không bao giờ làm thay đổi trạng thái của lần chạy đã kết thúc (đã thành công, lỗi hoặc đã hủy): thay đổi đó bị bỏ qua và không sinh sự kiện.],
 )
 #req(
   "REQ-EVAL-03",
@@ -178,7 +178,7 @@
 )
 #req(
   "REQ-EVAL-04",
-  [Sau khi huấn luyện xong, hệ thống đánh giá trên tập kiểm thử (nếu rỗng thì tập kiểm định, nếu vẫn rỗng thì toàn bộ dữ liệu) và lưu báo cáo cùng toàn bộ dự đoán. Với tác vụ phân loại, báo cáo trình bày độ chính xác, điểm F1 trung bình không trọng số giữa các lớp (macro-F1), điểm F1 và số mẫu của từng lớp. Báo cáo chỉ hiển thị ma trận nhầm lẫn khi số lớp không quá lớn. Với hồi quy: MAE, RMSE, R². Với phát hiện đối tượng: mAP50, mAP50-95, precision, recall và chỉ số theo từng lớp. Với gán thẻ cho từ: các chỉ số tính theo từ và, khi các thẻ theo dạng BIO, precision, recall và F1 theo thực thể. Với tác vụ sinh văn bản: khớp chính xác, F1 theo token, ROUGE-1/2/L, mất mát và perplexity trên tối đa 200 dòng đầu của tập được đánh giá. Với phân cụm: hệ số silhouette (trên tối đa 2.000 dòng lấy mẫu bằng hạt giống cố định), chỉ số Davies-Bouldin, chỉ số Calinski-Harabasz, quán tính trên mỗi dòng và kích thước từng cụm. Với phát hiện bất thường: tỉ lệ dòng bị đánh dấu bất thường và điểm bất thường trung bình; khi tập được đánh giá có dòng đã gán nhãn thì thêm ROC AUC, độ chính xác trung bình (average precision) và precision, recall, F1 tại ngưỡng. Báo cáo của hai tác vụ không giám sát không có ma trận nhầm lẫn hay danh sách mẫu sai. Lỗi khi đánh giá được ghi lại nhưng *không* làm lỗi lần huấn luyện.],
+  [Sau khi huấn luyện xong, hệ thống đánh giá trên tập kiểm thử (nếu rỗng thì tập kiểm định, nếu vẫn rỗng thì toàn bộ dữ liệu) và lưu báo cáo cùng toàn bộ dự đoán. Với tác vụ phân loại, báo cáo trình bày độ chính xác, điểm F1 trung bình không trọng số giữa các lớp (macro-F1), điểm F1 và số mẫu của từng lớp. Báo cáo chỉ hiển thị ma trận nhầm lẫn khi số lớp không quá lớn. Với hồi quy: MAE, RMSE, R². Với phát hiện đối tượng: mAP50, mAP50-95, precision, recall và chỉ số theo từng lớp. Với gán thẻ cho từ: các chỉ số tính theo từ và, khi các thẻ theo dạng BIO, precision, recall và F1 theo thực thể. Với tác vụ sinh văn bản: khớp chính xác, F1 theo token, ROUGE-1/2/L, mất mát và perplexity trên tối đa 200 dòng đầu của tập được đánh giá. Với phân cụm: hệ số silhouette (trên tối đa 2.000 dòng lấy mẫu bằng hạt giống cố định), chỉ số Davies-Bouldin, chỉ số Calinski-Harabasz, quán tính trên mỗi dòng và kích thước từng cụm. Với phát hiện bất thường: tỉ lệ dòng bị đánh dấu bất thường và điểm bất thường trung bình; khi tập được đánh giá có dòng đã gán nhãn thì thêm ROC AUC, độ chính xác trung bình (average precision) và precision, recall, F1 tại ngưỡng. Báo cáo của hai tác vụ không giám sát không có ma trận nhầm lẫn hay danh sách mẫu sai. Lỗi khi đánh giá được ghi lại nhưng *không* khiến lần huấn luyện bị đánh dấu lỗi.],
 )
 #req(
   "REQ-EVAL-05",
@@ -186,12 +186,12 @@
 )
 #req(
   "REQ-EVAL-06",
-  [So sánh một số lần chạy của dự án: biểu đồ chồng một chỉ số theo epoch của các lần chạy, và bảng trạng thái, điểm đánh giá, siêu tham số ban đầu của từng lần. Xem cấu hình của một lần chạy và tạo lần chạy mới từ cấu hình đó (biểu mẫu được điền sẵn).],
+  [So sánh một số lần chạy của dự án: biểu đồ một chỉ số theo epoch của các lần chạy trên cùng một hệ trục, và bảng trạng thái, điểm đánh giá, siêu tham số ban đầu của từng lần. Xem cấu hình của một lần chạy và tạo lần chạy mới từ cấu hình đó (biểu mẫu được điền sẵn).],
 )
 
 #req(
   "REQ-EVAL-07",
-  [Mỗi lần chạy có một *điểm đánh giá* chọn theo báo cáo của nó: độ chính xác với bộ phân loại, mAP50 với bộ phát hiện, R² (rồi RMSE, MAE) với bộ hồi quy, F1 theo thực thể với bộ gán thẻ có thẻ BIO, ROC AUC với bộ phát hiện bất thường được chấm bằng nhãn (không có nhãn thì không có điểm đại diện), ROUGE-L với tác vụ sinh văn bản, hệ số silhouette với phân cụm; kèm tên hiển thị và chiều "cao hơn là tốt hơn". Danh sách lần chạy, dấu "lần chạy tốt nhất", trang tổng quan và trang so sánh dùng điểm này, không mặc định là độ chính xác. Mỗi chỉ số có thể dùng làm chỉ số đánh giá đại diện tương ứng với một plugin (một lớp cho mỗi khóa trong khối `overall`, kèm thứ tự ưu tiên): chỉ số đầu tiên theo thứ tự ưu tiên xuất hiện trong báo cáo sẽ được chọn làm đại diện, và thêm một chỉ số mới là thêm một lớp, vì giao diện đọc nhãn hiển thị và hướng tối ưu (cao hơn hay thấp hơn là tốt hơn) trực tiếp từ định nghĩa chỉ số.],
+  [Mỗi lần chạy có một *điểm đánh giá* chọn theo báo cáo của nó: độ chính xác với bộ phân loại, mAP50 với bộ phát hiện, R² (rồi RMSE, MAE) với bộ hồi quy, F1 theo thực thể với bộ gán thẻ có thẻ BIO, ROC AUC với bộ phát hiện bất thường được chấm bằng nhãn (không có nhãn thì không có điểm đại diện), ROUGE-L với tác vụ sinh văn bản, hệ số silhouette với phân cụm; kèm tên hiển thị và chiều tối ưu ("cao hơn là tốt hơn" hay ngược lại). Danh sách lần chạy, dấu "lần chạy tốt nhất", trang tổng quan và trang so sánh dùng điểm này, không mặc định là độ chính xác. Mỗi chỉ số có thể dùng làm chỉ số đánh giá đại diện tương ứng với một plugin (một lớp cho mỗi khóa trong khối `overall`, kèm thứ tự ưu tiên): chỉ số đầu tiên theo thứ tự ưu tiên xuất hiện trong báo cáo sẽ được chọn làm đại diện, và muốn thêm một chỉ số mới chỉ cần thêm một lớp, vì giao diện đọc nhãn hiển thị và hướng tối ưu (cao hơn hay thấp hơn là tốt hơn) trực tiếp từ định nghĩa chỉ số.],
 )
 #req(
   "REQ-EVAL-08",
@@ -224,7 +224,7 @@
 
 #req(
   "REQ-INFER-01",
-  [Dự đoán một mẫu: đầu vào theo tác vụ: một tệp ảnh hoặc âm thanh (đúng loại nội dung, tối đa 25 MB) hoặc video (tối đa 100 MB), các trường văn bản bắt buộc không rỗng, hoặc một bản ghi dạng bảng (giá trị chuỗi hoặc số). Đầu vào sai trả 422 kèm lý do.],
+  [Dự đoán một mẫu: đầu vào theo tác vụ: một tệp ảnh hoặc âm thanh (đúng loại nội dung, tối đa 25 MB) hoặc video (tối đa 100 MB), các trường văn bản bắt buộc không rỗng, hoặc một bản ghi dạng bảng (giá trị chuỗi hoặc số). Đầu vào sai trả về mã 422 kèm lý do.],
 )
 #req(
   "REQ-INFER-02",
@@ -234,10 +234,10 @@
   "REQ-INFER-03",
   [Dự đoán hàng loạt: nhận tệp CSV (tối đa 10.000 dòng) cho tác vụ văn bản và dạng bảng, trả về chính các dòng đã tải lên (giá trị trước tiền xử lý) kèm các cột dự đoán, số dòng trong tiêu đề `X-Row-Count` và các thao tác tiền xử lý đã áp dụng trong tiêu đề `X-Preprocessing`.],
 )
-#req("REQ-INFER-04", [Chỉ lần huấn luyện đã thành công mới dùng để suy luận (nếu không trả 409).])
+#req("REQ-INFER-04", [Chỉ lần huấn luyện đã thành công mới được dùng để suy luận (ngược lại, hệ thống trả về mã 409).])
 #req(
   "REQ-INFER-05",
-  [Tối đa 2 lượt suy luận chạy đồng thời. Yêu cầu không có chỗ trong 1 giây trả 503 kèm `Retry-After: 5`; yêu cầu chạy quá 600 giây trả 504. Lỗi nội bộ chỉ trả thông báo chung, chi tiết (đường dẫn, khóa) chỉ ghi vào nhật ký máy chủ.],
+  [Tối đa 2 lượt suy luận chạy đồng thời. Yêu cầu không có lượt trống trong vòng 1 giây nhận mã 503 kèm `Retry-After: 5`; yêu cầu chạy quá 600 giây nhận mã 504. Lỗi nội bộ chỉ trả về thông báo chung, chi tiết (đường dẫn, khóa) chỉ ghi vào nhật ký máy chủ.],
 )
 #req(
   "REQ-INFER-06",
@@ -245,11 +245,11 @@
 )
 #req(
   "REQ-INFER-07",
-  [Dự đoán trên giao diện và dự đoán qua API dùng khóa đi qua cùng một xử lý, nên cho cùng kết quả và cùng cách kiểm tra đầu vào.],
+  [Dự đoán trên giao diện và dự đoán qua API dùng khóa dùng chung một hàm xử lý, nên cho cùng kết quả và cùng cách kiểm tra đầu vào.],
 )
 #req(
   "REQ-INFER-08",
-  [Khi bản chụp mà lần chạy đã dùng có thao tác tiền xử lý, hệ thống áp dụng lại các thao tác của *tập huấn luyện*, theo đúng thứ tự và với đúng giá trị đã học khi dựng bản chụp, cho mọi đầu vào của cả hai API trước khi đưa vào mô hình; tệp được giải mã, biến đổi và mã hóa lại như khi dựng bản chụp. Phản hồi nêu các thao tác đã áp dụng (trường `preprocessing`), và thẻ "Try", "Use & share" cho người dùng biết cần đưa vào dữ liệu thô.],
+  [Khi bản chụp mà lần chạy đã dùng có thao tác tiền xử lý, hệ thống áp dụng lại các thao tác của *tập huấn luyện*, theo đúng thứ tự và với đúng giá trị đã học khi xây dựng bản chụp, cho mọi đầu vào của cả hai API trước khi đưa vào mô hình; tệp được giải mã, biến đổi và mã hóa lại như khi xây dựng bản chụp. Phản hồi nêu các thao tác đã áp dụng (trường `preprocessing`), và thẻ "Try", "Use & share" cho người dùng biết cần đưa vào dữ liệu thô.],
 )
 
 ==== Xuất mô hình
@@ -259,18 +259,18 @@
   [Xuất mô hình],
   [Người dùng],
   [Bắt buộc],
-  [Đưa mô hình ra khỏi nền tảng dưới dạng dùng được ngay: ONNX, bộ mã nguồn máy khách, ứng dụng PWA hoặc Flutter, thư mục Hugging Face; hoặc chia sẻ mô hình thành một ứng dụng mở được từ đường dẫn công khai, cho người dùng cuối không tự cài đặt gì.],
+  [Đưa mô hình ra khỏi nền tảng dưới dạng dùng được ngay: ONNX, bộ mã nguồn máy khách, ứng dụng PWA hoặc Flutter, thư mục Hugging Face; hoặc chia sẻ mô hình dưới dạng một ứng dụng mở bằng đường dẫn công khai, để người dùng cuối sử dụng mà không phải cài đặt gì.],
   [Association: Người dùng. Include: Tạo mẫu chuẩn để tự kiểm chứng. Extend, Generalization: không có.],
   [
 + Người dùng mở thẻ "Use & share" của một lần chạy đã thành công.
 + Người dùng chọn một định dạng xuất trong danh sách các định dạng phù hợp với lần chạy.
-+ Hệ thống xếp việc xuất và trả về ngay; bộ điều phối chuyển đổi mô hình, đóng gói kèm `preprocessing.json`, mẫu chuẩn và mã máy khách.
++ Hệ thống đưa việc xuất vào hàng đợi và phản hồi ngay; bộ điều phối chuyển đổi mô hình, đóng gói kèm `preprocessing.json`, mẫu chuẩn và mã máy khách.
 + Khi bản xuất sẵn sàng, người dùng tải gói về.
   ],
   alt: [
-- 3a. Chuyển đổi lỗi: bản xuất chuyển trạng thái lỗi kèm thông điệp; quản trị viên có thể xếp lại.
-- 2a. Bản chụp có tiền xử lý: thẻ xuất cho biết gói mang theo các thao tác đó và máy khách sinh sẵn áp dụng lại chúng.
-- 2b. Chia sẻ thành ứng dụng: người dùng xác nhận lời cảnh báo rằng ai có đường dẫn đều lấy được mô hình; hệ thống dựng bản xuất PWA nếu chưa có và trả về đường dẫn công khai cùng mã QR. Người dùng có thể thay đường dẫn hoặc ngừng chia sẻ bất cứ lúc nào.
+- 3a. Chuyển đổi lỗi: bản xuất chuyển trạng thái lỗi kèm thông điệp; quản trị viên có thể đưa nó trở lại hàng đợi.
+- 2a. Bản chụp có tiền xử lý: thẻ "Use & share" cho biết gói mang theo các thao tác đó và máy khách sinh sẵn áp dụng lại chúng.
+- 2b. Chia sẻ dưới dạng ứng dụng: người dùng xác nhận lời cảnh báo rằng bất kỳ ai có đường dẫn cũng tải được mô hình; hệ thống tạo bản xuất PWA nếu chưa có, rồi trả về đường dẫn công khai kèm mã QR. Người dùng có thể đổi sang đường dẫn mới hoặc ngừng chia sẻ bất cứ lúc nào.
   ],
 )
 
@@ -278,7 +278,7 @@
 
 #req(
   "REQ-EXP-01",
-  [Liệt kê các định dạng xuất phù hợp với lần chạy: phù hợp với tác vụ, backend của lần chạy thực sự tạo ra được loại tệp mô hình mà định dạng cần, và đang được bật. Định dạng có thể kèm lưu ý hiển thị cạnh lựa chọn. Devkit và ứng dụng chỉ được liệt kê cho loại máy khách mà chúng cài đặt: tất cả cài đặt phân loại, hồi quy và phát hiện đối tượng (kể cả ảnh, âm thanh, văn bản và dạng bảng), phân cụm và phát hiện bất thường, riêng devkit Python cài đặt thêm video; với các trường hợp còn lại chỉ có gói Mô hình.],
+  [Liệt kê các định dạng xuất phù hợp với lần chạy: phù hợp với tác vụ, backend của lần chạy thực sự tạo ra được loại tệp mô hình mà định dạng cần, và đang được bật. Định dạng có thể kèm lưu ý hiển thị cạnh lựa chọn. Devkit và ứng dụng chỉ được liệt kê cho loại mô hình mà chúng hỗ trợ: tất cả đều hỗ trợ phân loại, hồi quy và phát hiện đối tượng (kể cả ảnh, âm thanh, văn bản và dạng bảng), phân cụm và phát hiện bất thường, riêng devkit Python hỗ trợ thêm video; với các trường hợp còn lại chỉ có gói Mô hình.],
 )
 #req(
   "REQ-EXP-02",
@@ -286,11 +286,11 @@
 )
 #req(
   "REQ-EXP-03",
-  [Tạo bản xuất cho lần chạy đã thành công (409 nếu chưa). Trạng thái: chờ, đang chuyển đổi, đang đóng gói, sẵn sàng hoặc lỗi. Việc chuyển đổi mô hình chỉ làm một lần cho mỗi loại tệp mô hình của mỗi lần chạy; các bản xuất khác định dạng dùng lại.],
+  [Tạo bản xuất cho lần chạy đã thành công (nếu chưa, hệ thống trả về mã 409). Trạng thái: chờ, đang chuyển đổi, đang đóng gói, sẵn sàng hoặc lỗi. Việc chuyển đổi mô hình chỉ thực hiện một lần cho mỗi loại tệp mô hình của mỗi lần chạy; các bản xuất ở định dạng khác dùng lại kết quả này.],
 )
 #req(
   "REQ-EXP-04",
-  [Sau khi chuyển đổi, hệ thống chạy một dòng thật của tập kiểm thử qua mô hình và lưu đầu vào cùng dự đoán thành *mẫu chuẩn* (`expected.json`). Khi bản chụp có tiền xử lý, đầu vào của mẫu chuẩn là mẫu gốc *trước* tiền xử lý và được đưa qua cùng cơ chế áp dụng lại như một yêu cầu suy luận; mẫu chuẩn tạo từ đầu vào đã tiền xử lý được tạo lại hoặc không được đưa vào gói.],
+  [Sau khi chuyển đổi, hệ thống cho mô hình dự đoán một dòng thật của tập kiểm thử và lưu đầu vào cùng dự đoán thành *mẫu chuẩn* (`expected.json`). Khi bản chụp có tiền xử lý, đầu vào của mẫu chuẩn là mẫu gốc *trước* tiền xử lý và được đưa qua cùng cơ chế áp dụng lại như một yêu cầu suy luận; mẫu chuẩn tạo từ đầu vào đã tiền xử lý được tạo lại hoặc không được đưa vào gói.],
 )
 #req(
   "REQ-EXP-05",
@@ -298,25 +298,25 @@
 )
 #req(
   "REQ-EXP-06",
-  [Gói Mô hình gồm tệp mô hình, `preprocessing.json` (tham số tiền xử lý chính xác của lúc huấn luyện), `labels.txt` (với phân loại) và hướng dẫn; tiền xử lý của bản chụp (nếu có) nằm trong khóa `datasetPreprocessing` của `preprocessing.json`; gói `hf_model` gồm thư mục mô hình Hugging Face, `preprocessing.json` (bố cục lời nhắc, cách cắt và giải mã tham lam), một máy khách Python, ví dụ và tập lệnh `verify`. Gói Devkit thêm mã nguồn máy khách, ví dụ, tập lệnh `verify`, mẫu chuẩn và mẫu đầu vào; devkit chỉ chứa mã nguồn, không bao gồm tệp cấu hình dự án hay tệp biên dịch (build files); hướng dẫn nêu các thư viện cần thêm. Gói Ứng dụng là ứng dụng chạy sẵn (PWA hoặc Flutter) có chức năng tự kiểm tra tích hợp.],
+  [Gói Mô hình gồm tệp mô hình, `preprocessing.json` (đúng các tham số tiền xử lý đã dùng khi huấn luyện), `labels.txt` (với phân loại) và hướng dẫn; tiền xử lý của bản chụp (nếu có) nằm trong khóa `datasetPreprocessing` của `preprocessing.json`; gói `hf_model` gồm thư mục mô hình Hugging Face, `preprocessing.json` (bố cục lời nhắc, cách cắt và giải mã tham lam), một máy khách Python, ví dụ và tập lệnh `verify`. Gói Devkit thêm mã nguồn máy khách, ví dụ, tập lệnh `verify`, mẫu chuẩn và mẫu đầu vào; devkit chỉ chứa mã nguồn, không bao gồm tệp cấu hình dự án hay tệp biên dịch (build files); hướng dẫn nêu các thư viện cần thêm. Gói Ứng dụng là ứng dụng chạy sẵn (PWA hoặc Flutter) có chức năng tự kiểm tra tích hợp.],
 )
 #req(
   "REQ-EXP-07",
-  [Danh sách lớp của mọi bản xuất (`preprocessing.json`, `labels.txt`, mẫu chuẩn) lấy từ chính mô hình đã huấn luyện, theo đúng thứ tự lớp mà mô hình đã học, tuyệt đối không từ danh sách lớp hiện tại của dự án (danh sách này có thể đã đổi, và không cho biết thứ tự lớp của mô hình).],
+  [Danh sách lớp của mọi bản xuất (`preprocessing.json`, `labels.txt`, mẫu chuẩn) lấy từ chính mô hình đã huấn luyện, theo đúng thứ tự lớp mà mô hình đã học, tuyệt đối không lấy từ danh sách lớp hiện tại của dự án (danh sách này có thể đã đổi, và không cho biết thứ tự lớp của mô hình).],
 )
 #req(
   "REQ-EXP-08",
-  [Máy khách trong devkit và ứng dụng cài đặt lại tiền xử lý cho ảnh, âm thanh (phổ log-mel), văn bản (mã số của từ), dữ liệu dạng bảng và gán thẻ cho từ, cùng hậu xử lý của phát hiện đối tượng (lọc theo độ tin cậy, loại hộp chồng lấn, quy đổi ngược tọa độ sau biến đổi letterbox). Với kiểu đầu vào mà một máy khách không cài đặt (video ngoài devkit Python, bộ tách từ của Hugging Face ngoài devkit Python), máy khách báo lỗi rõ ràng thay vì cho dự đoán sai âm thầm, còn `preprocessing.json` vẫn giữ đủ tham số để người dùng tự cài đặt. Máy khách áp dụng `datasetPreprocessing` trước công thức của mô hình và từ chối công thức hoặc thao tác không biết; thao tác video chỉ được cài đặt ở Python. Mô hình văn bản của scikit-learn nhận nguyên văn bản dưới dạng một chuỗi, nên mọi máy khách gửi thẳng văn bản thô. Máy khách cho phân cụm và phát hiện bất thường đọc loại đầu ra này từ `preprocessing.json` và không áp dụng softmax lên mức gần của các cụm.],
+  [Máy khách trong devkit và ứng dụng cài đặt lại tiền xử lý cho ảnh, âm thanh (phổ log-mel), văn bản (mã số của từ), dữ liệu dạng bảng và gán thẻ cho từ, cùng hậu xử lý của phát hiện đối tượng (lọc theo độ tin cậy, loại hộp chồng lấn, quy đổi ngược tọa độ sau biến đổi letterbox). Với kiểu đầu vào mà một máy khách không cài đặt (video ngoài devkit Python, bộ tách từ của Hugging Face ngoài devkit Python), máy khách báo lỗi rõ ràng thay vì trả về dự đoán sai mà không báo, còn `preprocessing.json` vẫn giữ đủ tham số để người dùng tự cài đặt. Máy khách áp dụng `datasetPreprocessing` trước công thức của mô hình và từ chối công thức hoặc thao tác mà nó không nhận ra; thao tác video chỉ được cài đặt ở Python. Mô hình văn bản của scikit-learn nhận nguyên văn bản dưới dạng một chuỗi, nên mọi máy khách gửi trực tiếp văn bản thô. Máy khách cho phân cụm và phát hiện bất thường đọc loại đầu ra này từ `preprocessing.json` và không áp dụng softmax lên mức gần của các cụm.],
 )
 #req(
   "REQ-EXP-09",
-  [Cách đổi cỡ ảnh là một phần của gói: `preprocessing.json` ghi chế độ (kéo giãn về hình vuông, hoặc co cạnh ngắn rồi cắt giữa như YOLO phân loại). Mọi máy khách sinh sẵn cài đặt cả hai và phải *từ chối* mọi chế độ không được hỗ trợ thay vì âm thầm kéo giãn ảnh.],
+  [Cách đổi cỡ ảnh là một phần của gói: `preprocessing.json` ghi chế độ (kéo giãn về hình vuông, hoặc co cạnh ngắn rồi cắt giữa như YOLO phân loại). Mọi máy khách sinh sẵn cài đặt cả hai và phải *từ chối* mọi chế độ không được hỗ trợ thay vì tự ý kéo giãn ảnh.],
 )
 #req(
   "REQ-EXP-10",
-  [Việc xuất được thử lại tối đa 3 lần, cách nhau 30 giây; khi khởi động lại, bản xuất đang dở được xếp lại (hoặc đánh lỗi nếu hết lượt thử). Mọi chuyển trạng thái cuối là cập nhật có điều kiện nên kết quả đến muộn không ghi đè trạng thái đã được phục hồi.],
+  [Việc xuất được thử lại tối đa 3 lần, cách nhau 30 giây; khi khởi động lại, bản xuất đang dở được đưa trở lại hàng đợi (hoặc bị đánh dấu lỗi nếu hết lượt thử). Mọi lần chuyển sang trạng thái cuối đều là cập nhật có điều kiện, nên kết quả đến muộn không ghi đè trạng thái đã được phục hồi.],
 )
 #req(
   "REQ-EXP-11",
-  [Chủ lần chạy có thể chia sẻ ứng dụng PWA của lần chạy qua một đường dẫn công khai (mỗi lần chạy một đường dẫn, chứa một chuỗi ngẫu nhiên 128 bit); ai có đường dẫn đều mở và cài được ứng dụng mà không cần tài khoản, và việc suy luận vẫn diễn ra trên thiết bị của họ. Ứng dụng được phục vụ từ một origin riêng, không bao giờ từ origin của giao diện nền tảng; ngoài môi trường phát triển, máy chủ chưa cấu hình origin này thì không cho chia sẻ. Chủ lần chạy có thể thay đường dẫn hoặc ngừng chia sẻ: đường dẫn cũ ngừng hoạt động ngay, còn thiết bị đã cài ứng dụng vẫn giữ bản ngoại tuyến. Lần chạy mà ứng dụng PWA không hỗ trợ, hoặc định dạng này bị quản trị viên tắt, không được chia sẻ và giao diện nêu lý do.],
+  [Chủ lần chạy có thể chia sẻ ứng dụng PWA của lần chạy qua một đường dẫn công khai (mỗi lần chạy có một đường dẫn, chứa một chuỗi ngẫu nhiên 128 bit); bất kỳ ai có đường dẫn đều mở và cài đặt được ứng dụng mà không cần tài khoản, và việc suy luận vẫn diễn ra trên thiết bị của người đó. Ứng dụng được phục vụ từ một origin riêng, không bao giờ dùng chung origin với giao diện nền tảng; ngoài môi trường phát triển, nếu máy chủ chưa được cấu hình origin này thì chức năng chia sẻ không khả dụng. Chủ lần chạy có thể đổi sang đường dẫn mới hoặc ngừng chia sẻ: đường dẫn cũ mất hiệu lực ngay lập tức, còn thiết bị đã cài ứng dụng vẫn dùng được bản đã cài khi không có mạng. Lần chạy thuộc loại mô hình mà ứng dụng PWA chưa hỗ trợ, hoặc có định dạng PWA bị quản trị viên tắt, thì không chia sẻ được, và giao diện nêu rõ lý do.],
 )

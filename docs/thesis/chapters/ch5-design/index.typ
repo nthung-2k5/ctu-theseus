@@ -4,7 +4,7 @@
 
 = Thiết kế và cài đặt giải pháp <ch:design>
 
-Chương này trình bày thiết kế và cài đặt của #meta.product theo thứ tự từ người dùng vào trong: các nguyên lý và quyết định thiết kế (@ch:principles); thiết kế giao diện không cần mã, tức cách người dùng đi hết quy trình mà không viết mã (@sec:nocode-design); tổng quan hệ thống; kiến trúc plugin, cơ chế giúp giao diện đó luôn đi theo những gì nền tảng hỗ trợ (@sec:plugin-arch); kiến trúc hệ thống (@sec:architecture); thiết kế hai đường triển khai mô hình (@sec:serving-design); thiết kế dữ liệu (@sec:data-design); thiết kế theo chức năng (@sec:fn-summary) và cài đặt (@ch:implementation). Từ điển dữ liệu đầy đủ nằm ở @app:dictionary.
+Chương này trình bày thiết kế và cài đặt của #meta.product theo thứ tự từ phía người dùng đi vào bên trong hệ thống: các nguyên lý và quyết định thiết kế (@ch:principles); thiết kế giao diện không cần mã, tức cách người dùng thực hiện trọn quy trình mà không viết mã (@sec:nocode-design); tổng quan hệ thống; kiến trúc plugin, cơ chế giúp giao diện đó luôn khớp với những gì nền tảng hỗ trợ (@sec:plugin-arch); kiến trúc hệ thống (@sec:architecture); thiết kế hai cách triển khai mô hình (@sec:serving-design); thiết kế dữ liệu (@sec:data-design); thiết kế theo chức năng (@sec:fn-summary) và cài đặt (@ch:implementation). Từ điển dữ liệu đầy đủ nằm ở @app:dictionary.
 
 #include "../ch3-principles.typ"
 #include "nocode.typ"
@@ -15,11 +15,11 @@ Chương này trình bày thiết kế và cài đặt của #meta.product theo 
 
 *Ba tầng, một tiến trình backend:*
 
-- *Tầng trình bày:* ứng dụng một trang bằng React, chỉ giao tiếp với backend qua HTTP, bằng mã gọi API sinh tự động từ đặc tả OpenAPI. Các biểu mẫu cấu hình được dựng từ mô tả plugin mà backend trả về (@sec:nocode-forms).
+- *Tầng trình bày:* ứng dụng một trang bằng React, chỉ giao tiếp với backend qua HTTP, bằng mã gọi API sinh tự động từ đặc tả OpenAPI. Các biểu mẫu cấu hình được tạo từ mô tả plugin mà backend trả về (@sec:nocode-forms).
 - *Tầng nghiệp vụ:* một dịch vụ FastAPI chứa các router, các dịch vụ miền, bộ điều phối công việc nền, bộ ghi sự kiện và các plugin. Huấn luyện, xuất và suy luận chạy trong tiến trình này trên các nhóm luồng riêng; riêng huấn luyện còn có thể chạy trên máy huấn luyện từ xa.
 - *Tầng dữ liệu:* PostgreSQL cho dữ liệu có cấu trúc (kiêm hàng đợi công việc và nhật ký sự kiện) và một kho đối tượng tương thích S3 cho các tệp lớn.
 
-*Cấu trúc triển khai:* Khi phát triển, toàn bộ các thành phần được khởi chạy bằng .NET Aspire; reverse proxy YARP đặt giao diện và API dưới cùng một nguồn gốc (origin), nhờ đó không cần cấu hình CORS và cookie phiên đăng nhập được dùng chung (@fig:deploy). Máy huấn luyện từ xa chỉ nói chuyện với API và đọc, ghi trực tiếp vào kho đối tượng; trình duyệt tải tệp lên và xuống kho đối tượng qua URL có chữ ký tạm thời. Bản triển khai sản xuất thay Aspire và YARP bằng Docker Compose và máy chủ web Caddy (@ch:implementation).
+*Cấu trúc triển khai:* Khi phát triển, toàn bộ các thành phần được khởi chạy bằng .NET Aspire; reverse proxy YARP đặt giao diện và API dưới cùng một nguồn gốc (origin), nhờ đó không cần cấu hình CORS và cookie phiên đăng nhập được dùng chung (@fig:deploy). Máy huấn luyện từ xa chỉ giao tiếp với API và đọc, ghi trực tiếp vào kho đối tượng; trình duyệt tải tệp lên và xuống kho đối tượng qua URL có chữ ký tạm thời. Bản triển khai sản xuất thay Aspire và YARP bằng Docker Compose và máy chủ web Caddy (@ch:implementation).
 
 #fig-deployment() <fig:deploy>
 
@@ -50,7 +50,7 @@ Chương này trình bày thiết kế và cài đặt của #meta.product theo 
   ([], [Cấu trúc hiện thực], [Mục]),
   (
     [N1],
-    [Bộ chọn tác vụ dựng từ bảng đăng ký tác vụ; biểu mẫu dựng từ mô tả siêu tham số của backend; mô hình và giá trị mặc định chọn sẵn; thiết lập nâng cao ẩn sau một nút; kiểm tra và biên dịch thử trước khi xếp hàng; chỉ số đại diện theo tác vụ, điểm tính trên dữ liệu huấn luyện không được xếp hạng; tiền xử lý của bản chụp được áp dụng lại tự động và được thông báo ở trang thử, trang xuất],
+    [Bộ chọn tác vụ tạo từ bảng đăng ký tác vụ; biểu mẫu tạo từ mô tả siêu tham số của backend; mô hình và giá trị mặc định được chọn sẵn; thiết lập nâng cao ẩn sau một nút; kiểm tra và biên dịch thử trước khi đưa vào hàng đợi; chỉ số đại diện theo tác vụ, điểm tính trên dữ liệu huấn luyện không được dùng để xếp hạng; tiền xử lý của bản chụp được áp dụng lại tự động và được thông báo ở trang thử, trang xuất],
     [@sec:nocode-design; @sec:serving-design],
     [N2],
     [Bản nháp và bản chụp trong cùng bảng; khóa ngoại cấm xóa từ thành viên bản chụp tới mẫu; mẫu dẫn xuất là dòng thật trỏ về mẫu gốc; hạt giống băm từ (cấu hình tăng cường, mẫu gốc, thứ tự)],
@@ -59,7 +59,7 @@ Chương này trình bày thiết kế và cài đặt của #meta.product theo 
     [Trường nhãn của mô hình đã nạp trong hợp đồng backend; tệp tên lớp trong kết quả huấn luyện; công thức tiền xử lý lưu cùng bản chụp; mẫu chuẩn trong gói xuất],
     [@sec:arch-decomp; @sec:serving-design; @sec:fn-export],
     [N4],
-    [Tác vụ và tám họ plugin khác tự đăng ký; bộ chọn và biểu mẫu dựng từ mô tả của plugin, máy chủ kiểm tra lại bằng cùng mô tả; thiết lập bật/tắt là bộ lọc; định danh plugin được lưu dưới dạng chuỗi; phân tầng import được kiểm thử; bảng đăng ký tác vụ và hợp đồng API sinh từ mã],
+    [Tác vụ và tám họ plugin khác tự đăng ký; bộ chọn và biểu mẫu tạo từ mô tả của plugin, máy chủ kiểm tra lại bằng cùng mô tả; thiết lập bật/tắt là bộ lọc; định danh plugin được lưu dưới dạng chuỗi; phân tầng import được kiểm thử; bảng đăng ký tác vụ và hợp đồng API sinh từ mã],
     [@sec:plugin-arch; @sec:data-design; @ch:implementation],
   ),
 ) <tab:principle-to-design>

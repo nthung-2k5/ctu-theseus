@@ -68,11 +68,11 @@ Bộ kiểm thử gồm #total.files tệp với #(total.passed + total.failed +
   ),
 ) <tab:results-by-group>
 
-Trong số đó, `test_layering.py` kiểm tra quy tắc phân tầng import (@tab:layers), trong đó plugin không được chạm cơ sở dữ liệu hay lớp HTTP, trên toàn bộ mã máy chủ: #e4b.layering.violations vi phạm trên #e4b.layering.importSites câu lệnh import giữa các tầng (#e4b.layering.strictLayers tầng giới hạn chặt, #e4b.layering.looseLayers tầng chỉ cấm import ngược).
+Trong số đó, `test_layering.py` kiểm tra quy tắc phân tầng import (@tab:layers), trong đó plugin không được truy cập cơ sở dữ liệu hay tầng HTTP, trên toàn bộ mã máy chủ: #e4b.layering.violations vi phạm trên #e4b.layering.importSites câu lệnh import giữa các tầng (#e4b.layering.strictLayers tầng giới hạn chặt, #e4b.layering.looseLayers tầng chỉ cấm import ngược).
 
 *Trường hợp thất bại:* Lượt chạy được báo cáo không ghi nhận trường hợp kiểm thử nào thất bại. Tuy nhiên, cần lưu ý một hạn chế liên quan đến độ ổn định của bộ kiểm thử: kịch bản kiểm tra phản hồi 503 kèm tiêu đề "`Retry-After`" khi toàn bộ khe xử lý suy luận đang bận (trong `test_inference.py`) cấp cho yêu cầu thứ nhất khoảng đệm 0,1 giây để chiếm khe xử lý trước khi phát yêu cầu thứ hai. Khi máy chủ chịu tải từ tiến trình khác chạy đồng thời, khoảng đệm này có thể không đủ và làm ca kiểm thử thất bại, dù ca này đạt khi máy không chịu tải nào khác. Khi tải cao, thứ tự xử lý hai yêu cầu có thể thay đổi, khiến kết quả kiểm thử thiếu ổn định.
 
-*Các trường hợp bỏ qua:* #total.skipped trường hợp bị bỏ qua, gồm một kiểm thử tải thử bộ dữ liệu đã xuất bằng thư viện `datasets` của Hugging Face (máy kiểm thử không cài thư viện này) và 32 trường hợp kiểm thử khói (29 trong `test_pytorch_smoke.py`, 1 trong `test_video_smoke.py`, 2 trong `test_yolo_smoke.py`) thực hiện huấn luyện thực tế một mô hình cỡ nhỏ xuyên suốt toàn bộ quy trình backend (riêng video và YOLO còn tải trọng số tiền huấn luyện từ Internet). Nhóm kiểm thử này chỉ được kích hoạt khi thiết lập tường minh các biến môi trường `PYTORCH_SMOKE`, `VIDEO_SMOKE` hoặc `YOLO_SMOKE`, nên được bỏ qua trong lượt chạy tiêu chuẩn này. Các kiểm thử chạy mã tiền xử lý của máy khách bằng công cụ của từng ngôn ngữ (bun, dotnet, javac, dart) cũng tự bỏ qua khi máy thiếu công cụ; trên máy kiểm thử chúng đều được chạy.
+*Các trường hợp bỏ qua:* #total.skipped trường hợp bị bỏ qua, gồm một kiểm thử tải thử bộ dữ liệu đã xuất bằng thư viện `datasets` của Hugging Face (máy kiểm thử không cài thư viện này) và 32 trường hợp kiểm thử khói (29 trong `test_pytorch_smoke.py`, 1 trong `test_video_smoke.py`, 2 trong `test_yolo_smoke.py`) huấn luyện thật một mô hình cỡ nhỏ qua toàn bộ quy trình của backend (riêng video và YOLO còn tải trọng số tiền huấn luyện từ Internet). Nhóm kiểm thử này chỉ được kích hoạt khi thiết lập tường minh các biến môi trường `PYTORCH_SMOKE`, `VIDEO_SMOKE` hoặc `YOLO_SMOKE`, nên được bỏ qua trong lượt chạy tiêu chuẩn này. Các kiểm thử chạy mã tiền xử lý của máy khách bằng công cụ của từng ngôn ngữ (bun, dotnet, javac, dart) cũng tự bỏ qua khi máy thiếu công cụ; trên máy kiểm thử chúng đều được chạy.
 
 === Kết quả phía giao diện và kiểm tra tĩnh
 
@@ -83,7 +83,7 @@ Trong số đó, `test_layering.py` kiểm tra quy tắc phân tầng import (@t
   (
     [`bun test` (giao diện)], [187 đạt, 0 không đạt, 608 phép kiểm chứng (assertion), 26 tệp],
     [`tsc --noEmit`], [Không lỗi kiểu],
-    [`bun run build`], [Dựng thành công (11,54 giây)],
+    [`bun run build`], [Biên dịch thành công (11,54 giây)],
     [`export_schema.py --check`], [`openapi.json` và `task_registry.json` khớp với mã],
     [`biome check .`], [255 tệp; 4 lỗi, 33 cảnh báo. Ba lỗi là định dạng của tệp cấu hình (`.vscode/launch.json`, `aspire.config.json`, `tsconfig.apphost.json`); một lỗi `noSvgWithoutTitle` ở biểu tượng `huggingface.svg`],
     [`ruff check`], [Không có lỗi],
@@ -95,7 +95,7 @@ Các phát hiện của Biome đều thuộc loại trình bày và không ảnh
 
 === Kiểm thử đầu cuối tự động và máy khách sinh sẵn <sec:test-e2e>
 
-*Đầu cuối trên trình duyệt.* Ba kịch bản Playwright (`web/e2e/`) thao tác trên giao diện như người dùng, với dịch vụ, PostgreSQL và RustFS thật; mô hình được huấn luyện thật bằng scikit-learn trên CPU. E2E-01 và E2E-02 được chạy ngày #meta.repo-checked trên cùng mã sản phẩm với commit được đánh giá, ở hai môi trường: hệ thống chạy trực tiếp (dịch vụ, cơ sở dữ liệu, kho đối tượng và bản dựng giao diện) và bản triển khai Docker Compose trên Docker Desktop. E2E-03 được chạy ngày 09/12/2026 trên hệ thống chạy trực tiếp, nơi đường dẫn của ứng dụng là cổng riêng của dịch vụ trên `localhost`, khác origin với giao diện.
+*Đầu cuối trên trình duyệt.* Ba kịch bản Playwright (`web/e2e/`) thao tác trên giao diện như người dùng, với dịch vụ, PostgreSQL và RustFS thật; mô hình được huấn luyện thật bằng scikit-learn trên CPU. E2E-01 và E2E-02 được chạy ngày #meta.repo-checked trên cùng mã sản phẩm với commit được đánh giá, ở hai môi trường: hệ thống chạy trực tiếp (dịch vụ, cơ sở dữ liệu, kho đối tượng và bản build giao diện) và bản triển khai Docker Compose trên Docker Desktop. E2E-03 được chạy ngày 09/12/2026 trên hệ thống chạy trực tiếp, trong đó ứng dụng được phục vụ ở một cổng riêng trên `localhost`, nên khác origin với giao diện.
 
 #tbl(
   [Kết quả kiểm thử đầu cuối tự động],
@@ -111,15 +111,15 @@ Các phát hiện của Biome đều thuộc loại trình bày và không ảnh
     [Trực tiếp; Docker Compose],
     [Đạt],
     [E2E-03],
-    [Chia sẻ thành ứng dụng: huấn luyện như E2E-01; ở thẻ "Use & share" chia sẻ và xác nhận; chờ trạng thái Live; kiểm tra đường dẫn khác origin với giao diện; mở đường dẫn trong một thẻ mới và chạy chức năng tự kiểm tra của ứng dụng (kết quả OK); ngừng chia sẻ; đường dẫn cũ trả 404],
+    [Chia sẻ dưới dạng ứng dụng: huấn luyện như E2E-01; chia sẻ ở thẻ "Use & share" và xác nhận; chờ trạng thái Live; kiểm tra đường dẫn khác origin với giao diện; mở đường dẫn trong một thẻ mới và chạy chức năng tự kiểm tra của ứng dụng (kết quả OK); ngừng chia sẻ; đường dẫn cũ trả về mã 404],
     [Trực tiếp],
     [Đạt],
   ),
 ) <tab:test-e2e>
 
-Trên bản triển khai Docker Compose (tên miền `*.localhost`, chứng chỉ tự ký của Caddy), các dịch vụ đạt trạng thái khỏe ở lần khởi động đầu và tập lệnh kiểm tra khói đạt. Cấu hình Caddy cho tên miền ứng dụng được chạy riêng trong image `web` với một thư mục ứng dụng mẫu: tệp của ứng dụng đã giải nén được Caddy trả trực tiếp, thư mục đang giải nén dở bị ẩn (404), đường dẫn chưa có thư mục được chuyển cho dịch vụ, còn tên miền của giao diện không bao giờ trả ứng dụng. Phép thử khôi phục sao lưu hệ thống, xóa một tệp trong kho đối tượng và một dự án trong cơ sở dữ liệu rồi chạy tập lệnh khôi phục: cả hai trở lại và kiểm tra khói vẫn đạt.
+Trên bản triển khai Docker Compose (tên miền `*.localhost`, chứng chỉ tự ký của Caddy), các dịch vụ đều báo sẵn sàng ngay ở lần khởi động đầu và tập lệnh kiểm tra khói đạt. Cấu hình Caddy cho tên miền ứng dụng được thử riêng trên image `web` với một thư mục ứng dụng mẫu: Caddy phục vụ trực tiếp các tệp của ứng dụng đã giải nén, ẩn thư mục đang giải nén dở (trả về mã 404), chuyển tiếp cho dịch vụ những yêu cầu chưa có thư mục, còn tên miền của giao diện không bao giờ trả về ứng dụng. Phép thử khôi phục sao lưu toàn hệ thống, xóa một tệp trong kho đối tượng và một dự án trong cơ sở dữ liệu rồi chạy tập lệnh khôi phục: cả hai được khôi phục và kiểm tra khói vẫn đạt.
 
-*Máy khách sinh sẵn.* Một lượt kiểm thử riêng (dấu `clients` của pytest, `test_client_bundles.py`) dựng gói xuất từ các mô hình nhỏ tạo ngay trong kiểm thử, rồi biên dịch và chạy từng máy khách bằng công cụ của ngôn ngữ đó; đáp án do tiền xử lý của nền tảng cùng ONNX Runtime hoặc scikit-learn tính. Lượt này không nằm trong lượt pytest mặc định ở trên. Máy khách Python được chạy trong lượt mặc định.
+*Máy khách sinh sẵn.* Một lượt kiểm thử riêng (dấu `clients` của pytest, `test_client_bundles.py`) tạo gói xuất từ các mô hình nhỏ tạo ngay trong kiểm thử, rồi biên dịch và chạy từng máy khách bằng công cụ của ngôn ngữ đó; đáp án do tiền xử lý của nền tảng cùng ONNX Runtime hoặc scikit-learn tính. Lượt này không nằm trong lượt pytest mặc định ở trên. Máy khách Python được chạy trong lượt mặc định.
 
 #tbl(
   [Kết quả biên dịch và chạy máy khách sinh sẵn],
@@ -130,13 +130,13 @@ Trên bản triển khai Docker Compose (tên miền `*.localhost`, chứng ch�
     [C\#], [Như TypeScript], [Biên dịch và chạy bằng `dotnet`], [8 / 8 đạt],
     [Java], [Như TypeScript], [`javac` rồi chạy], [8 / 8 đạt],
     [Flutter], [Phân loại ảnh, phát hiện đối tượng], [`flutter analyze`], [2 / 2 đạt],
-    [PWA], [Như TypeScript], [Dựng gói, rồi tự kiểm tra trong Chromium (Playwright)], [8 / 8 đạt],
+    [PWA], [Như TypeScript], [Tạo gói, rồi tự kiểm tra trong Chromium (Playwright)], [8 / 8 đạt],
   ),
 ) <tab:test-clients>
 
-Ngoài lượt này, ứng dụng Flutter được dựng và chạy trên Windows với ba gói xuất từ mô hình huấn luyện trên nền tảng: bảng (Bank Marketing, scikit-learn), văn bản (IMDb, `text_bag`) và ảnh (một bộ ảnh tôm hai lớp, ResNet-18). Một kiểm thử tích hợp của Flutter (`flutter test integration_test -d windows`) mở ứng dụng, chờ mô hình nạp xong rồi nhấn nút tự kiểm tra. Gói bảng và gói văn bản đạt. Gói ảnh cho đúng lớp nhưng xác suất lệch 0,04: bản chụp của nó thay đổi kích thước ảnh rồi lưu lại thành JPEG, và chỉ máy khách Python lặp lại bước nén lại này (@sec:p3). Ứng dụng chưa được chạy trên Android và iOS.
+Ngoài lượt này, ứng dụng Flutter được biên dịch và chạy trên Windows với ba gói xuất từ mô hình huấn luyện trên nền tảng: bảng (Bank Marketing, scikit-learn), văn bản (IMDb, `text_bag`) và ảnh (một bộ ảnh tôm hai lớp, ResNet-18). Một kiểm thử tích hợp của Flutter (`flutter test integration_test -d windows`) mở ứng dụng, chờ mô hình nạp xong rồi nhấn nút tự kiểm tra. Gói bảng và gói văn bản đạt. Gói ảnh cho đúng lớp nhưng xác suất lệch 0,04: bản chụp của nó thay đổi kích thước ảnh rồi lưu lại thành JPEG, và chỉ máy khách Python lặp lại bước nén lại này (@sec:p3). Ứng dụng chưa được chạy trên Android và iOS.
 
-Kho mã cấu hình quy trình CI chạy hai nhóm kiểm thử này, dựng ba image Docker, và hằng tuần dựng bản Compose để kiểm tra khói. Các kết quả nêu ở đây là kết quả chạy trên máy kiểm thử, không phải trên máy chủ CI.
+Kho mã cấu hình quy trình CI chạy hai nhóm kiểm thử này, build ba image Docker, và hằng tuần khởi chạy bản Compose để kiểm tra khói. Các kết quả nêu ở đây là kết quả chạy trên máy kiểm thử, không phải trên máy chủ CI.
 
 === Mức độ đáp ứng yêu cầu
 
@@ -154,20 +154,20 @@ Kho mã cấu hình quy trình CI chạy hai nhóm kiểm thử này, dựng ba 
     [Huấn luyện và theo dõi], [`test_routes_training`, `test_events`, `test_jobs_*`, `test_routes_sse`], [Đạt],
     [Máy huấn luyện từ xa], [`test_jobs_remote`, `test_routes_worker`, `test_worker_*`], [Đạt],
     [Đánh giá và suy luận], [`test_evaluate`, `test_evaluation_score`, `test_inference`, `test_predict`], [Đạt],
-    [Xuất mô hình, chia sẻ thành ứng dụng], [`test_export*`, `test_jobs_export`, `test_published_apps`, `test_zipstream`], [Đạt],
+    [Xuất mô hình, chia sẻ dưới dạng ứng dụng], [`test_export*`, `test_jobs_export`, `test_published_apps`, `test_zipstream`], [Đạt],
     [Xuất bộ dữ liệu], [`test_dataset_export_formats`, `test_jobs_dataset_export`, `test_routes_dataset_export`], [Đạt],
     [Tác vụ không giám sát], [`test_sklearn_unsupervised`, `test_export_unsupervised`], [Đạt],
     [Mô hình riêng, Hugging Face], [`test_custom_models`, `test_custom_model_files`, `test_huggingface_integration`], [Đạt],
     [Quản trị], [`test_routes_admin*`, `test_plugin_settings`], [Đạt],
     [Plugin và phân tầng mã], [`test_task_registry`, `test_evaluation_score`, `test_sweep_strategies`, `test_model_sources`, `test_layering`], [Đạt],
-    [Giao diện người dùng], [`bun test` cho hàm thuần; kiểm tra kiểu và dựng; Playwright (@sec:test-e2e)], [Đầu cuối tự động mới bao phủ ba luồng],
+    [Giao diện người dùng], [`bun test` cho hàm thuần; kiểm tra kiểu và biên dịch; Playwright (@sec:test-e2e)], [Đầu cuối tự động mới bao phủ ba luồng],
   ),
 ) <tab:coverage-by-requirement>
 
 === Phạm vi kiểm thử tự động chưa bao phủ <sec:not-verified>
 
-- *Hệ thống đang chạy:* bộ pytest không khởi động trình duyệt, kho đối tượng thật hay GPU. Kiểm thử đầu cuối tự động của CI chỉ đi qua phân loại và phân cụm dữ liệu dạng bảng và việc chia sẻ một mô hình dạng bảng thành ứng dụng; phần còn lại do tập lệnh kiểm thử chức năng ở @sec:test-functional đảm nhận, chạy trên CPU và chưa dùng GPU.
-- *Huấn luyện thật có quy mô nhỏ:* các kiểm thử backend huấn luyện thật những mô hình cỡ nhỏ trên dữ liệu tổng hợp; huấn luyện YOLO và video nằm trong các kiểm thử khói bị bỏ qua. Chuỗi trọn vẹn (huấn luyện, xuất ONNX, dựng `preprocessing.json`, chạy ONNX, gán tên lớp) chỉ được chạy cho hai bộ dữ liệu bảng và hai backend (MH-02).
-- *Máy huấn luyện từ xa:* giao thức và vòng lặp được kiểm thử trong cùng một tiến trình, chưa trên hai máy vật lý; image Docker của máy huấn luyện từ xa mới được dựng thử, chưa chạy nhận việc.
+- *Hệ thống đang chạy:* bộ pytest không khởi động trình duyệt, kho đối tượng thật hay GPU. Kiểm thử đầu cuối tự động của CI chỉ đi qua phân loại và phân cụm dữ liệu dạng bảng và việc chia sẻ một mô hình dạng bảng dưới dạng ứng dụng; phần còn lại do tập lệnh kiểm thử chức năng ở @sec:test-functional đảm nhận, chạy trên CPU và chưa dùng GPU.
+- *Huấn luyện thật có quy mô nhỏ:* các kiểm thử backend huấn luyện thật những mô hình cỡ nhỏ trên dữ liệu tổng hợp; huấn luyện YOLO và video nằm trong các kiểm thử khói bị bỏ qua. Chuỗi trọn vẹn (huấn luyện, xuất ONNX, tạo `preprocessing.json`, chạy ONNX, gán tên lớp) chỉ được chạy cho hai bộ dữ liệu bảng và hai backend (MH-02).
+- *Máy huấn luyện từ xa:* giao thức và vòng lặp được kiểm thử trong cùng một tiến trình, chưa trên hai máy vật lý; image Docker của máy huấn luyện từ xa mới được build thử, chưa chạy để nhận việc.
 - *Triển khai:* chưa thử với tên miền công khai và chứng chỉ do tổ chức chứng thực cấp, GPU trong container, khôi phục trên một máy khác; ứng dụng Flutter mới chạy trên Windows, chưa chạy trên Android và iOS; bộ dữ liệu theo bố cục Hugging Face chưa được tải thử bằng thư viện `datasets`.
 - *Độ bao phủ mã* chưa được đo.

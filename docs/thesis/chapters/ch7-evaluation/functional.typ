@@ -111,7 +111,7 @@ Các trường hợp kiểm thử dưới đây được thực hiện trên gia
 #test-cases(
   [Kiểm thử chức năng huấn luyện và quét siêu tham số],
   (
-    ([FR-09_01], [Huấn luyện với thiết lập mặc định], [Có bản chụp "v1" sẵn sàng], [Tên: "run-1"; không đổi thiết lập nào], [1\. Mở tạo lần chạy \ 2\. Nhập tên, chọn "v1" \ 3\. Bấm chạy], [Lần chạy xếp hàng rồi chạy; kết thúc ở trạng thái thành công], ..res("FR-09_01")),
+    ([FR-09_01], [Huấn luyện với thiết lập mặc định], [Có bản chụp "v1" sẵn sàng], [Tên: "run-1"; không đổi thiết lập nào], [1\. Mở tạo lần chạy \ 2\. Nhập tên, chọn "v1" \ 3\. Bấm chạy], [Lần chạy vào hàng đợi rồi chạy; kết thúc ở trạng thái thành công], ..res("FR-09_01")),
     ([FR-09_02], [Huấn luyện khi chưa có bản chụp], [Dự án chưa có bản chụp], [Không], [1\. Mở tạo lần chạy], [Nút chạy bị khóa, hiện "Build a snapshot first"], ..res("FR-09_02")),
     ([FR-09_03], [Siêu tham số ngoài khoảng], [Có "v1"], [Số epoch: 0], [1\. Mở thiết lập nâng cao \ 2\. Đặt epoch bằng 0 \ 3\. Bấm chạy], [Báo lỗi tại ô số epoch; không tạo lần chạy], ..res("FR-09_03")),
     ([FR-09_04], [Hủy lần chạy đang chạy], [Một lần chạy đang chạy], [Không], [1\. Bấm hủy, xác nhận], [Lần chạy chuyển sang "đã hủy" ngay], ..res("FR-09_04")),
@@ -180,10 +180,10 @@ Năm kịch bản sau đi qua nhiều chức năng liên tiếp trên hệ thố
   [Các kịch bản kiểm thử hệ thống đầu-cuối],
   (
     ([HT-01], [Quy trình đầy đủ trên giao diện với dữ liệu ảnh], [Tài khoản mới; GPU], [Hai lớp, khoảng 20 ảnh mỗi lớp], [1\. Tạo dự án Image Classification \ 2\. Tải dữ liệu, tạo bản chụp có tiền xử lý và tăng cường \ 3\. Huấn luyện ResNet-18, 3 epoch \ 4\. Xem đánh giá, thử một ảnh \ 5\. Xuất ONNX và Python devkit], [Mọi bước hoàn tất chỉ bằng giao diện; lần chạy thành công; gói xuất tải về được], ..res("HT-01")),
-    ([HT-02], [Khởi động lại dịch vụ giữa chừng], [Một lần chạy đang chạy, một đang xếp hàng, một bản xuất đang chuyển đổi], [Không], [1\. Dừng dịch vụ Python trên bảng điều khiển Aspire \ 2\. Khởi động lại], [Lần đang chạy chuyển lỗi, không tự chạy lại; lần xếp hàng được nhận; bản xuất được xếp lại và hoàn tất], ..res("HT-02")),
+    ([HT-02], [Khởi động lại dịch vụ giữa chừng], [Một lần chạy đang chạy, một đang chờ trong hàng đợi, một bản xuất đang chuyển đổi], [Không], [1\. Dừng dịch vụ Python trên bảng điều khiển Aspire \ 2\. Khởi động lại], [Lần đang chạy chuyển lỗi, không tự chạy lại; lần đang chờ được nhận; bản xuất được đưa trở lại hàng đợi và hoàn tất], ..res("HT-02")),
     ([HT-03], [Phát hiện đối tượng từ bộ dữ liệu YOLO], [Dự án Object Detection], [Bộ YOLO hai lớp], [1\. Nhập bộ dữ liệu, sửa một hộp \ 2\. Tạo bản chụp, huấn luyện YOLO11n \ 3\. Xem đánh giá, thử một ảnh], [Báo cáo có mAP50; thẻ thử vẽ hộp dự đoán], ..res("HT-03")),
     ([HT-04], [Huấn luyện trên máy từ xa], [Máy thứ hai có GPU, truy cập được API và kho đối tượng], [Bản chụp sẵn sàng], [1\. Đăng ký máy, chạy tiến trình máy huấn luyện từ xa \ 2\. Tạo lần chạy; hủy một lần; tắt máy giữa một lần], [Lần chạy được máy từ xa nhận; chỉ số hiện trực tiếp; hủy dừng ở epoch kế tiếp; tắt máy làm lần chạy lỗi sau thời hạn heartbeat], ..res("HT-04")),
-    ([HT-05], [Luồng thêm dữ liệu với dữ liệu có lỗi], [Dự án phân loại ảnh], [200 ảnh, một ảnh nằm nhầm lớp, vài ảnh trùng, một tệp hỏng], [1\. Kéo thả thư mục, kéo ảnh nhầm sang lớp đúng \ 2\. Bấm Upload, đóng ngăn và chuyển trang \ 3\. Thả lại cùng dữ liệu], [Tóm tắt nêu tệp hỏng; việc nền vẫn chạy khi đổi trang; lần thả thứ hai không gửi tệp trùng], ..res("HT-05")),
+    ([HT-05], [Quy trình thêm dữ liệu với dữ liệu có lỗi], [Dự án phân loại ảnh], [200 ảnh, một ảnh nằm nhầm lớp, vài ảnh trùng, một tệp hỏng], [1\. Kéo thả thư mục, kéo ảnh nhầm sang lớp đúng \ 2\. Bấm Upload, đóng ngăn và chuyển trang \ 3\. Thả lại cùng dữ liệu], [Tóm tắt nêu tệp hỏng; công việc nền vẫn chạy khi đổi trang; lần thả thứ hai không gửi tệp trùng], ..res("HT-05")),
   ),
 ) <tab:test-system>
 ]

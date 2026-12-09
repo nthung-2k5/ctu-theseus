@@ -25,13 +25,13 @@ Cấu trúc triển khai đã được trình bày ở @fig:deploy; @fig:compone
     [Logic không truy cập cơ sở dữ liệu hay HTTP: tra cứu bảng đăng ký tác vụ, luật hộp bao, thẻ token, giải mã và kiểm tra video, báo cáo đánh giá (phân loại, hồi quy, gán thẻ, phân cụm, phát hiện bất thường), định dạng dự đoán, thống kê dạng bảng, đọc kích thước ảnh, tên tệp và thư mục an toàn khi xuất bộ dữ liệu. Cho phép kiểm thử đơn vị độc lập mà không cần hạ tầng phụ trợ.],
     [Dịch vụ],
     [`omnitrain/services/`],
-    [Điều phối cơ sở dữ liệu và S3: dựng bản chụp, tiền xử lý, tăng cường, xếp hàng huấn luyện và quét, điểm đánh giá, suy luận, danh mục mô hình, mô hình riêng, kết nối dịch vụ ngoài và mã hóa bí mật, thiết lập bật/tắt plugin, lưu trữ.],
+    [Điều phối cơ sở dữ liệu và S3: xây dựng bản chụp, tiền xử lý, tăng cường, đưa lần huấn luyện và lượt quét vào hàng đợi, điểm đánh giá, suy luận, danh mục mô hình, mô hình riêng, kết nối dịch vụ ngoài và mã hóa bí mật, thiết lập bật/tắt plugin, lưu trữ.],
     [Lõi],
     [`omnitrain/core/`],
-    [Chỉ phụ thuộc thư viện chuẩn: hằng dùng chung, lớp bảng đăng ký plugin (`Registry`), các nhóm luồng, đo lường, vết, ghi tệp zip theo luồng (`zipstream`).],
+    [Chỉ phụ thuộc thư viện chuẩn: hằng dùng chung, lớp bảng đăng ký plugin (`Registry`), các nhóm luồng, đo lường, dấu vết thực thi, ghi dần tệp zip (`zipstream`).],
     [Công việc nền],
     [`omnitrain/jobs/`],
-    [Hàng đợi trên các bảng nghiệp vụ, dispatcher với bốn kênh xử lý (huấn luyện, xuất mô hình, xuất bộ dữ liệu, kiểm tra mô hình), lõi huấn luyện không phụ thuộc cơ sở dữ liệu (`run_core`), hủy huấn luyện, phục hồi khi khởi động, các tiến trình thu hồi tác vụ treo định kỳ (reaper).],
+    [Hàng đợi trên các bảng nghiệp vụ, dispatcher với bốn kênh xử lý (huấn luyện, xuất mô hình, xuất bộ dữ liệu, kiểm tra mô hình), lõi huấn luyện không phụ thuộc cơ sở dữ liệu (`run_core`), hủy huấn luyện, phục hồi khi khởi động, các tác vụ định kỳ thu dọn công việc treo (reaper).],
     [Máy huấn luyện từ xa],
     [`omnitrain/worker/`],
     [Tiến trình riêng chạy trên máy khác: máy khách HTTP, vòng lặp nhận việc, bộ gom chỉ số (metric sink), lấy mô hình riêng; gọi cùng `run_core` với kênh huấn luyện.],
@@ -52,7 +52,7 @@ Cấu trúc triển khai đã được trình bày ở @fig:deploy; @fig:compone
 
 *Cách các hệ thống con phối hợp:* Lấy việc huấn luyện làm ví dụ (xem thêm @fig:seq-train): router nhận yêu cầu; dịch vụ huấn luyện gọi plugin backend để kiểm tra siêu tham số và biên dịch cấu hình, tải cấu hình lên S3, chèn một dòng `queued` vào `training_runs` rồi đánh thức kênh huấn luyện. Dispatcher (hoặc một máy huấn luyện từ xa, @fig:seq-remote) nhận dòng đó bằng một cập nhật có điều kiện và giao cho luồng huấn luyện. Luồng huấn luyện báo chỉ số cho bộ ghi sự kiện; bộ ghi này ghi sự kiện và cập nhật bảng tổng hợp chỉ số (metric projection) vào cơ sở dữ liệu trong cùng một giao dịch rồi mới đẩy sự kiện lên bus, và luồng SSE đang mở chuyển sự kiện đó đến trình duyệt. Khi kết nối lại, trình duyệt gửi mã sự kiện cuối cùng đã nhận. Máy chủ đọc các sự kiện tiếp theo từ cơ sở dữ liệu và gửi lại cho trình duyệt.
 
-*Các kiến trúc khác đã xem xét:* Phương án tách thành hai dịch vụ (cổng giao tiếp Bun/Elysia và tiến trình Python nối bằng NATS JetStream) bị loại vì quy mô một máy chủ không cần khả năng mở rộng ngang mà phương án này mang lại, trong khi chi phí là có thật: hai bản lược đồ, trạng thái bị chia giữa hàng đợi và cơ sở dữ liệu, và các tình huống mất đồng bộ trạng thái. Phương án dùng hệ thống hàng đợi bên ngoài như Celery hay RabbitMQ bị loại vì làm tăng một thành phần hạ tầng và tạo ra một nguồn dữ liệu chuẩn thứ hai. Phương án chạy mỗi công việc trong một container riêng cũng bị loại vì làm phức tạp việc dùng GPU của máy và không cần thiết ở quy mô một máy chủ. Lý do chi tiết được trình bày ở @tab:decisions.
+*Các kiến trúc khác đã xem xét:* Phương án tách thành hai dịch vụ (cổng giao tiếp Bun/Elysia và tiến trình Python nối bằng NATS JetStream) bị loại vì quy mô một máy chủ không cần khả năng mở rộng ngang mà phương án này mang lại, trong khi chi phí của nó là có thật: hai bản lược đồ, trạng thái bị chia giữa hàng đợi và cơ sở dữ liệu, và các tình huống mất đồng bộ trạng thái. Phương án dùng hệ thống hàng đợi bên ngoài như Celery hay RabbitMQ bị loại vì làm tăng một thành phần hạ tầng và tạo ra một nguồn dữ liệu gốc thứ hai. Phương án chạy mỗi công việc trong một container riêng cũng bị loại vì làm phức tạp việc dùng GPU của máy và không cần thiết ở quy mô một máy chủ. Lý do chi tiết được trình bày ở @tab:decisions.
 
 === Cấu trúc và hoạt động của các thành phần hệ thống <sec:arch-decomp>
 
@@ -98,13 +98,13 @@ Dịch vụ phía sau được tổ chức theo chiều dọc quanh các khái n
   ),
 )
 
-Các thành phần mở rộng được của nền tảng (tác vụ, backend huấn luyện, định dạng xuất, thao tác tiền xử lý và tăng cường, ...) là plugin; cơ chế plugin, cách plugin đi tới giao diện và quy tắc phân tầng giữ cho plugin độc lập được trình bày riêng ở @sec:plugin-arch.
+Các thành phần mở rộng được của nền tảng (tác vụ, backend huấn luyện, định dạng xuất, thao tác tiền xử lý và tăng cường, ...) là plugin; cơ chế plugin, cách plugin xuất hiện trên giao diện và quy tắc phân tầng giữ cho plugin độc lập được trình bày riêng ở @sec:plugin-arch.
 
 ==== Các tương tác chính
 
 Các sơ đồ tuần tự dưới đây mô tả năm tương tác quan trọng nhất của hệ thống, cả năm đều thuộc chuỗi từ dữ liệu đến mô hình được phục vụ. Đăng nhập và làm mới phiên, một tương tác chung của mọi ứng dụng web, được trình bày ở @sec:fn-summary.
 
-*Tạo bản chụp* (@fig:seq-snapshot): Yêu cầu chỉ kiểm tra, sao chép phép chia tập rồi trả về `202`; việc dựng chạy trong một tác vụ nền giữ bằng tham chiếu mạnh (vòng lặp sự kiện chỉ giữ tham chiếu yếu tới tác vụ). Phục hồi khởi động chuyển trạng thái các bản chụp đang khởi tạo dang dở sang lỗi.
+*Tạo bản chụp* (@fig:seq-snapshot): Yêu cầu chỉ kiểm tra, sao chép phép chia tập rồi trả về mã 202; việc xây dựng chạy trong một tác vụ nền (asyncio task) được giữ bằng tham chiếu mạnh (vòng lặp sự kiện chỉ giữ tham chiếu yếu tới tác vụ). Khi khởi động, thủ tục phục hồi chuyển các bản chụp đang xây dựng dở sang trạng thái lỗi.
 
 #fig-seq-snapshot() <fig:seq-snapshot>
 
@@ -112,15 +112,15 @@ Các sơ đồ tuần tự dưới đây mô tả năm tương tác quan trọng
 
 #fig-seq-train() <fig:seq-train>
 
-*Huấn luyện trên máy trạm từ xa* (@fig:seq-remote): Huấn luyện từ xa và huấn luyện cục bộ dùng chung lõi huấn luyện. Hai cách chỉ khác nhau ở thành phần gọi lõi và đường truyền sự kiện. Máy trạm từ xa tiếp nhận tác vụ bằng cùng câu lệnh cập nhật có điều kiện, đọc bản chụp và ghi kết quả trực tiếp với kho lưu trữ đối tượng, đồng thời gửi định kỳ các lô chỉ số về API để chuyển tiếp qua thành phần ghi sự kiện tập trung. Phản hồi từ mỗi lượt báo cáo mang kèm trạng thái hiện tại (đã hủy hoặc đã kết thúc), giúp máy trạm tiếp nhận tín hiệu dừng ở chu kỳ báo cáo kế tiếp mà không cần thiết lập kênh điều khiển chiều ngược lại.
+*Huấn luyện trên máy huấn luyện từ xa* (@fig:seq-remote): Huấn luyện từ xa và huấn luyện cục bộ dùng chung lõi huấn luyện. Hai cách chỉ khác nhau ở thành phần gọi lõi và đường truyền sự kiện. Máy huấn luyện từ xa nhận việc bằng cùng câu lệnh cập nhật có điều kiện, đọc bản chụp và ghi kết quả trực tiếp trên kho lưu trữ đối tượng, đồng thời định kỳ gửi các lô chỉ số về API để API chuyển cho bộ ghi sự kiện tập trung. Phản hồi từ mỗi lượt báo cáo mang kèm trạng thái hiện tại (đã hủy hoặc đã kết thúc), giúp máy huấn luyện từ xa nhận tín hiệu dừng ở chu kỳ báo cáo kế tiếp mà không cần thiết lập kênh điều khiển chiều ngược lại.
 
 #fig-seq-remote() <fig:seq-remote>
 
-*Xuất mô hình* (@fig:seq-export): Toàn bộ vòng đời của một tác vụ xuất được quản lý trên duy nhất một bản ghi: chuyển đổi mô hình sang định dạng trung gian nếu chưa tồn tại, sau đó tiến hành đóng gói. Mỗi công đoạn ghi kết quả vào khóa S3 đã xác định cho đầu ra tương ứng. Thao tác ghi có tính lũy đẳng (idempotent), nên hệ thống có thể xếp lại công việc khi khởi động lại hoặc thử lại sau lỗi mà vẫn thu được cùng trạng thái cuối.
+*Xuất mô hình* (@fig:seq-export): Toàn bộ vòng đời của một bản xuất được quản lý trên duy nhất một bản ghi: chuyển đổi mô hình sang định dạng trung gian nếu chưa tồn tại, sau đó tiến hành đóng gói. Mỗi công đoạn ghi kết quả vào khóa S3 đã xác định cho đầu ra tương ứng. Thao tác ghi có tính lũy đẳng (idempotent), nên hệ thống có thể đưa công việc trở lại hàng đợi khi khởi động lại hoặc thử lại sau lỗi mà vẫn thu được cùng trạng thái cuối.
 
 #fig-seq-export() <fig:seq-export>
 
-*Suy luận* (@fig:seq-infer): Luồng suy luận thực thi trực tiếp mà không qua hàng đợi nền: mỗi yêu cầu chiếm dụng một trong hai khe xử lý đồng thời (concurrency slot), nạp mô hình từ bộ nhớ đệm (hoặc tải từ S3 nếu chưa có), thực thi dự đoán trên một luồng riêng và trả về kết quả. Vì không thể cưỡng chế ngắt một luồng Python đang thực thi, khe xử lý chỉ được giải phóng khi luồng hoàn tất, ngay cả khi yêu cầu HTTP phía máy khách đã bị ngắt do quá thời hạn (timeout).
+*Suy luận* (@fig:seq-infer): Suy luận được thực hiện trực tiếp, không qua hàng đợi nền: mỗi yêu cầu chiếm dụng một trong hai khe xử lý đồng thời (concurrency slot), nạp mô hình từ bộ nhớ đệm (hoặc tải từ S3 nếu chưa có), thực thi dự đoán trên một luồng riêng và trả về kết quả. Vì không thể cưỡng chế ngắt một luồng Python đang thực thi, khe xử lý chỉ được giải phóng khi luồng hoàn tất, ngay cả khi yêu cầu HTTP phía máy khách đã bị ngắt do quá thời hạn (timeout).
 
 #fig-seq-infer() <fig:seq-infer>
 
@@ -143,11 +143,11 @@ Chính sách phục hồi khác nhau theo loại công việc và là một quy�
     [Huấn luyện trên máy chủ],
     [`running` thành `failed`; `queued` giữ nguyên],
     [Không bao giờ],
-    [Chạy lại âm thầm sẽ tốn thêm hàng giờ GPU; người dùng chủ động tạo lần chạy mới.],
+    [Tự động chạy lại sẽ tốn thêm hàng giờ GPU; người dùng chủ động tạo lần chạy mới.],
     [Huấn luyện trên máy huấn luyện từ xa],
     [Không can thiệp],
     [Không bao giờ],
-    [Máy huấn luyện từ xa vẫn sống khi máy chủ khởi động lại; nếu nó ngừng hoạt động, reaper kiểm tra heartbeat (900 giây) đánh lỗi; thu hồi máy huấn luyện từ xa đánh lỗi ngay.],
+    [Máy huấn luyện từ xa vẫn hoạt động khi máy chủ khởi động lại; nếu máy ngừng hoạt động, reaper kiểm tra heartbeat (900 giây) sẽ đánh dấu lần chạy lỗi; khi máy bị thu hồi, lần chạy bị đánh dấu lỗi ngay.],
     [Xuất],
     [Trở về `pending` (hoặc `failed` nếu hết lượt)],
     [3 lần, cách nhau 30 giây],
@@ -155,21 +155,21 @@ Chính sách phục hồi khác nhau theo loại công việc và là một quy�
     [Xuất bộ dữ liệu],
     [`assembling` thành `pending` (hoặc `failed` nếu hết lượt)],
     [3 lần, cách nhau 30 giây; không thử lại khi thiếu đĩa hoặc không có dòng],
-    [Gói được dựng lại từ bản chụp bất biến và ghi vào cùng khóa S3.],
+    [Gói được tạo lại từ bản chụp bất biến và ghi vào cùng khóa S3.],
     [Kiểm tra mô hình riêng],
     [`validating` thành `uploaded` (hoặc `failed`)],
     [3 lần, chỉ với lỗi bất ngờ],
-    [Việc kiểm tra tải lại và kiểm tra lại từ đầu; mô hình không chấp nhận được thì không thử lại.],
-    [Dựng bản chụp],
+    [Mỗi lần kiểm tra đều tải lại và kiểm tra từ đầu; mô hình không đạt yêu cầu thì không thử lại.],
+    [Xây dựng bản chụp],
     [`building` thành `failed`],
     [Không],
-    [Việc dựng chạy trong tiến trình và không tiếp tục được.],
+    [Việc xây dựng chạy trong tiến trình dịch vụ và không thể tiếp tục sau khi bị ngắt.],
   ),
 ) <tab:recovery>
 
 ==== Bố cục lưu trữ đối tượng
 
-Ba bucket S3, địa chỉ theo nội dung ở những chỗ cần thiết (@tab:s3). Tên bucket mang tiền tố `theseus-` và được giữ cố định vì tệp Parquet của các bản chụp chứa URI tuyệt đối tới chúng:
+Hệ thống dùng ba bucket S3, đánh địa chỉ theo nội dung ở những chỗ cần thiết (@tab:s3). Tên bucket mang tiền tố `theseus-` và được giữ cố định vì tệp Parquet của các bản chụp chứa URI tuyệt đối tới chúng:
 
 #tbl(
   [Bố cục khóa trong kho đối tượng],
@@ -205,7 +205,7 @@ Ba bucket S3, địa chỉ theo nội dung ở những chỗ cần thiết (@tab
     [Tệp mô hình đã chuyển đổi, dùng chung cho các định dạng.],
     [],
     [`{runId}/bundles/{exportId}.zip`],
-    [Gói xuất đã đóng.],
+    [Gói xuất đã đóng gói.],
     [],
     [`{runId}/expected.json`],
     [Mẫu chuẩn.],
@@ -217,24 +217,24 @@ Ba bucket S3, địa chỉ theo nội dung ở những chỗ cần thiết (@tab
 
 === Cơ sở thiết kế <sec:arch-rationale>
 
-Đối với người dùng, huấn luyện và xuất mô hình chỉ là một nút bấm và một thanh tiến độ; mục này trình bày phần hạ tầng bảo đảm điều đó đúng ngay cả khi có tranh chấp hay khi tiến trình bị ngắt. Toàn bộ phần này dựa trên một quy tắc: mọi thay đổi trạng thái của một công việc là một phép cập nhật có điều kiện trên cột trạng thái của chính dòng mô tả công việc đó (lần huấn luyện, bản xuất mô hình hay bộ dữ liệu), và chỉ một thành phần ghi sự kiện của mọi lần huấn luyện. Từ quy tắc này có các hệ quả sau:
+Đối với người dùng, huấn luyện và xuất mô hình chỉ là một nút bấm và một thanh tiến độ; mục này trình bày phần hạ tầng bảo đảm trải nghiệm đó luôn đúng, ngay cả khi có tranh chấp hay khi tiến trình bị ngắt. Toàn bộ phần này dựa trên một quy tắc: mọi thay đổi trạng thái của một công việc là một phép cập nhật có điều kiện trên cột trạng thái của chính dòng mô tả công việc đó (lần huấn luyện, bản xuất mô hình hay bộ dữ liệu), và chỉ có một thành phần ghi sự kiện cho mọi lần huấn luyện. Từ quy tắc này có các hệ quả sau:
 
 - *Trạng thái kết thúc là điểm dừng:* sự kiện đến sau khi lần chạy đã kết thúc bị bỏ qua.
-- *Trạng thái kết thúc được ghi bền:* bên kết thúc một lần chạy chờ giao dịch được commit và thử lại khi cơ sở dữ liệu lỗi tạm thời, để một lần huấn luyện thành công không bị ghi thành lỗi chỉ vì mất một sự kiện; máy ở xa chỉ nhận phản hồi thành công sau khi trạng thái đã được ghi.
-- *Phục hồi khi khởi động:* lần huấn luyện đang chạy trên máy chủ bị đánh dấu lỗi và không tự chạy lại (tránh tốn thêm hàng giờ GPU); bản xuất (mô hình, bộ dữ liệu) và kiểm tra mô hình được xếp lại vì làm lại không đổi kết quả; dựng bản chụp bị đánh dấu lỗi.
-- *Máy ở xa chỉ báo cáo:* máy huấn luyện từ xa không kết nối cơ sở dữ liệu; tiến trình chính vẫn là nơi duy nhất đổi trạng thái.
+- *Trạng thái kết thúc được ghi bền:* bên kết thúc một lần chạy chờ giao dịch được commit và thử lại khi cơ sở dữ liệu lỗi tạm thời, để một lần huấn luyện thành công không bị ghi thành lỗi chỉ vì mất một sự kiện; máy huấn luyện từ xa chỉ nhận phản hồi thành công sau khi trạng thái đã được ghi.
+- *Phục hồi khi khởi động:* lần huấn luyện đang chạy trên máy chủ bị đánh dấu lỗi và không tự chạy lại (tránh tốn thêm hàng giờ GPU); bản xuất (mô hình, bộ dữ liệu) và kiểm tra mô hình được đưa trở lại hàng đợi vì làm lại không đổi kết quả; bản chụp đang xây dựng bị đánh dấu lỗi.
+- *Máy huấn luyện từ xa chỉ báo cáo:* máy huấn luyện từ xa không kết nối cơ sở dữ liệu; tiến trình chính vẫn là nơi duy nhất đổi trạng thái.
 
 Các trường hợp kiểm thử độ tin cậy TL-01 đến TL-04 (@sec:test-nonfunctional) kiểm tra các hệ quả này. Lý do của từng lựa chọn được trình bày dưới đây.
 
-*Lý do chọn cột trạng thái làm khóa:* Hệ thống có nhiều bên cùng muốn đổi trạng thái của một dòng, gồm dispatcher, người dùng (khi hủy), reaper, thủ tục phục hồi khi khởi động và chính công việc đang chạy. Nếu mỗi bên đọc rồi ghi thì sẽ xảy ra tranh chấp (race condition); nếu dùng khóa advisory hay khóa phân tán thì phải thêm một cơ chế mới. Cập nhật có điều kiện (`UPDATE ... WHERE status = ... RETURNING`) giải quyết cả hai vấn đề bằng một phép toán mà PostgreSQL đã bảo đảm tính nguyên tử, và kết quả "không có dòng nào được cập nhật" là một kết quả có ý nghĩa chứ không phải lỗi. Đổi lại, mọi bộ xử lý phải an toàn khi chạy lại (idempotent), vì thủ tục phục hồi có thể xếp lại một việc đã làm dở.
+*Lý do chọn cột trạng thái làm khóa:* Hệ thống có nhiều bên cùng muốn đổi trạng thái của một dòng, gồm dispatcher, người dùng (khi hủy), reaper, thủ tục phục hồi khi khởi động và chính công việc đang chạy. Nếu mỗi bên đọc rồi ghi thì sẽ xảy ra tranh chấp (race condition); nếu dùng khóa advisory hay khóa phân tán thì phải thêm một cơ chế mới. Cập nhật có điều kiện (`UPDATE ... WHERE status = ... RETURNING`) giải quyết cả hai vấn đề bằng một phép toán mà PostgreSQL đã bảo đảm tính nguyên tử, và kết quả "không có dòng nào được cập nhật" là một kết quả có ý nghĩa chứ không phải lỗi. Đổi lại, mọi bộ xử lý phải an toàn khi chạy lại (idempotent), vì thủ tục phục hồi có thể đưa một việc đã làm dở trở lại hàng đợi.
 
-*Lý do dùng chính các bảng nghiệp vụ làm hàng đợi:* Một bảng công việc riêng buộc phải ghi hai lần cho mỗi lần chuyển trạng thái và dẫn đến một kiểu lỗi có thật: dòng công việc đã báo lỗi trong khi dòng lần chạy vẫn báo "đang chạy". Với thiết kế hiện tại chỉ có một dòng. Việc nhận việc dùng `FOR UPDATE SKIP LOCKED` trong một câu lệnh `UPDATE ... RETURNING` và commit ngay, nên khóa hàng không bị giữ suốt vòng đời công việc (một giao dịch kéo dài nhiều giờ sẽ cản trở tiến trình thu dọn `VACUUM` của PostgreSQL và vượt ngưỡng thời gian thực thi câu lệnh (`statement_timeout`)); thay vào đó, cột `lease_expires_at` lưu thời hạn giữ việc.
+*Lý do dùng chính các bảng nghiệp vụ làm hàng đợi:* Một bảng công việc riêng buộc phải ghi hai lần cho mỗi lần chuyển trạng thái và dẫn đến một kiểu lỗi có thật: dòng công việc đã báo lỗi trong khi dòng lần chạy vẫn báo "đang chạy". Với thiết kế hiện tại chỉ có một dòng. Việc nhận việc dùng `FOR UPDATE SKIP LOCKED` trong một câu lệnh `UPDATE ... RETURNING` và commit ngay, nên khóa dòng không bị giữ suốt vòng đời công việc (một giao dịch kéo dài nhiều giờ sẽ cản trở tiến trình thu dọn `VACUUM` của PostgreSQL và vượt ngưỡng thời gian thực thi câu lệnh (`statement_timeout`)); thay vào đó, cột `lease_expires_at` lưu thời hạn giữ việc.
 
-*Lý do chỉ dùng một bộ ghi sự kiện:* Cột thứ tự tự tăng không đơn điệu theo thứ tự commit khi nhiều giao dịch ghi đồng thời (số 6 có thể được commit trước số 5). Nếu máy khách mới nhận sự kiện có `id: 6` rồi mất kết nối, khi kết nối lại từ mốc 6, nó sẽ bỏ qua sự kiện số 5 dù sự kiện này được ghi nhận sau đó. Một bộ ghi duy nhất, nhận sự kiện từ mọi nơi phát qua một hàng đợi, làm cho thứ tự commit trùng với thứ tự `seq`. Bộ ghi này cũng là nơi áp dụng mọi thay đổi trạng thái của lần huấn luyện với điều kiện "chưa ở trạng thái cuối", nên một sự kiện epoch đến muộn không thể đưa một lần chạy đã bị hủy trở lại trạng thái đang chạy.
+*Lý do chỉ dùng một bộ ghi sự kiện:* Cột thứ tự tự tăng không đơn điệu theo thứ tự commit khi nhiều giao dịch ghi đồng thời (số 6 có thể được commit trước số 5). Nếu máy khách vừa nhận sự kiện có `id: 6` rồi mất kết nối, khi kết nối lại từ mốc 6, nó sẽ bỏ qua sự kiện số 5 dù sự kiện này được ghi nhận sau đó. Một bộ ghi duy nhất, nhận sự kiện từ mọi nguồn qua một hàng đợi, bảo đảm thứ tự commit trùng với thứ tự `seq`. Bộ ghi này cũng là nơi áp dụng mọi thay đổi trạng thái của lần huấn luyện với điều kiện "chưa ở trạng thái cuối", nên một sự kiện epoch đến muộn không thể đưa một lần chạy đã bị hủy trở lại trạng thái đang chạy.
 
-*Lý do chọn một tiến trình, bốn kênh xử lý và các nhóm luồng riêng:* Một GPU chỉ phục vụ một lần huấn luyện tại một thời điểm, và việc nạp mô hình, bộ nhớ đệm mô hình, bộ giới hạn tốc độ và bus sự kiện đều giữ trạng thái trong bộ nhớ. Việc tách thành nhiều tiến trình sẽ buộc phải dựng lại cả bốn thành phần này bằng một cơ chế bên ngoài, trong khi quy mô mục tiêu (một máy chủ, một nhóm nhỏ) không cần điều đó. Ngoài ra, việc fork sau khi đã có ngữ cảnh CUDA không an toàn. Công việc nặng chạy trên các nhóm luồng riêng (huấn luyện: 1; xuất mô hình và xuất bộ dữ liệu dùng chung 2; kiểm tra mô hình: 1), vì một luồng huấn luyện kéo dài nhiều giờ không được chiếm nhóm luồng mặc định vốn phục vụ mọi lời gọi S3, đọc Parquet và băm mật khẩu của tiến trình. Việc *cấp phát trước khe xử lý trong kênh trước khi tiếp nhận tác vụ* giúp tránh tình trạng bản ghi ở trạng thái `running` nhưng chưa từng được thực thi.
+*Lý do chọn một tiến trình, bốn kênh xử lý và các nhóm luồng riêng:* Một GPU chỉ phục vụ một lần huấn luyện tại một thời điểm, và việc nạp mô hình, bộ nhớ đệm mô hình, bộ giới hạn tốc độ và bus sự kiện đều giữ trạng thái trong bộ nhớ. Việc tách thành nhiều tiến trình sẽ buộc phải xây dựng lại cả bốn thành phần này bằng một cơ chế bên ngoài, trong khi quy mô mục tiêu (một máy chủ, một nhóm nhỏ) không cần điều đó. Ngoài ra, việc fork sau khi đã có ngữ cảnh CUDA không an toàn. Công việc nặng chạy trên các nhóm luồng riêng (huấn luyện: 1; xuất mô hình và xuất bộ dữ liệu dùng chung 2; kiểm tra mô hình: 1), vì một luồng huấn luyện kéo dài nhiều giờ không được chiếm nhóm luồng mặc định vốn phục vụ mọi lời gọi S3, đọc Parquet và băm mật khẩu của tiến trình. Việc *giành trước một khe xử lý của kênh rồi mới nhận việc* giúp tránh tình trạng bản ghi ở trạng thái `running` nhưng chưa từng được thực thi.
 
-*Lý do tách lõi huấn luyện khỏi cơ sở dữ liệu và để máy huấn luyện từ xa kéo việc:* Hàm `run_core.execute` đảm nhiệm đúng phần "huấn luyện rồi đánh giá" và chỉ cần kho đối tượng cùng ba hàm gọi lại (báo chỉ số, heartbeat, kiểm tra hủy). Kênh huấn luyện cục bộ bao quanh hàm này bằng phần xử lý cơ sở dữ liệu, còn tiến trình máy huấn luyện từ xa bao quanh nó bằng các lời gọi HTTP. Hệ quả là một backend tuân thủ hợp đồng (chỉ dùng S3 và các hàm gọi lại) chạy được ở cả hai nơi mà không cần biết mình đang ở đâu. Máy huấn luyện từ xa *kéo* việc thay vì được đẩy việc vì ba lý do: máy chỉ cần kết nối đi ra (một máy thuê hoặc máy phòng thí nghiệm nằm sau NAT dùng được ngay); máy chủ không phải biết địa chỉ hay tình trạng của máy huấn luyện từ xa; và máy chủ không bao giờ phải gửi thông tin bí mật về lưu trữ. Đổi lại, cách làm này làm tăng độ trễ nhận việc (vài giây) và tạo ra khoảng chờ 20 giây khi có một máy huấn luyện từ xa đang rảnh nhưng chưa đến nhận việc.
+*Lý do tách lõi huấn luyện khỏi cơ sở dữ liệu và để máy huấn luyện từ xa tự lấy việc:* Hàm `run_core.execute` đảm nhiệm đúng phần "huấn luyện rồi đánh giá" và chỉ cần kho đối tượng cùng ba hàm gọi lại (báo chỉ số, heartbeat, kiểm tra hủy). Kênh huấn luyện cục bộ bao quanh hàm này bằng phần xử lý cơ sở dữ liệu, còn tiến trình máy huấn luyện từ xa bao quanh nó bằng các lời gọi HTTP. Hệ quả là một backend tuân thủ hợp đồng (chỉ dùng S3 và các hàm gọi lại) chạy được ở cả hai nơi mà không cần biết mình đang ở đâu. Máy huấn luyện từ xa *tự lấy* việc (pull) thay vì được máy chủ giao việc (push) vì ba lý do: máy chỉ cần kết nối ra ngoài (một máy thuê hoặc máy phòng thí nghiệm nằm sau NAT dùng được ngay); máy chủ không phải biết địa chỉ hay tình trạng của máy huấn luyện từ xa; và máy chủ không bao giờ phải gửi thông tin bí mật về lưu trữ. Đổi lại, cách làm này làm tăng độ trễ nhận việc (vài giây) và tạo ra khoảng chờ 20 giây khi có một máy huấn luyện từ xa đang rảnh nhưng chưa đến nhận việc.
 
 *Lý do không gửi token tới máy huấn luyện từ xa:* Một mô hình riêng tư trên Hub cần token của chủ sở hữu. Việc gửi token đó sang một máy khác sẽ mở rộng phạm vi tin cậy ra ngoài máy chủ, nên các lần chạy như vậy luôn được huấn luyện tại máy chủ. Tương tự, một backend chỉ được giao lần chạy dùng mô hình riêng cho máy huấn luyện từ xa nếu mô hình *sau huấn luyện* có tính độc lập hoàn toàn (self-contained - không đọc lại tệp của mô hình nền theo đường dẫn), vì đường dẫn trên máy huấn luyện từ xa khác với đường dẫn trên máy chủ; backend video, PyTorch và mô hình ngôn ngữ đáp ứng điều kiện này vì mô hình tinh chỉnh của chúng được lưu thành thư mục Hugging Face tự chứa; YOLO và scikit-learn không nhận mô hình riêng.
 
@@ -242,4 +242,4 @@ Các trường hợp kiểm thử độ tin cậy TL-01 đến TL-04 (@sec:test-
 
 *Lý do dùng một ngoại lệ riêng để hủy:* `KeyboardInterrupt` là một `BaseException` mà uvicorn coi là tín hiệu tắt máy chủ, nên việc phát sinh nó trong tiến trình API có thể làm dừng cả máy chủ chỉ vì một lần chạy bị hủy. Các vòng huấn luyện của backend không bọc `except Exception` quanh lời gọi kiểm tra hủy, nên một ngoại lệ thông thường (`TrainingAborted`) thoát ra khỏi vòng lặp mà không để lại trạng thái không nhất quán. Ý định hủy được ghi bền vào cơ sở dữ liệu *trước*, rồi mới đặt cờ trong bộ nhớ; còn công việc đang chạy thì đăng ký cờ *trước* rồi mới đọc cờ trong cơ sở dữ liệu. Dù hai chuỗi thao tác này đan xen theo thứ tự nào, công việc vẫn nhận được lệnh hủy. Việc hủy được kiểm tra sau mỗi lô dữ liệu trong vòng huấn luyện của PyTorch, YOLO và video; scikit-learn chỉ kiểm tra trước và sau lần fit duy nhất vì thư viện không cho ngắt một lần fit đang chạy.
 
-*Các đánh đổi và giới hạn thiết kế đã chấp nhận:* Kiến trúc hiện tại chấp nhận năm đánh đổi kỹ thuật có chủ đích. Thứ nhất, hệ thống không lưu trữ nhật ký đầu ra thô (raw stdout/stderr) của quá trình huấn luyện nhằm giảm độ phức tạp vận hành và ngăn ngừa rủi ro rò rỉ dữ liệu nhạy cảm, đổi lại việc gỡ lỗi trực tiếp từ giao diện web bị hạn chế. Thứ hai, do thư viện scikit-learn không hỗ trợ ngắt giữa chừng quá trình huấn luyện (`fit`), yêu cầu hủy chỉ có hiệu lực sau khi lượt huấn luyện hoàn tất. Thứ ba, một tác vụ bị treo hoàn toàn sẽ tiếp tục chiếm dụng kênh huấn luyện vì không thể cưỡng chế kết thúc một luồng Python đang thực thi. Thứ tư, việc lưu giữ trạng thái vận hành trên bộ nhớ (in-memory) khiến dịch vụ không thể nhân bản thành nhiều thực thể song song (năng lực tính toán chỉ mở rộng ở khâu huấn luyện thông qua máy trạm từ xa). Cuối cùng, máy trạm từ xa bắt buộc phải truy cập cùng kho lưu trữ đối tượng với máy chủ trung tâm và tuân thủ chính xác cùng một phiên bản giao thức giao tiếp.
+*Các đánh đổi và giới hạn thiết kế đã chấp nhận:* Kiến trúc hiện tại chấp nhận năm đánh đổi kỹ thuật có chủ đích. Thứ nhất, hệ thống không lưu trữ nhật ký đầu ra thô (raw stdout/stderr) của quá trình huấn luyện nhằm giảm độ phức tạp vận hành và ngăn ngừa rủi ro rò rỉ dữ liệu nhạy cảm, đổi lại việc gỡ lỗi trực tiếp từ giao diện web bị hạn chế. Thứ hai, do thư viện scikit-learn không hỗ trợ ngắt giữa chừng quá trình huấn luyện (`fit`), yêu cầu hủy chỉ có hiệu lực sau khi lượt huấn luyện hoàn tất. Thứ ba, một lần huấn luyện bị treo hoàn toàn sẽ tiếp tục chiếm dụng kênh huấn luyện vì không thể cưỡng chế kết thúc một luồng Python đang thực thi. Thứ tư, việc lưu giữ trạng thái vận hành trên bộ nhớ (in-memory) khiến dịch vụ không thể nhân bản thành nhiều thực thể song song (năng lực tính toán chỉ mở rộng ở khâu huấn luyện thông qua máy huấn luyện từ xa). Cuối cùng, máy huấn luyện từ xa bắt buộc phải truy cập cùng kho lưu trữ đối tượng với máy chủ và dùng đúng cùng phiên bản giao thức.

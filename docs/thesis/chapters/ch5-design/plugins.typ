@@ -6,11 +6,11 @@
 
 == Kiến trúc plugin <sec:plugin-arch>
 
-Giao diện không cần mã ở @sec:nocode-design chỉ có giá trị khi nó theo kịp những gì nền tảng làm được. Nếu mỗi tác vụ, framework hay định dạng xuất có trang giao diện và đường xử lý viết riêng, thì mỗi khả năng mới kéo theo việc sửa giao diện, sửa lược đồ cơ sở dữ liệu và sửa các khả năng đã có, và giao diện sẽ dần lệch khỏi những gì máy chủ thật sự hỗ trợ. #meta.product tránh điều này bằng cách đưa mọi thành phần mở rộng được về dạng *plugin*: một lớp tự mô tả mình (định danh, tên hiển thị, phạm vi áp dụng, các thiết lập kèm kiểu, giá trị mặc định và khoảng cho phép), còn giao diện và bước kiểm tra phía máy chủ đều đọc mô tả đó. Mục này trình bày cơ chế đăng ký (@sec:plugin-registry), đường đi từ plugin tới giao diện (@sec:plugin-ui), hợp đồng của backend huấn luyện kèm ví dụ thêm một backend (@sec:plugin-backend), quy tắc phân tầng giữ cho plugin độc lập (@sec:layers) và giới hạn của cơ chế (@sec:plugin-limits). Mức độ mở rộng thực tế được đo ở @sec:test-extension.
+Giao diện không cần mã ở @sec:nocode-design chỉ có giá trị khi nó theo kịp những gì nền tảng làm được. Nếu mỗi tác vụ, framework hay định dạng xuất có trang giao diện và phần xử lý viết riêng, thì mỗi khả năng mới kéo theo việc sửa giao diện, sửa lược đồ cơ sở dữ liệu và sửa các khả năng đã có, và giao diện sẽ dần lệch khỏi những gì máy chủ thật sự hỗ trợ. #meta.product tránh điều này bằng cách đưa mọi thành phần mở rộng được về dạng *plugin*: một lớp tự mô tả mình (định danh, tên hiển thị, phạm vi áp dụng, các thiết lập kèm kiểu, giá trị mặc định và khoảng cho phép), còn giao diện và bước kiểm tra phía máy chủ đều đọc mô tả đó. Mục này trình bày cơ chế đăng ký (@sec:plugin-registry), cách một plugin xuất hiện trên giao diện (@sec:plugin-ui), hợp đồng của backend huấn luyện kèm ví dụ thêm một backend (@sec:plugin-backend), quy tắc phân tầng giữ cho plugin độc lập (@sec:layers) và giới hạn của cơ chế (@sec:plugin-limits). Mức độ mở rộng thực tế được đo ở @sec:test-extension.
 
 === Chín nhóm plugin và cơ chế đăng ký <sec:plugin-registry>
 
-Cả chín nhóm plugin đều tuân theo một cơ chế đăng ký thống nhất (@fig:plugins). Mỗi nhóm kế thừa từ một lớp cơ sở định nghĩa phương thức `__init_subclass__`: mọi lớp con khai báo thuộc tính định danh `id` sẽ tự động đăng ký vào đối tượng `Registry` tương ứng về mặt kiểu, trong khi các lớp trừu tượng trung gian không khai báo `id` chỉ đóng vai trò chia sẻ mã nguồn dùng chung. Ở lần tra cứu đầu tiên, `Registry` nạp toàn bộ mô-đun trong gói theo cơ chế nạp trễ (lazy loading). `Registry` từ chối các định danh (`id`) trùng nhau và cố định danh sách plugin sau khi khởi động. Mọi thay đổi về plugin có hiệu lực từ lần khởi động tiếp theo. Ngay khi khởi tạo ứng dụng, hàm `create_app()` kích hoạt kiểm tra danh mục đối với bốn nhóm cốt lõi (định dạng xuất, tiền xử lý, tăng cường dữ liệu và backend huấn luyện); nhờ đó, các lỗi nạp mô-đun hoặc xung đột định danh sẽ được phát hiện tức thì lúc khởi động thay vì phát sinh lỗi muộn khi có yêu cầu sử dụng. Năm nhóm còn lại (tác vụ, chỉ số đánh giá đại diện, chiến lược tìm kiếm siêu tham số, nguồn nhập mô hình tùy chỉnh và định dạng xuất bộ dữ liệu) được nạp theo nhu cầu ở lần truy vấn đầu tiên.
+Cả chín nhóm plugin đều tuân theo một cơ chế đăng ký thống nhất (@fig:plugins). Mỗi nhóm kế thừa từ một lớp cơ sở định nghĩa phương thức `__init_subclass__`: mọi lớp con khai báo thuộc tính định danh `id` sẽ tự động được đăng ký vào đối tượng `Registry` của nhóm đó, trong khi các lớp trừu tượng trung gian không khai báo `id` chỉ đóng vai trò chia sẻ mã nguồn dùng chung. Ở lần tra cứu đầu tiên, `Registry` nạp toàn bộ mô-đun trong gói theo cơ chế nạp trễ (lazy loading). `Registry` từ chối các định danh (`id`) trùng nhau và cố định danh sách plugin sau khi khởi động. Mọi thay đổi về plugin có hiệu lực từ lần khởi động tiếp theo. Ngay khi khởi tạo ứng dụng, hàm `create_app()` kích hoạt kiểm tra danh mục đối với bốn nhóm cốt lõi (định dạng xuất, tiền xử lý, tăng cường dữ liệu và backend huấn luyện); nhờ đó, các lỗi nạp mô-đun hoặc xung đột định danh sẽ được phát hiện tức thì lúc khởi động thay vì phát sinh lỗi muộn khi có yêu cầu sử dụng. Năm nhóm còn lại (tác vụ, chỉ số đánh giá đại diện, chiến lược tìm kiếm siêu tham số, nguồn nhập mô hình tùy chỉnh và định dạng xuất bộ dữ liệu) được nạp theo nhu cầu ở lần truy vấn đầu tiên.
 
 #fig-plugins() <fig:plugins>
 
@@ -58,13 +58,13 @@ Cả chín nhóm plugin đều tuân theo một cơ chế đăng ký thống nh�
   ),
 )
 
-@fig:class-plugins là sơ đồ lớp của chín lớp cơ sở nói trên. Các lớp này không kế thừa nhau và không biết đến nhau; điểm chung duy nhất là mỗi lớp cơ sở có một thể hiện `Registry[T]` riêng (khai báo trong cùng mô-đun) làm sổ đăng ký các lớp con. Vì mọi thuộc tính và phương thức đều ở cấp lớp, plugin không cần được khởi tạo thành đối tượng: nơi dùng tra lớp theo `id` rồi gọi trực tiếp phương thức lớp.
+@fig:class-plugins là sơ đồ lớp của chín lớp cơ sở nói trên. Các lớp này không kế thừa nhau và không biết đến nhau; điểm chung duy nhất là mỗi lớp cơ sở có một thể hiện `Registry[T]` riêng (khai báo trong cùng mô-đun) làm sổ đăng ký các lớp con. Vì mọi thuộc tính và phương thức đều ở cấp lớp, plugin không cần được khởi tạo thành đối tượng: nơi sử dụng tra lớp theo `id` rồi gọi trực tiếp phương thức của lớp.
 
 #fig-class-plugins() <fig:class-plugins>
 
 === Từ plugin đến giao diện <sec:plugin-ui>
 
-@fig:plugin-flow cho thấy một khai báo của plugin đi qua những đâu. Máy chủ liệt kê các plugin đã đăng ký, chỉ giữ lại những plugin áp dụng được cho tác vụ của dự án (`supports(task)`) và không bị quản trị viên tắt; giao diện dựng bộ chọn và biểu mẫu từ danh sách đó (@sec:nocode-forms). Khi người dùng gửi lựa chọn, máy chủ kiểm tra lại bằng *chính* mô hình tham số (`Params` hoặc `Hyperparameters`) và cùng bộ lọc, rồi công việc nền gọi phương thức của chính plugin. Vì giao diện và máy chủ đọc cùng một khai báo, biểu mẫu không thể đưa ra một thiết lập mà máy chủ không nhận, và một giá trị ngoài khoảng bị chặn ở cả hai nơi.
+@fig:plugin-flow cho thấy khai báo của một plugin được dùng ở những đâu. Máy chủ liệt kê các plugin đã đăng ký, chỉ giữ lại những plugin áp dụng được cho tác vụ của dự án (`supports(task)`) và không bị quản trị viên tắt; giao diện tạo bộ chọn và biểu mẫu từ danh sách đó (@sec:nocode-forms). Khi người dùng gửi lựa chọn, máy chủ kiểm tra lại bằng *chính* mô hình tham số (`Params` hoặc `Hyperparameters`) và cùng bộ lọc, rồi công việc nền gọi phương thức của chính plugin. Vì giao diện và máy chủ đọc cùng một khai báo, biểu mẫu không thể đưa ra một thiết lập mà máy chủ không nhận, và một giá trị ngoài khoảng bị chặn ở cả hai nơi.
 
 #fig-plugin-flow() <fig:plugin-flow>
 
@@ -86,28 +86,28 @@ Cả chín nhóm plugin đều tuân theo một cơ chế đăng ký thống nh�
   ),
 ) <tab:plugin-ui>
 
-*Thiết lập bật/tắt của quản trị viên* là một bộ lọc chứ không phải thay đổi bảng đăng ký: plugin bị tắt biến khỏi các danh sách và bị từ chối ở bước kiểm tra công việc *mới*, nhưng phép tra theo định danh dùng để chạy công việc đã có không bị lọc, nên tắt một plugin không làm hỏng lần chạy hay bản xuất đang dở. Thiết lập có thể áp cho mọi tác vụ hoặc cho riêng một tác vụ; thiết lập riêng được ưu tiên.
+*Thiết lập bật/tắt của quản trị viên* là một bộ lọc chứ không phải thay đổi bảng đăng ký: plugin bị tắt biến mất khỏi các danh sách và bị từ chối ở bước kiểm tra công việc *mới*, nhưng phép tra theo định danh dùng để chạy công việc đã có không bị lọc, nên tắt một plugin không làm hỏng lần chạy hay bản xuất đang dở. Thiết lập có thể áp dụng cho mọi tác vụ hoặc cho riêng một tác vụ; thiết lập riêng được ưu tiên.
 
 === Hợp đồng của backend huấn luyện <sec:plugin-backend>
 
-Nhóm backend huấn luyện có hợp đồng phức tạp nhất (@fig:class-backend). `compile` biến mô tả tác vụ, bản chụp và siêu tham số đã được kiểm tra (`HyperparamsBase`) thành cấu hình riêng của backend; `train` chỉ nhận một `TrainContext`, tức đường dẫn S3 và ba hàm gọi lại (báo nhịp, kiểm tra yêu cầu hủy, báo chỉ số), nên cùng một mã huấn luyện chạy được ở máy chủ lẫn máy huấn luyện từ xa; kết quả là một `LoadedModel` mà danh sách nhãn (`OutputSpec.labels`) lấy từ chính tệp mô hình, là cơ chế hiện thực nguyên lý N3 (@sec:p3).
+Nhóm backend huấn luyện có hợp đồng phức tạp nhất (@fig:class-backend). `compile` biến mô tả tác vụ, bản chụp và siêu tham số đã được kiểm tra (`HyperparamsBase`) thành cấu hình riêng của backend; `train` chỉ nhận một `TrainContext`, tức đường dẫn S3 và ba hàm gọi lại (gửi heartbeat, kiểm tra yêu cầu hủy, báo chỉ số), nên cùng một mã huấn luyện chạy được ở máy chủ lẫn máy huấn luyện từ xa; kết quả là một `LoadedModel` mà danh sách nhãn (`OutputSpec.labels`) lấy từ chính tệp mô hình; đây là cơ chế hiện thực nguyên lý N3 (@sec:p3).
 
 #fig-class-backend() <fig:class-backend>
 
 *Ví dụ: thêm một backend huấn luyện.* Người phát triển tạo một gói trong `plugins/backends/` và một lớp con của `TrainerBackend`:
 
-+ Khai báo `id`, `label`, và `supports(task)` cho biết backend huấn luyện được tác vụ nào; `models(task)` trả danh mục mô hình nền.
-+ Khai báo `Hyperparameters`, một mô hình Pydantic kế thừa các thiết lập dùng chung; mỗi trường có kiểu, giá trị mặc định, khoảng cho phép và mô tả. Biểu mẫu trên giao diện được dựng từ chính các trường này, và một thiết lập backend không dùng được thì bị từ chối thay vì bị bỏ qua.
-+ Cài đặt `compile`, biến tác vụ, bản chụp và thiết lập đã kiểm tra thành cấu hình riêng của backend, và báo `ConfigError` với lỗi người dùng sửa được.
++ Khai báo `id`, `label`, và `supports(task)` cho biết backend huấn luyện được tác vụ nào; `models(task)` trả về danh mục mô hình nền.
++ Khai báo `Hyperparameters`, một mô hình Pydantic kế thừa các thiết lập dùng chung; mỗi trường có kiểu, giá trị mặc định, khoảng cho phép và mô tả. Biểu mẫu trên giao diện được tạo từ chính các trường này, và một thiết lập backend không dùng được thì bị từ chối thay vì bị bỏ qua.
++ Cài đặt `compile`, biến tác vụ, bản chụp và thiết lập đã kiểm tra thành cấu hình riêng của backend, và ném `ConfigError` cho những lỗi người dùng có thể tự sửa.
 + Cài đặt `train` chỉ với `TrainContext`: đọc bản chụp từ kho đối tượng, báo chỉ số theo epoch (nên có mất mát trên tập kiểm định), và trả về mô hình mà danh sách lớp lấy từ chính tệp mô hình.
 + Cài đặt `load` và `convert`, và khai báo `artifacts`, tức các loại tệp mô hình backend tạo được.
 + Import thư viện học máy nặng bên trong thân phương thức chứ không ở đầu mô-đun, để việc liệt kê backend không đòi hỏi thư viện đó.
 
-Sau khi khởi động lại dịch vụ, phần còn lại do nền tảng đảm nhận mà không phải sửa mã nào ngoài gói của backend: backend xuất hiện trong bộ chọn mô hình của các tác vụ nó hỗ trợ cùng biểu mẫu thiết lập của nó; thiết lập được kiểm tra trước khi xếp hàng; lần chạy đi qua hàng đợi, có thể chạy trên máy huấn luyện từ xa, được theo dõi trực tiếp, hủy được (backend gọi hàm kiểm tra yêu cầu hủy giữa các lô), được đánh giá và chấm điểm đại diện; mô hình được phục vụ qua API dự đoán; và các định dạng xuất cần loại tệp mà backend khai báo trong `artifacts` tự xuất hiện cho lần chạy đó. Năm backend hiện có (@tab:task-backends) đều có dạng này; chi phí thực tế khi thêm từng backend, kể cả phần mã dùng chung phải sửa, được đo ở @sec:test-extension.
+Sau khi khởi động lại dịch vụ, phần còn lại do nền tảng đảm nhận mà không phải sửa mã nào ngoài gói của backend: backend xuất hiện trong bộ chọn mô hình của các tác vụ nó hỗ trợ cùng biểu mẫu thiết lập của nó; thiết lập được kiểm tra trước khi đưa vào hàng đợi; lần chạy được xử lý qua hàng đợi, có thể chạy trên máy huấn luyện từ xa, được theo dõi trực tiếp, hủy được (backend gọi hàm kiểm tra yêu cầu hủy giữa các lô), được đánh giá và chấm điểm đại diện; mô hình được phục vụ qua API dự đoán; và các định dạng xuất cần loại tệp mà backend khai báo trong `artifacts` tự xuất hiện cho lần chạy đó. Năm backend hiện có (@tab:task-backends) đều có dạng này; chi phí thực tế khi thêm từng backend, kể cả phần mã dùng chung phải sửa, được đo ở @sec:test-extension.
 
 === Phân tầng mã nguồn <sec:layers>
 
-Mã phía máy chủ được tổ chức thành nhiều tầng. Khi cần dùng mô-đun ở tầng khác, mỗi tầng chỉ được phép nhập mô-đun từ những tầng thấp hơn. @tab:layers tóm tắt các tầng. Quy tắc không nằm trong tài liệu mà trong một kiểm thử (`tests/test_layering.py`) đọc cây cú pháp của mọi tệp, kể cả các câu lệnh import nằm trong thân hàm (import trễ trong thân hàm vẫn cấu thành một quan hệ phụ thuộc), và báo lỗi nếu một tầng import thứ nó không được phép. Mọi ngoại lệ được liệt kê trong kiểm thử kèm lý do, chẳng hạn một plugin được dùng `services.storage` (S3) và `services.plugin_settings` (thiết lập bật/tắt của quản trị viên) vì hợp đồng của backend cho phép hai dịch vụ này.
+Mã phía máy chủ được tổ chức thành nhiều tầng. Khi cần dùng mô-đun ở tầng khác, mỗi tầng chỉ được phép import mô-đun từ những tầng thấp hơn. @tab:layers tóm tắt các tầng. Quy tắc không nằm trong tài liệu mà trong một kiểm thử (`tests/test_layering.py`) đọc cây cú pháp của mọi tệp, kể cả các câu lệnh import nằm trong thân hàm (import trễ trong thân hàm vẫn cấu thành một quan hệ phụ thuộc), và báo lỗi nếu một tầng import mô-đun mà nó không được phép dùng. Mọi ngoại lệ được liệt kê trong kiểm thử kèm lý do, chẳng hạn một plugin được dùng `services.storage` (S3) và `services.plugin_settings` (thiết lập bật/tắt của quản trị viên) vì hợp đồng của backend cho phép hai dịch vụ này.
 
 #tbl(
   [Phân tầng mã nguồn máy chủ và phạm vi import cho phép],
@@ -115,7 +115,7 @@ Mã phía máy chủ được tổ chức thành nhiều tầng. Khi cần dùng
   ([Tầng], [Được import]),
   (
     [`core`],
-    [Không gì khác trong gói (hằng, `Registry`, nhóm luồng, đo lường, vết)],
+    [Không import gì khác trong gói (hằng, `Registry`, nhóm luồng, đo lường, vết)],
     [`scoring`, `sweep_strategies`],
     [Chỉ `core`],
     [`tasks`],
@@ -133,11 +133,11 @@ Mã phía máy chủ được tổ chức thành nhiều tầng. Khi cần dùng
   ),
 ) <tab:layers>
 
-Đo trên mã ở commit được đánh giá: #layering.strictLayers tầng bị giới hạn chặt (chỉ được import những gì đã liệt kê) và #layering.looseLayers tầng chỉ bị cấm import ngược, trên #layering.importSites câu lệnh import giữa các tầng, với #layering.violations vi phạm (tập lệnh `e4b_plugin_registration.py`). Quy tắc có hai tác dụng khác. Thứ nhất, đóng vai trò bằng chứng có thể kiểm chứng tự động cho nguyên lý N4 (@sec:p4): một plugin không thể âm thầm dựa vào cơ sở dữ liệu hay lớp HTTP, nên thêm plugin không kéo theo sửa những nơi đó. Thứ hai, nó giữ được hợp đồng của máy huấn luyện từ xa: `train` chỉ truy cập kho đối tượng và các hàm gọi lại vì backend không có đường nào tới cơ sở dữ liệu.
+Đo trên mã ở commit được đánh giá: #layering.strictLayers tầng bị giới hạn chặt (chỉ được import những gì đã liệt kê) và #layering.looseLayers tầng chỉ bị cấm import ngược, trên #layering.importSites câu lệnh import giữa các tầng, với #layering.violations vi phạm (tập lệnh `e4b_plugin_registration.py`). Quy tắc có hai tác dụng khác. Thứ nhất, quy tắc đóng vai trò bằng chứng có thể kiểm chứng tự động cho nguyên lý N4 (@sec:p4): một plugin không thể ngầm phụ thuộc vào cơ sở dữ liệu hay lớp HTTP, nên thêm plugin không kéo theo sửa những nơi đó. Thứ hai, nó giữ được hợp đồng của máy huấn luyện từ xa: `train` chỉ truy cập kho đối tượng và các hàm gọi lại vì backend không có cách nào truy cập cơ sở dữ liệu.
 
 === Giới hạn của cơ chế plugin <sec:plugin-limits>
 
-- *Loại dữ liệu và kiểu nhãn là danh sách đóng.* Các thao tác, trình gán nhãn và bước dựng bản chụp dựa vào chúng, nên một tác vụ cần loại dữ liệu hay kiểu nhãn mới vẫn đòi hỏi sửa mã ở những nơi đó và một migration thêm giá trị cho kiểu liệt kê.
+- *Loại dữ liệu và kiểu nhãn là danh sách đóng.* Các thao tác, trình gán nhãn và bước xây dựng bản chụp dựa vào chúng, nên một tác vụ cần loại dữ liệu hay kiểu nhãn mới vẫn đòi hỏi sửa mã ở những nơi đó và một migration thêm giá trị cho kiểu liệt kê.
 - *Plugin nằm trong mã nguồn của nền tảng.* Không có cơ chế cài một plugin dưới dạng gói riêng, và danh sách plugin chỉ thay đổi sau khi khởi động lại.
 - *Gói xuất phải được cài đặt lại ở mỗi ngôn ngữ.* Một thao tác tiền xử lý mới, hay một loại đầu vào mới của backend, chỉ là một lớp phía máy chủ, nhưng máy khách sinh sẵn ở sáu ngôn ngữ phải cài đặt lại thao tác đó (@sec:serving-design).
-- *Nguồn mô hình riêng chưa đi theo plugin trên giao diện* (@tab:plugin-ui).
+- *Giao diện chưa tự đọc danh sách nguồn mô hình riêng từ plugin* (@tab:plugin-ui).

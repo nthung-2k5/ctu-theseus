@@ -157,7 +157,7 @@
 )
 
 #tbl(
-  [Chia sẻ thành ứng dụng (`hosted-apps`)],
+  [Chia sẻ dưới dạng ứng dụng (`hosted-apps`)],
   (1.8cm, 1fr, 6.3cm),
   ([Phương thức], [Đường dẫn], [Hàm xử lý]),
   (

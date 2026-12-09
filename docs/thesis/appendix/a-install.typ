@@ -66,7 +66,7 @@ uv run python -m omnitrain.worker
 
 Một cách khác là tạo Docker image bằng `docker build -f server/Dockerfile --target worker -t omnitrain-worker .` (chạy ở thư mục gốc của kho) rồi truyền các biến môi trường nêu trên. Máy huấn luyện từ xa chỉ mở kết nối đi ra. Kho đối tượng phải là cùng các bucket mà máy chủ dùng; với RustFS cục bộ, mở cổng của nó cho máy huấn luyện từ xa qua VPN hoặc đường hầm. Khi máy huấn luyện từ xa đang kết nối và chưa bận, máy chủ dành tác vụ mới cho máy đó trong tối đa 20 giây. Nếu hết thời hạn mà máy từ xa chưa nhận, máy chủ thực hiện tác vụ huấn luyện.
 
-Lưu ý: phần này được viết theo mã và tài liệu của kho; trong khuôn khổ luận văn, image của máy huấn luyện từ xa đã được dựng thử nhưng máy huấn luyện từ xa chưa được chạy trên một máy vật lý thứ hai (@sec:not-verified).
+Lưu ý: phần này được viết theo mã và tài liệu của kho; trong khuôn khổ luận văn, image của máy huấn luyện từ xa đã được build thử nhưng máy huấn luyện từ xa chưa được chạy trên một máy vật lý thứ hai (@sec:not-verified).
 
 == Hướng dẫn sử dụng
 
@@ -95,7 +95,7 @@ cd web    && bun run generate                    # sinh máy khách Orval (cần
 cd web    && bunx tsc --noEmit -p tsconfig.app.json
 cd web    && bun run build                       # tsc -b và vite build
 cd web    && bun run test                        # kiểm thử đơn vị giao diện
-cd web    && OMNITRAIN_API_PROXY=http://127.0.0.1:8000 bun run e2e   # đầu-cuối (Playwright); cần bản dựng và một API đang chạy
+cd web    && OMNITRAIN_API_PROXY=http://127.0.0.1:8000 bun run e2e   # đầu-cuối (Playwright); cần bản build và một API đang chạy
 cd server && uv run pytest                       # cần PostgreSQL 18 (TEST_DATABASE_URI)
 cd server && uv run pytest -m clients tests/test_client_bundles.py   # biên dịch và chạy các máy khách xuất
 cd server && uv run ruff check . && uv run ruff format --check .
@@ -127,7 +127,7 @@ export EXPERIMENT_DATABASE_URI=postgres://USER:PASS@127.0.0.1:55432/omnitrain_ex
 $PY e3a_claim_race.py && $PY e3b_event_order.py && $PY e3c_recovery.py && $PY e3d_process_kill.py
 ```
 
-KD-04 (@sec:test-cases) chạy trên hệ thống thật nên cần một dịch vụ đang chạy (PostgreSQL, kho S3, `uv run python main.py`) và giao diện đã dựng phục vụ bằng `vite preview` với `OMNITRAIN_API_PROXY` trỏ tới dịch vụ. Dữ liệu gốc được tải về một thư mục riêng: `bank+marketing.zip` từ UCI, ba tệp parquet của `AI-Lab-Makerere/beans` và ba tệp parquet của `uitnlp/vietnamese_students_feedback` từ Hugging Face. Huấn luyện ResNet-18 và ResNet-50 mất vài phút đến hơn mười phút tùy máy.
+KD-04 (@sec:test-cases) chạy trên hệ thống thật nên cần một dịch vụ đang chạy (PostgreSQL, kho S3, `uv run python main.py`) và giao diện đã build phục vụ bằng `vite preview` với `OMNITRAIN_API_PROXY` trỏ tới dịch vụ. Dữ liệu gốc được tải về một thư mục riêng: `bank+marketing.zip` từ UCI, ba tệp parquet của `AI-Lab-Makerere/beans` và ba tệp parquet của `uitnlp/vietnamese_students_feedback` từ Hugging Face. Huấn luyện ResNet-18 và ResNet-50 mất vài phút đến hơn mười phút tùy máy.
 
 ```bash
 cd docs/thesis/experiments/cases
@@ -155,5 +155,5 @@ Kết quả của KD-02, KD-03 và MH-01 đến MH-03 lặp lại đúng như c�
 - *Thêm nguồn mô hình riêng:* một lớp con của `ModelSource` trong `server/omnitrain/plugins/model_sources/`. Biểu mẫu nhập mô hình hiện chỉ hỗ trợ nhập mã kho trên Hub hoặc chọn tệp. Để người dùng chọn nguồn khác, người phát triển cần bổ sung biểu mẫu tương ứng.
 - *Thêm định dạng xuất:* một mô-đun trong `server/omnitrain/plugins/export/formats/` với lớp con của `ExportFormat`; khởi động lại. Không cần migration hay sửa giao diện.
 - *Thêm định dạng xuất bộ dữ liệu:* một lớp con của `DatasetExportFormat` trong `server/omnitrain/plugins/dataset_export/formats/` (`id`, `label`, `build`; `supports` nếu chỉ hợp với một số tác vụ); lớp chỉ quyết định bố cục và không đọc cơ sở dữ liệu.
-- *Thêm thao tác tiền xử lý hoặc tăng cường:* một lớp con trong `plugins/preprocessing/ops/` hoặc `plugins/augmentation/ops/` (`id`, `label`, `modality`, mô hình `Params`, `apply`); hộp thoại tạo bản chụp tự dựng biểu mẫu. Một thao tác *tiền xử lý* có giá trị cần học mà không phải JSON thuần phải khai báo `state_to_json` và `state_from_json`, và thao tác phải được cài đặt thêm trong các máy khách sinh sẵn (`omnitrain_client.py` và các tệp `dataset_ops` của những ngôn ngữ phục vụ loại dữ liệu đó), nếu không máy khách sẽ từ chối gói; sau đó chạy `tests/test_export_dataset_ops.py` và `tests/test_export_dataset_ops_clients.py`.
+- *Thêm thao tác tiền xử lý hoặc tăng cường:* một lớp con trong `plugins/preprocessing/ops/` hoặc `plugins/augmentation/ops/` (`id`, `label`, `modality`, mô hình `Params`, `apply`); hộp thoại tạo bản chụp tự tạo biểu mẫu. Một thao tác *tiền xử lý* có giá trị cần học mà không phải JSON thuần phải khai báo `state_to_json` và `state_from_json`, và thao tác phải được cài đặt thêm trong các máy khách sinh sẵn (`omnitrain_client.py` và các tệp `dataset_ops` của những ngôn ngữ phục vụ loại dữ liệu đó), nếu không máy khách sẽ từ chối gói; sau đó chạy `tests/test_export_dataset_ops.py` và `tests/test_export_dataset_ops_clients.py`.
 - *Thêm backend huấn luyện:* một gói trong `server/omnitrain/plugins/backends/` với lớp con của `TrainerBackend`. Mô-đun cấp trên cùng không được import thư viện học máy nặng. `train` và `evaluate` chỉ được dùng kho đối tượng và các hàm gọi lại của ngữ cảnh, để chạy được trên máy huấn luyện từ xa. Danh sách lớp của mô hình đã nạp phải đọc từ tệp của chính mô hình.

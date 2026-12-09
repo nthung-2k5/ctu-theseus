@@ -14,7 +14,7 @@ Ngoài người dùng và quản trị viên, hệ thống tương tác với ba
 
 === Quy trình nghiệp vụ
 
-@fig:process mô tả quy trình mà người dùng đi qua trên nền tảng. Người dùng tạo một dự án gắn với một tác vụ, đưa dữ liệu vào bản nháp, gán nhãn và chia tập, rồi chốt bản nháp thành một bản chụp bất biến (có thể kèm tiền xử lý và tăng cường dữ liệu). Mỗi lần huấn luyện đọc một bản chụp; khi huấn luyện xong, hệ thống tự đánh giá mô hình trên tập kiểm thử. Nếu kết quả chưa đạt, người dùng quay lại bổ sung hoặc sửa dữ liệu, tạo bản chụp mới, hoặc huấn luyện lại với thiết lập khác. Khi đạt, mô hình được dùng ngay trên nền tảng (thử trên giao diện, gọi API dự đoán) hoặc được xuất thành gói chạy độc lập.
+@fig:process mô tả các bước người dùng thực hiện trên nền tảng. Người dùng tạo một dự án gắn với một tác vụ, đưa dữ liệu vào bản nháp, gán nhãn và chia tập, rồi chốt bản nháp thành một bản chụp bất biến (có thể kèm tiền xử lý và tăng cường dữ liệu). Mỗi lần huấn luyện đọc một bản chụp; khi huấn luyện xong, hệ thống tự đánh giá mô hình trên tập kiểm thử. Nếu kết quả chưa đạt, người dùng quay lại bổ sung hoặc sửa dữ liệu, tạo bản chụp mới, hoặc huấn luyện lại với thiết lập khác. Khi đạt, mô hình được dùng ngay trên nền tảng (thử trên giao diện, gọi API dự đoán) hoặc được xuất thành gói chạy độc lập.
 
 #fig-process() <fig:process>
 
@@ -36,7 +36,7 @@ Các chức năng chính (sơ đồ use case và đặc tả ở @sec:srs-featur
 
 === Loại dữ liệu và tác vụ
 
-Bảng đăng ký khai báo 17 tác vụ trên 5 loại dữ liệu ở ba mức sẵn sàng (@tab:tasks). Tác vụ *ổn định* có đủ đánh giá, tiền xử lý và tăng cường; tác vụ *thử nghiệm* huấn luyện và suy luận được nhưng có thể thiếu một phần (ghi ở cột cuối); tác vụ *dự kiến* chỉ có khai báo và không tạo được dự án. Cả 14 tác vụ không ở mức dự kiến đều huấn luyện được, và một dự án chỉ được tạo cho tác vụ đang có ít nhất một cách huấn luyện được bật (REQ-PROJ-01).
+Bảng đăng ký khai báo 17 tác vụ trên 5 loại dữ liệu ở ba mức sẵn sàng (@tab:tasks). Tác vụ *ổn định* có đủ đánh giá, tiền xử lý và tăng cường; tác vụ *thử nghiệm* huấn luyện và suy luận được nhưng có thể thiếu một phần (ghi ở cột cuối); tác vụ *dự kiến* chỉ có khai báo và không tạo được dự án. Cả 14 tác vụ ngoài mức dự kiến đều huấn luyện được, và một dự án chỉ được tạo cho tác vụ đang có ít nhất một cách huấn luyện được bật (REQ-PROJ-01).
 
 #tbl(
   [Các tác vụ theo loại dữ liệu và mức sẵn sàng],
@@ -96,7 +96,7 @@ Bảng đăng ký khai báo 17 tác vụ trên 5 loại dữ liệu ở ba mức
 
 === Các ràng buộc về thực thi và thiết kế
 
-- Máy chủ chạy mỗi thời điểm một lần huấn luyện; mỗi máy huấn luyện từ xa cũng vậy. Năng lực huấn luyện được mở rộng bằng cách thêm máy huấn luyện từ xa, không bằng cách nhân bản máy chủ.
+- Tại mỗi thời điểm, máy chủ chỉ chạy một lần huấn luyện; mỗi máy huấn luyện từ xa cũng vậy. Năng lực huấn luyện được mở rộng bằng cách thêm máy huấn luyện từ xa, không bằng cách nhân bản máy chủ.
 - Gói xuất chạy độc lập với nền tảng, trên mô hình định dạng ONNX. Gói cho mọi ngôn ngữ đều hỗ trợ phân loại, hồi quy, phát hiện đối tượng, phân cụm và phát hiện bất thường; video và mô hình văn bản nhập từ Hugging Face chỉ chạy trong gói Python. Mô hình ngôn ngữ không có gói theo ngôn ngữ, chỉ xuất được thành thư mục mô hình Hugging Face kèm mã Python.
 - Tiền xử lý của bản chụp được áp dụng lại khi suy luận và trong gói xuất (tăng cường chỉ tạo thêm mẫu huấn luyện nên không cần áp dụng lại). Trong các gói xuất, thao tác video chỉ có ở gói Python; chỉ gói Python lặp lại bước nén lại ảnh JPEG nên với đầu vào JPEG, điểm số của gói khác có thể lệch nhẹ.
 - Đầu ra của quá trình huấn luyện không được lưu thành nhật ký; hệ thống không có tab nhật ký.
@@ -104,7 +104,7 @@ Bảng đăng ký khai báo 17 tác vụ trên 5 loại dữ liệu ở ba mức
 
 === Các giả định và phụ thuộc
 
-- Người dùng tin cậy ở mức tài khoản thông thường; các kiểm tra an toàn tập trung vào dữ liệu và mô hình do người dùng đưa vào.
+- Người dùng được tin cậy ở mức tài khoản thông thường; các kiểm tra an toàn tập trung vào dữ liệu và mô hình do người dùng đưa vào.
 - Người dùng cung cấp dữ liệu có nhãn đủ chất lượng; hệ thống cảnh báo (lớp quá ít mẫu, mẫu trùng) nhưng không thay thế việc thu thập dữ liệu tốt.
 - Hệ thống phụ thuộc các thư viện học máy mã nguồn mở của bên thứ ba (liệt kê ở @tab:versions) và vào Hugging Face Hub khi người dùng nhập mô hình; phiên bản các thư viện được cố định.
 - Người vận hành máy huấn luyện từ xa được tin cậy ở mức được giao khóa truy cập kho lưu trữ tệp của hệ thống.

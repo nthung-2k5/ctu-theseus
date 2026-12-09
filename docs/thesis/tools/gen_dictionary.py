@@ -177,7 +177,7 @@ DESC = {
         "preprocessing_config": "Cấu hình tiền xử lý đã dùng để dựng.",
         "preprocessed_count": "Số mẫu gốc bị thay bằng bản tiền xử lý (không tính vào `item_count`).",
         "preprocessing_replay": "Công thức áp dụng lại khi phục vụ: các thao tác tiền xử lý của tập huấn luyện kèm giá "
-        "trị đã học từ tập huấn luyện. Do bước dựng bản chụp ghi, không nhận từ phía máy khách.",
+        "trị đã học từ tập huấn luyện. Do bước xây dựng bản chụp ghi, không nhận từ phía máy khách.",
         "augmentation_config": "Cấu hình tăng cường đã dùng để dựng.",
         "augmented_count": "Số bản sao tăng cường đã thêm (tính vào `item_count`).",
         "built_at": "Thời điểm dựng xong.",
@@ -280,7 +280,7 @@ DESC = {
         "run_id": "Lần huấn luyện được chia sẻ (mỗi lần tối đa một ứng dụng).",
         "user_id": "Người chia sẻ.",
         "token": "Chuỗi ngẫu nhiên trong đường dẫn công khai; ai có đường dẫn đều mở được ứng dụng. Tạo đường dẫn mới là thay chuỗi này.",
-        "export_id": "Bản xuất `pwa_app` được phục vụ; ứng dụng đang dựng cho tới khi bản xuất sẵn sàng.",
+        "export_id": "Bản xuất `pwa_app` được phục vụ; ứng dụng đang được tạo cho tới khi bản xuất sẵn sàng.",
     },
     "dataset_exports": {
         "version_id": "Bản chụp được xuất (xóa bản chụp thì xóa theo).",

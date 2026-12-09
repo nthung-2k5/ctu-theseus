@@ -34,7 +34,7 @@ Mỗi use case được đặc tả bằng một bảng gồm tác nhân, mức 
 + Hệ thống kiểm tra dữ liệu, tạo tài khoản và trả về phiên đăng nhập (hai cookie HttpOnly).
 + Người dùng đã có tài khoản chọn "Sign in", nhập email và mật khẩu.
 + Hệ thống xác minh, tạo phiên và chuyển tới trang được yêu cầu.
-+ Khi token truy cập hết hạn, trình duyệt tự đổi token làm mới lấy cặp token mới.
++ Khi token truy cập hết hạn, trình duyệt tự dùng token làm mới để lấy cặp token mới.
 + Người dùng đăng xuất; hệ thống thu hồi token và xóa cookie.
   ],
   alt: [
@@ -55,7 +55,7 @@ Mỗi use case được đặc tả bằng một bảng gồm tác nhân, mức 
 )
 #req(
   "REQ-AUTH-02",
-  [Đăng nhập: sai mật khẩu và email không tồn tại cho cùng một thông báo (401) và cùng thời gian xử lý, để không lộ email nào đã đăng ký. Tài khoản bị vô hiệu hóa không đăng nhập được (403). Mỗi địa chỉ máy khách được thử đăng nhập tối đa 20 lần trong một phút; mỗi email được sai tối đa 10 lần trong 15 phút (lần đăng nhập đúng không bị tính). Vượt giới hạn, hệ thống trả 429 trước khi thực hiện bất kỳ phép băm mật khẩu nào.],
+  [Đăng nhập: sai mật khẩu và email không tồn tại nhận cùng một thông báo (401) và cùng thời gian xử lý, để không lộ email nào đã đăng ký. Tài khoản bị vô hiệu hóa không đăng nhập được (403). Mỗi địa chỉ máy khách được thử đăng nhập tối đa 20 lần trong một phút; mỗi email được sai tối đa 10 lần trong 15 phút (lần đăng nhập đúng không bị tính). Khi vượt giới hạn, hệ thống trả về mã 429 trước khi thực hiện bất kỳ phép băm mật khẩu nào.],
 )
 #req(
   "REQ-AUTH-03",
@@ -68,7 +68,7 @@ Mỗi use case được đặc tả bằng một bảng gồm tác nhân, mức 
 #req("REQ-AUTH-05", [Đăng xuất thu hồi cả họ token của phiên hiện tại và xóa các cookie.])
 #req(
   "REQ-AUTH-06",
-  [Mọi yêu cầu ghi dùng cookie phải qua kiểm tra chống CSRF: tiêu đề `Origin`, nếu có, phải trùng với máy chủ hoặc nằm trong danh sách cho phép; ngược lại trả 403.],
+  [Mọi yêu cầu ghi dùng cookie phải qua kiểm tra chống CSRF: tiêu đề `Origin`, nếu có, phải trùng với máy chủ hoặc nằm trong danh sách cho phép; ngược lại, hệ thống trả về mã 403.],
 )
 #req(
   "REQ-AUTH-07",
@@ -76,7 +76,7 @@ Mỗi use case được đặc tả bằng một bảng gồm tác nhân, mức 
 )
 #req(
   "REQ-AUTH-08",
-  [Hệ thống luôn có quản trị viên từ lần khởi động đầu tiên: nếu cơ sở dữ liệu chưa có quản trị viên nào, một tài khoản được tạo sẵn với email `OMNITRAIN_ADMIN_EMAIL` (hoặc tài khoản thường đang dùng email đó được nâng quyền). Chỉ khi `ENVIRONMENT=development` mới có mật khẩu mặc định; với mọi giá trị khác, kể cả khi không đặt biến này, phải đặt `OMNITRAIN_ADMIN_PASSWORD`, nếu thiếu thì không tạo tài khoản nào. Quản trị viên đã có không bao giờ bị can thiệp.],
+  [Hệ thống luôn có quản trị viên từ lần khởi động đầu tiên: nếu cơ sở dữ liệu chưa có quản trị viên nào, một tài khoản được tạo sẵn với email `OMNITRAIN_ADMIN_EMAIL` (hoặc tài khoản thường đang dùng email đó được nâng quyền). Chỉ khi `ENVIRONMENT=development` mới có mật khẩu mặc định; với mọi giá trị khác, kể cả khi không đặt biến này, phải đặt `OMNITRAIN_ADMIN_PASSWORD`, nếu thiếu thì không tạo tài khoản nào. Các tài khoản quản trị viên đã có không bao giờ bị thay đổi.],
 )
 
 ==== Quản lý khóa API
@@ -96,7 +96,7 @@ Mỗi use case được đặc tả bằng một bảng gồm tác nhân, mức 
   ],
   alt: [
 - 2a. Tên dài quá 100 ký tự: hệ thống báo lỗi.
-- 4a. Người dùng chọn thu hồi một khóa: hệ thống hỏi xác nhận, thu hồi mềm khóa đó; mọi lời gọi sau bằng khóa này bị từ chối (401).
+- 4a. Người dùng chọn thu hồi một khóa: hệ thống hỏi xác nhận, thu hồi mềm khóa đó; mọi lời gọi sau đó dùng khóa này bị từ chối (401).
   ],
 )
 
@@ -112,7 +112,7 @@ Mỗi use case được đặc tả bằng một bảng gồm tác nhân, mức 
 )
 #req(
   "REQ-KEY-03",
-  [Khóa chỉ dùng được cho `/api/v1/predict/**` và chỉ cho các lần huấn luyện thuộc tài khoản sở hữu khóa; mỗi khóa bị giới hạn 60 yêu cầu trong cửa sổ 60 giây (vượt thì trả lỗi kèm `Retry-After`).],
+  [Khóa chỉ dùng được cho `/api/v1/predict/**` và chỉ cho các lần huấn luyện thuộc tài khoản sở hữu khóa; mỗi khóa bị giới hạn 60 yêu cầu trong cửa sổ 60 giây (khi vượt, hệ thống trả về lỗi kèm `Retry-After`).],
 )
 #req("REQ-KEY-04", [Khi tài khoản bị vô hiệu hóa, mọi khóa của tài khoản đó bị thu hồi.])
 
@@ -145,11 +145,11 @@ Mỗi use case được đặc tả bằng một bảng gồm tác nhân, mức 
 )
 #req(
   "REQ-INTG-02",
-  [Token chỉ được lưu ở dạng mã hóa và không bao giờ được API trả về; giao diện chỉ thấy tên tài khoản và vài ký tự cuối. Một giá trị không giải mã được (khóa mã hóa đã đổi) được coi là chưa kết nối, không phải lỗi máy chủ.],
+  [Token chỉ được lưu ở dạng mã hóa và không bao giờ được API trả về; giao diện chỉ hiển thị tên tài khoản và vài ký tự cuối. Một giá trị không giải mã được (khóa mã hóa đã đổi) được coi là chưa kết nối, không phải lỗi máy chủ.],
 )
 #req(
   "REQ-INTG-03",
-  [Token của một người chỉ được dùng để tải mô hình *của chính người đó*; không bao giờ dùng cho mô hình dùng chung hay mô hình của người khác. Khi không có token, lời gọi tới Hub phải tường minh là ẩn danh, không được quay về token cấu hình sẵn trên máy chủ.],
+  [Token của một người chỉ được dùng để tải mô hình *của chính người đó*; không bao giờ dùng cho mô hình dùng chung hay mô hình của người khác. Khi không có token, lời gọi tới Hub phải được đánh dấu rõ là ẩn danh, không được tự động dùng token cấu hình sẵn trên máy chủ.],
 )
 
 ==== Quản lý dự án
@@ -178,7 +178,7 @@ Mỗi use case được đặc tả bằng một bảng gồm tác nhân, mức 
 
 #req(
   "REQ-PROJ-01",
-  [Tạo dự án với tên (bắt buộc), mô tả (tùy chọn) và tác vụ lấy từ bảng đăng ký (cột `projects.task` là văn bản chứa mã tác vụ; mã không có trong bảng đăng ký bị API từ chối). Tác vụ có thể khai báo các lớp mặc định, được tạo cùng dự án (phát hiện bất thường: `normal` và `anomaly`). Tác vụ phải đang được bật (không bị quản trị viên tắt) và phải có ít nhất một backend huấn luyện khả dụng hỗ trợ; ngược lại trả 422. Dự án, bộ dữ liệu (1:1, mang loại dữ liệu của tác vụ) và bản nháp được tạo trong cùng một giao dịch.],
+  [Tạo dự án với tên (bắt buộc), mô tả (tùy chọn) và tác vụ lấy từ bảng đăng ký (cột `projects.task` là văn bản chứa mã tác vụ; mã không có trong bảng đăng ký bị API từ chối). Tác vụ có thể khai báo các lớp mặc định, được tạo cùng dự án (phát hiện bất thường: `normal` và `anomaly`). Tác vụ phải đang được bật (không bị quản trị viên tắt) và phải có ít nhất một backend huấn luyện khả dụng hỗ trợ; ngược lại, hệ thống trả về mã 422. Dự án, bộ dữ liệu (1:1, mang loại dữ liệu của tác vụ) và bản nháp được tạo trong cùng một giao dịch.],
 )
 #req(
   "REQ-PROJ-02",
@@ -186,11 +186,11 @@ Mỗi use case được đặc tả bằng một bảng gồm tác nhân, mức 
 )
 #req(
   "REQ-PROJ-03",
-  [Người dùng chỉ liệt kê và truy cập được dự án của chính mình; truy cập dự án của người khác trả 403.],
+  [Người dùng chỉ liệt kê và truy cập được dự án của chính mình; truy cập dự án của người khác nhận mã 403.],
 )
 #req(
   "REQ-PROJ-04",
-  [Xóa dự án hủy các lần huấn luyện đang xếp hàng hoặc đang chạy, xóa các tệp của dự án trong kho lưu trữ (bản chụp, mẫu, kết quả huấn luyện, gói xuất), rồi xóa các hàng dữ liệu theo tầng.],
+  [Khi xóa dự án, hệ thống hủy các lần huấn luyện đang chờ hoặc đang chạy, xóa các tệp của dự án trong kho lưu trữ (bản chụp, mẫu, kết quả huấn luyện, gói xuất), rồi xóa các dòng dữ liệu theo tầng.],
 )
 
 ==== Tải lên dữ liệu
@@ -200,20 +200,20 @@ Mỗi use case được đặc tả bằng một bảng gồm tác nhân, mức 
   [Tải lên dữ liệu],
   [Người dùng],
   [Bắt buộc],
-  [Đưa dữ liệu thô (tệp ảnh, âm thanh, video; văn bản; CSV; bộ dữ liệu YOLO) vào bản nháp của dự án theo ba bước chuẩn bị, rà soát và tải lên nền.],
+  [Đưa dữ liệu thô (tệp ảnh, âm thanh, video; văn bản; CSV; bộ dữ liệu YOLO) vào bản nháp của dự án qua ba bước: chuẩn bị, rà soát và tải lên ở chế độ nền.],
   [Association: Người dùng. Include: Loại mẫu trùng theo mã băm, Chia tập tự động. Extend: Nhập bộ dữ liệu định dạng YOLO. Generalization: không có.],
   [
 + Người dùng mở ngăn "Add data" ở trang Dữ liệu.
 + Người dùng kéo thả tệp, thư mục hoặc nhập văn bản, tệp CSV.
-+ Giao diện đưa các mẫu vào khu vực chuẩn bị, đọc cấu trúc thư mục lớp và tập, băm từng tệp và hỏi máy chủ những tệp đã có.
++ Giao diện đưa các mẫu vào khu vực chuẩn bị, đọc cấu trúc thư mục lớp và tập, băm từng tệp và hỏi máy chủ tệp nào đã có.
 + Người dùng rà soát, sửa lớp hoặc tập, rồi bấm "Upload".
-+ Giao diện chia các mẫu chưa có tập theo tỉ lệ đã đặt và gửi dữ liệu trong một việc nền; khay tiến độ hiển thị phần trăm và thời gian còn lại.
++ Giao diện chia các mẫu chưa có tập theo tỉ lệ đã đặt và gửi dữ liệu bằng một công việc chạy nền; khay tiến độ hiển thị phần trăm và thời gian còn lại.
 + Hệ thống lưu mẫu, loại trùng, và giao diện hiển thị bảng tổng kết (đã thêm, đã có, lỗi).
   ],
   alt: [
 - 3a. Tệp đã có trong bản nháp hoặc trùng nội dung với tệp khác: tệp không được gửi.
 - 5a. Tệp quá lớn, sai định dạng hoặc không giải mã được: chỉ tệp đó bị từ chối; người dùng có thể thử lại riêng các tệp lỗi.
-- 5b. Người dùng đóng ngăn hoặc chuyển trang: việc nền vẫn tiếp tục; tải lại trang thì trình duyệt hỏi xác nhận.
+- 5b. Người dùng đóng ngăn hoặc chuyển trang: công việc nền vẫn tiếp tục; tải lại trang thì trình duyệt hỏi xác nhận.
   ],
 )
 
@@ -229,11 +229,11 @@ Mỗi use case được đặc tả bằng một bảng gồm tác nhân, mức 
 )
 #req(
   "REQ-DATA-03",
-  [Loại trùng theo nội dung: trong cùng một dự án, hai tệp có cùng mã băm SHA-256 chỉ được lưu một lần; tải lại tệp trùng dùng lại mẫu cũ, không ghi đè nhãn đã có, và khôi phục mẫu nếu nó đã bị xóa mềm (soft delete: chỉ đánh dấu đã xóa, dữ liệu vẫn còn). Nhằm tránh truyền lại dữ liệu trùng lặp, trình duyệt băm từng tệp (SHA-256) và hỏi máy chủ những mã băm nào bản nháp đã có; tệp đã có, hoặc trùng nội dung với một tệp khác đang chờ, không được gửi. Câu trả lời chỉ mang tính gợi ý: tệp không băm hay hỏi được vẫn được gửi và máy chủ vẫn loại trùng.],
+  [Loại trùng theo nội dung: trong cùng một dự án, hai tệp có cùng mã băm SHA-256 chỉ được lưu một lần; tải lại tệp trùng dùng lại mẫu cũ, không ghi đè nhãn đã có, và khôi phục mẫu nếu nó đã bị xóa mềm (soft delete: chỉ đánh dấu đã xóa, dữ liệu vẫn còn). Nhằm tránh truyền lại dữ liệu trùng lặp, trình duyệt băm từng tệp (SHA-256) và hỏi máy chủ những mã băm nào bản nháp đã có; tệp đã có, hoặc trùng nội dung với một tệp khác đang chờ, không được gửi. Phản hồi của máy chủ chỉ mang tính gợi ý: tệp không băm hay hỏi được vẫn được gửi và máy chủ vẫn loại trùng.],
 )
 #req(
   "REQ-DATA-04",
-  [Với tác vụ văn bản và dữ liệu dạng bảng: thêm mẫu trực tiếp; nhập văn bản hàng loạt từ tệp `.txt`, `.md` (mỗi tệp một mẫu) hoặc `.csv`, `.tsv`, `.jsonl` (mỗi dòng một mẫu, người dùng chọn cột văn bản và cột nhãn); nhập tệp CSV cho dữ liệu dạng bảng (người dùng chọn cột mục tiêu; phân cụm không có cột mục tiêu, còn với phát hiện bất thường cột này là tùy chọn). Một lượt thêm mẫu được ghi theo lô; nếu lô vi phạm ràng buộc, hệ thống ghi nhận từng mẫu trong một điểm lưu giao dịch (savepoint) riêng, nên mẫu lỗi chỉ làm hỏng chính nó và được báo lại kèm vị trí.],
+  [Với tác vụ văn bản và dữ liệu dạng bảng: thêm mẫu trực tiếp; nhập văn bản hàng loạt từ tệp `.txt`, `.md` (mỗi tệp một mẫu) hoặc `.csv`, `.tsv`, `.jsonl` (mỗi dòng một mẫu, người dùng chọn cột văn bản và cột nhãn); nhập tệp CSV cho dữ liệu dạng bảng (người dùng chọn cột mục tiêu; phân cụm không có cột mục tiêu, còn với phát hiện bất thường cột này là tùy chọn). Một lượt thêm mẫu được ghi theo lô; nếu lô vi phạm ràng buộc, hệ thống ghi nhận từng mẫu trong một điểm lưu giao dịch (savepoint) riêng, nên một mẫu lỗi không ảnh hưởng tới các mẫu khác và được báo lại kèm vị trí.],
 )
 #req(
   "REQ-DATA-05",
@@ -241,11 +241,11 @@ Mỗi use case được đặc tả bằng một bảng gồm tác nhân, mức 
 )
 #req(
   "REQ-DATA-06",
-  [Với ảnh, hệ thống ghi kích thước và định dạng; ảnh thu nhỏ (128, 256, 512 điểm ảnh) được tạo ở lần yêu cầu đầu tiên và lưu đệm; xóa mẫu xóa luôn ảnh thu nhỏ.],
+  [Với ảnh, hệ thống ghi kích thước và định dạng; ảnh thu nhỏ (128, 256, 512 điểm ảnh) được tạo ở lần yêu cầu đầu tiên rồi lưu lại; khi xóa mẫu, ảnh thu nhỏ cũng bị xóa.],
 )
 #req(
   "REQ-DATA-07",
-  [Với video, hệ thống kiểm tra tệp giải mã được, ghi kích thước khung hình, thời lượng, số khung hình mỗi giây, số khung hình, định dạng chứa và bộ mã hóa, và cắt một khung hình đại diện dùng làm ảnh thu nhỏ. Tệp không giải mã được bị từ chối riêng.],
+  [Với video, hệ thống kiểm tra tệp giải mã được, ghi kích thước khung hình, thời lượng, số khung hình mỗi giây, số khung hình, định dạng chứa và bộ mã hóa, và trích một khung hình đại diện làm ảnh thu nhỏ. Tệp không giải mã được bị từ chối riêng.],
 )
 #req(
   "REQ-DATA-08",
@@ -253,7 +253,7 @@ Mỗi use case được đặc tả bằng một bảng gồm tác nhân, mức 
 )
 #req(
   "REQ-DATA-09",
-  [Quy trình nhập dữ liệu tuân thủ thống nhất mô hình ba bước chuẩn bị (staging) - rà soát - tải lên nền cho mọi loại tác vụ: hệ thống không gửi bất kỳ dữ liệu nào trước khi người dùng xác nhận Upload. Trong quá trình truyền tải, khay tiến độ hiển thị phần trăm hoàn thành, thời gian ước tính còn lại và tùy chọn hủy; khi hoàn tất, hệ thống hiển thị bảng tổng kết (số mẫu đã thêm, đã tồn tại, gặp lỗi và phân bố lớp) kèm tùy chọn thử lại riêng các tệp thất bại. Do tiến trình tải lên được quản lý trong bộ nhớ phiên trình duyệt, thao tác tải lại trang sẽ chấm dứt tiến trình và trình duyệt phải hiển thị hộp thoại xác nhận trước khi thực hiện. Các tệp tải lỗi được tách khỏi cây thư mục chuẩn bị và giữ trong danh sách quản lý của tác vụ nền cho tới khi người dùng chọn thử lại hoặc loại bỏ.],
+  [Mọi loại tác vụ dùng chung quy trình nhập dữ liệu ba bước: chuẩn bị (staging), rà soát, tải lên ở chế độ nền; hệ thống không gửi bất kỳ dữ liệu nào trước khi người dùng xác nhận Upload. Trong quá trình truyền tải, khay tiến độ hiển thị phần trăm hoàn thành, thời gian ước tính còn lại và tùy chọn hủy; khi hoàn tất, hệ thống hiển thị bảng tổng kết (số mẫu đã thêm, đã tồn tại, gặp lỗi và phân bố lớp) kèm tùy chọn thử lại riêng các tệp thất bại. Do tiến trình tải lên được quản lý trong bộ nhớ phiên trình duyệt, thao tác tải lại trang sẽ chấm dứt tiến trình và trình duyệt phải hiển thị hộp thoại xác nhận trước khi thực hiện. Các tệp tải lỗi được tách khỏi cây thư mục chuẩn bị và giữ trong danh sách quản lý của tác vụ nền cho tới khi người dùng chọn thử lại hoặc loại bỏ.],
 )
 
 ==== Gán nhãn và quản lý lớp
@@ -295,13 +295,13 @@ Mỗi use case được đặc tả bằng một bảng gồm tác nhân, mức 
 )
 #req(
   "REQ-LBL-04",
-  [Gán lớp hàng loạt cho các mẫu được chọn (hoặc cho mọi mẫu khớp bộ lọc hiện tại). Mỗi mẫu có tối đa một nhãn phân loại; hai yêu cầu gán đồng thời không được tạo hai nhãn. Thao tác được xử lý theo lô để một lượt chọn hàng chục nghìn mẫu không giữ một giao dịch dài. Dự án phát hiện đối tượng từ chối thao tác này, vì ở đó lớp thuộc về từng hộp chứ không thuộc về ảnh.],
+  [Gán lớp hàng loạt cho các mẫu được chọn (hoặc cho mọi mẫu khớp bộ lọc hiện tại). Mỗi mẫu có tối đa một nhãn phân loại; hai yêu cầu gán đồng thời không được tạo hai nhãn. Thao tác được xử lý theo lô để một lượt chọn hàng chục nghìn mẫu không chiếm một giao dịch kéo dài. Dự án phát hiện đối tượng từ chối thao tác này, vì ở đó lớp thuộc về từng hộp chứ không thuộc về ảnh.],
 )
 #req(
   "REQ-LBL-05",
   [Hỗ trợ nhãn theo loại tác vụ: lớp (phân loại), giá trị số (hồi quy, lưu dạng `{value: số}`), chuỗi văn bản tự do (các tác vụ sinh văn bản) và thẻ cho từng từ (phân loại token: mỗi từ, tách theo khoảng trắng, mang đúng một thẻ lấy từ các lớp của dự án; thẻ được gán từng từ một trong ngăn chi tiết của mẫu và được kiểm tra khớp với văn bản). Thêm, sửa tại chỗ và xóa nhãn của từng mẫu. Phân cụm không có nhãn, nên giao diện không hiện thẻ lớp; với phát hiện bất thường, nhãn là tùy chọn, mẫu chưa gán nhãn vẫn được dùng để huấn luyện.],
 )
-#req("REQ-LBL-06", [Tác vụ không dùng lớp (ví dụ hồi quy) từ chối mọi thao tác gán lớp bằng mã 400.])
+#req("REQ-LBL-06", [Với tác vụ không dùng lớp (ví dụ hồi quy), mọi thao tác gán lớp bị từ chối bằng mã 400.])
 #req(
   "REQ-LBL-07",
   [Hộp bao: mỗi hộp là một nhãn riêng mang một lớp, lưu góc trên trái và kích thước `{x, y, w, h}` dưới dạng tỉ lệ (0 đến 1) của ảnh *như được hiển thị* (đã áp dụng hướng EXIF), để hộp không phụ thuộc kích thước điểm ảnh. Hộp nằm ngoài ảnh, có kích thước bằng 0 hoặc thiếu lớp bị từ chối (422). Người dùng vẽ, kéo, đổi cỡ, đổi lớp và xóa hộp trực tiếp trên ảnh.],
@@ -345,7 +345,7 @@ Mỗi use case được đặc tả bằng một bảng gồm tác nhân, mức 
 )
 #req(
   "REQ-DRAFT-04",
-  [Xóa mẫu đơn lẻ hoặc hàng loạt. Mẫu đang được một bản chụp tham chiếu không bị xóa cứng (hard delete) mà bị xóa mềm (`deleted_at`), vì khóa ngoại từ bản chụp là `RESTRICT`: đó là điều làm cho bản chụp thật sự bất biến.],
+  [Xóa mẫu đơn lẻ hoặc hàng loạt. Mẫu đang được một bản chụp tham chiếu không bị xóa cứng (hard delete) mà bị xóa mềm (`deleted_at`), vì khóa ngoại từ bản chụp là `RESTRICT`: chính ràng buộc này bảo đảm bản chụp thật sự bất biến.],
 )
 #req(
   "REQ-DRAFT-05",
@@ -364,14 +364,14 @@ Mỗi use case được đặc tả bằng một bảng gồm tác nhân, mức 
   [
 + Người dùng mở trang tạo bản chụp và nhập nhãn phiên bản.
 + Người dùng bật tiền xử lý, tăng cường (nếu cần), chọn thao tác, tham số và tập áp dụng.
-+ Hệ thống kiểm tra cấu hình, tạo bản chụp ở trạng thái đang dựng và dựng ở nền.
++ Hệ thống kiểm tra cấu hình, tạo bản chụp ở trạng thái đang xây dựng và xây dựng nó ở chế độ nền.
 + Giao diện hiển thị trạng thái cho tới khi bản chụp sẵn sàng.
 + Người dùng (tùy chọn) mở trang chi tiết bản chụp, chọn một định dạng, xuất và tải bộ dữ liệu về.
   ],
   alt: [
 - 1a. Bản nháp rỗng hoặc nhãn phiên bản đã tồn tại: hệ thống từ chối (409).
 - 3a. Vượt giới hạn số thao tác hoặc số mẫu: hệ thống báo lỗi.
-- 4a. Việc dựng lỗi (kể cả máy chủ khởi động lại): bản chụp chuyển trạng thái lỗi kèm thông điệp, các mẫu dẫn xuất dở dang được thu dọn.
+- 4a. Quá trình xây dựng gặp lỗi (kể cả khi máy chủ khởi động lại): bản chụp chuyển trạng thái lỗi kèm thông điệp, các mẫu dẫn xuất dở dang được thu dọn.
 - 5a. Không đủ dung lượng đĩa hoặc không có dòng nào để xuất: bản xuất bộ dữ liệu chuyển sang trạng thái lỗi kèm thông điệp.
   ],
 )
@@ -380,11 +380,11 @@ Mỗi use case được đặc tả bằng một bảng gồm tác nhân, mức 
 
 #req(
   "REQ-SNAP-01",
-  [Tạo bản chụp từ bản nháp không rỗng với nhãn phiên bản duy nhất trong dự án (trùng nhãn trả 409). Việc chốt sao chép toàn bộ phép chia tập của bản nháp vào bản chụp; sau khi tạo, bản chụp không sửa được.],
+  [Tạo bản chụp từ bản nháp không rỗng với nhãn phiên bản duy nhất trong dự án (trùng nhãn trả về mã 409). Khi chốt, toàn bộ phép chia tập của bản nháp được sao chép vào bản chụp; sau khi tạo, bản chụp không sửa được.],
 )
 #req(
   "REQ-SNAP-02",
-  [Tạo bản chụp không sao chép tệp dữ liệu: bản chụp chỉ ghi địa chỉ của từng tệp cùng nhãn và giá trị của từng mẫu, kèm mô tả các cột và các lớp; vì vậy tạo bản chụp rất nhẹ.],
+  [Tạo bản chụp không sao chép tệp dữ liệu: bản chụp chỉ ghi địa chỉ của từng tệp cùng nhãn và giá trị của từng mẫu, kèm mô tả các cột và các lớp; vì vậy việc tạo bản chụp nhanh và tốn ít tài nguyên.],
 )
 #req(
   "REQ-SNAP-03",
@@ -392,7 +392,7 @@ Mỗi use case được đặc tả bằng một bảng gồm tác nhân, mức 
 )
 #req(
   "REQ-SNAP-04",
-  [Tăng cường dữ liệu: thao tác ngẫu nhiên, chỉ áp dụng cho tập huấn luyện (kiểm định và kiểm thử luôn là dữ liệu thật); thêm từ 1 đến 10 bản sao cho mỗi mẫu huấn luyện, làm từ kết quả tiền xử lý; tổng số mẫu tăng cường tối đa 20.000. Hạt giống ngẫu nhiên được tính từ (cấu hình tăng cường, mẫu gốc, thứ tự bản sao), không từ mã của bản chụp, nên hai bản chụp dựng từ cùng dữ liệu với cùng cấu hình chứa cùng các bản sao.],
+  [Tăng cường dữ liệu: thao tác ngẫu nhiên, chỉ áp dụng cho tập huấn luyện (kiểm định và kiểm thử luôn là dữ liệu thật); thêm từ 1 đến 10 bản sao cho mỗi mẫu huấn luyện, tạo từ kết quả tiền xử lý; tổng số mẫu tăng cường tối đa 20.000. Hạt giống ngẫu nhiên được tính từ (cấu hình tăng cường, mẫu gốc, thứ tự bản sao), không phụ thuộc mã của bản chụp, nên hai bản chụp tạo từ cùng dữ liệu với cùng cấu hình chứa cùng các bản sao.],
 )
 #req(
   "REQ-SNAP-05",
@@ -400,11 +400,11 @@ Mỗi use case được đặc tả bằng một bảng gồm tác nhân, mức 
 )
 #req(
   "REQ-SNAP-06",
-  [Chỉ các thao tác tiền xử lý và tăng cường phù hợp với tác vụ và đang được bật mới được liệt kê và chấp nhận. Thao tác phải cùng loại dữ liệu với tác vụ và kiểu nhãn của tác vụ phải là một giá trị cho cả mẫu (không phải hộp bao, thẻ từ hay văn bản sinh ra); tăng cường còn đòi hỏi đầu ra là phân loại hoặc hồi quy, nên phân cụm và phát hiện bất thường chỉ có tiền xử lý, vì bản sao ngẫu nhiên làm sai lệch các cụm và đưa dòng bịa vào phần mà bộ phát hiện coi là bình thường; giao diện dựng biểu mẫu tham số từ mô tả của thao tác, không cần sửa mã giao diện khi thêm thao tác.],
+  [Chỉ các thao tác tiền xử lý và tăng cường phù hợp với tác vụ và đang được bật mới được liệt kê và chấp nhận. Thao tác phải cùng loại dữ liệu với tác vụ và kiểu nhãn của tác vụ phải là một giá trị cho cả mẫu (không phải hộp bao, thẻ từ hay văn bản sinh ra); tăng cường còn đòi hỏi đầu ra là phân loại hoặc hồi quy, nên phân cụm và phát hiện bất thường chỉ có tiền xử lý, vì bản sao ngẫu nhiên làm sai lệch các cụm và đưa các dòng giả vào phần dữ liệu mà bộ phát hiện coi là bình thường; giao diện tạo biểu mẫu tham số từ mô tả của thao tác, không cần sửa mã giao diện khi thêm thao tác.],
 )
 #req(
   "REQ-SNAP-07",
-  [Khi dựng lỗi (kể cả máy chủ khởi động lại giữa chừng), bản chụp chuyển sang trạng thái lỗi kèm thông điệp, và các mẫu dẫn xuất chưa hoàn tất sẽ được thu dọn.],
+  [Khi quá trình xây dựng gặp lỗi (kể cả khi máy chủ khởi động lại giữa chừng), bản chụp chuyển sang trạng thái lỗi kèm thông điệp, và các mẫu dẫn xuất chưa hoàn tất sẽ được thu dọn.],
 )
 #req(
   "REQ-SNAP-08",
@@ -417,5 +417,5 @@ Mỗi use case được đặc tả bằng một bảng gồm tác nhân, mức 
 )
 #req(
   "REQ-SNAP-11",
-  [Việc xuất bộ dữ liệu chạy nền với các trạng thái chờ, đang đóng gói, sẵn sàng và lỗi; được thử lại tối đa 3 lần, riêng lỗi mà thử lại không khắc phục được (không đủ đĩa, không có dòng để xuất) làm bản xuất lỗi ngay. Gói được nén dần xuống đĩa trong khi tải từng đợt tệp, nên bộ nhớ không tăng theo kích thước bộ dữ liệu; người dùng tải về qua URL có chữ ký tạm thời. Xóa bản chụp thì xóa luôn các bản xuất của nó.],
+  [Việc xuất bộ dữ liệu chạy nền với các trạng thái chờ, đang đóng gói, sẵn sàng và lỗi; được thử lại tối đa 3 lần, riêng lỗi mà thử lại không khắc phục được (không đủ đĩa, không có dòng để xuất) khiến bản xuất chuyển sang lỗi ngay. Gói được nén dần xuống đĩa trong khi tải từng đợt tệp, nên bộ nhớ không tăng theo kích thước bộ dữ liệu; người dùng tải về qua URL có chữ ký tạm thời. Khi xóa bản chụp, các bản xuất của nó cũng bị xóa.],
 )

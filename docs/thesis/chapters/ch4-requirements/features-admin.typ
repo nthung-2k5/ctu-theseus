@@ -11,7 +11,7 @@
   [Association: Người dùng (mô hình riêng), Quản trị viên (mô hình dùng chung). Extend: được mở rộng bởi Kết nối dịch vụ ngoài (FR-03). Include, Generalization: không có.],
   [
     + Người dùng mở trang "Imported models" và chọn nguồn: tham chiếu Hugging Face Hub hoặc tải tệp zip.
-    + Hệ thống xem trước mô hình: kích thước, có trọng số an toàn (safetensors) không, loại mô hình đoán từ `config.json`.
+    + Hệ thống xem trước mô hình: kích thước, có trọng số an toàn (safetensors) không, loại mô hình suy ra từ `config.json`.
     + Người dùng đặt tên, xác nhận loại mô hình và tạo.
     + Hệ thống tải tệp về, kiểm tra mã băm và kiểm tra mô hình ở nền.
     + Khi sẵn sàng, mô hình xuất hiện trong bộ chọn mô hình nền khi huấn luyện.
@@ -30,11 +30,11 @@
 )
 #req(
   "REQ-BYOM-02",
-  [Xem trước khi nhập, không tạo gì: với một kho Hub trả về commit sẽ được cố định, dung lượng, có trọng số `.safetensors` không và nội dung `config.json`; với tệp tải lên, đọc `config.json` trong zip. Kết quả dùng để gợi ý loại mô hình và báo sớm mô hình không dùng được.],
+  [Xem trước khi nhập (chưa tạo bản ghi nào): với một kho Hub, hệ thống trả về commit sẽ được cố định, dung lượng, có trọng số `.safetensors` không và nội dung `config.json`; với tệp tải lên, đọc `config.json` trong zip. Kết quả dùng để gợi ý loại mô hình và báo sớm mô hình không dùng được.],
 )
 #req(
   "REQ-BYOM-03",
-  [Với nguồn tải lên: yêu cầu URL có chữ ký tạm thời cho một tệp `.zip` chứa thư mục mô hình; từ chối tệp lớn hơn giới hạn (mặc định 5 GiB); sau khi tải, bước "hoàn tất" kiểm tra tệp đã có trên kho rồi xếp mô hình vào hàng đợi kiểm tra.],
+  [Với nguồn tải lên: yêu cầu URL có chữ ký tạm thời cho một tệp `.zip` chứa thư mục mô hình; từ chối tệp lớn hơn giới hạn (mặc định 5 GiB); sau khi tải, bước "hoàn tất" kiểm tra tệp đã có trên kho rồi đưa mô hình vào hàng đợi kiểm tra.],
 )
 #req(
   "REQ-BYOM-04",
@@ -50,15 +50,15 @@
 )
 #req(
   "REQ-BYOM-07",
-  [Một mô hình hoặc *dùng chung* (không có chủ, do quản trị viên quản lý) hoặc *riêng* của chủ sở hữu. Mô hình riêng của người khác không phân biệt được với mô hình không tồn tại (404, không bao giờ 403). Id `custom:{uuid}` trong yêu cầu không bao giờ được tin cậy: luôn phân giải lại qua danh mục mô hình.],
+  [Một mô hình hoặc *dùng chung* (không có chủ, do quản trị viên quản lý) hoặc *riêng* của chủ sở hữu. Mô hình riêng của người khác không phân biệt được với mô hình không tồn tại (404, không bao giờ 403). Id `custom:{uuid}` trong yêu cầu không bao giờ được tin cậy: id luôn được phân giải lại qua danh mục mô hình.],
 )
 #req(
   "REQ-BYOM-08",
-  [Các thuộc tính xác định mô hình (backend, loại, nguồn, phiên bản, tổng kiểm) bất biến sau khi tạo; chỉ tên, mô tả và nút bật/tắt sửa được. Khi người dùng yêu cầu xóa một mô hình đã từng dùng để huấn luyện, hệ thống chuyển mô hình sang trạng thái lưu trữ, ẩn mô hình khỏi danh sách chọn và giữ lại tệp để các lần chạy trước vẫn có thể nạp hoặc xuất mô hình.],
+  [Các thuộc tính xác định mô hình (backend, loại, nguồn, phiên bản, tổng kiểm) bất biến sau khi tạo; chỉ sửa được tên, mô tả và trạng thái bật/tắt. Khi người dùng yêu cầu xóa một mô hình đã từng dùng để huấn luyện, hệ thống chuyển mô hình sang trạng thái lưu trữ, ẩn mô hình khỏi danh sách chọn và giữ lại tệp để các lần chạy trước vẫn có thể nạp hoặc xuất mô hình.],
 )
 #req(
   "REQ-BYOM-09",
-  [Tệp mô hình chỉ được ghi xuống ổ đĩa thông qua một luồng xử lý thống nhất, tại đường dẫn xác định (mã mô hình kèm phiên bản hoặc tổng kiểm), kiểm lại SHA-256 khi dựng lại; mọi nơi huấn luyện, nạp hoặc xuất một lần chạy đều đảm bảo tệp có mặt trước, kể cả sau khi khởi động lại làm mất thư mục tạm.],
+  [Tệp mô hình chỉ được ghi xuống ổ đĩa qua một hàm xử lý duy nhất, tại một đường dẫn xác định (mã mô hình kèm phiên bản hoặc tổng kiểm), và SHA-256 được kiểm tra lại mỗi khi tệp được tạo lại; mọi nơi huấn luyện, nạp hoặc xuất một lần chạy đều đảm bảo tệp có mặt trước, kể cả sau khi khởi động lại làm mất thư mục tạm.],
 )
 
 ==== Quản trị hệ thống
@@ -74,7 +74,7 @@
     + Quản trị viên mở khu vực quản trị và xem trang tổng quan.
     + Quản trị viên tìm người dùng, đổi vai trò hoặc vô hiệu hóa tài khoản.
     + Quản trị viên bật hoặc tắt backend, mô hình, định dạng xuất, thao tác hoặc tác vụ.
-    + Quản trị viên xem và hủy các lần chạy, xếp lại bản xuất lỗi, đăng ký mô hình dùng chung hoặc máy huấn luyện từ xa.
+    + Quản trị viên xem và hủy các lần chạy, đưa bản xuất lỗi trở lại hàng đợi, đăng ký mô hình dùng chung hoặc máy huấn luyện từ xa.
   ],
   alt: [
     - 2a. Vô hiệu hóa tài khoản: hệ thống thu hồi mọi phiên và khóa API của tài khoản đó.
@@ -86,11 +86,11 @@
 
 #req(
   "REQ-ADMIN-01",
-  [Mọi chức năng quản trị yêu cầu vai trò quản trị, được kiểm tra lại ở mỗi yêu cầu, nên việc nâng quyền, hạ quyền hay vô hiệu hóa có hiệu lực ngay từ yêu cầu kế tiếp. Người không phải quản trị viên nhận 403.],
+  [Mọi chức năng quản trị yêu cầu vai trò quản trị, được kiểm tra lại ở mỗi yêu cầu, nên việc nâng quyền, hạ quyền hay vô hiệu hóa có hiệu lực ngay từ yêu cầu kế tiếp. Người không phải quản trị viên nhận mã 403.],
 )
 #req(
   "REQ-ADMIN-02",
-  [Quản lý người dùng: liệt kê (tìm theo tên hoặc email, lọc theo vai trò) kèm số dự án, lần chạy và khóa API; đổi vai trò; vô hiệu hóa và bật lại tài khoản; thu hồi mọi phiên; xem và thu hồi khóa API của người khác. Vô hiệu hóa tài khoản thu hồi token làm mới và khóa API và chặn đăng nhập; token truy cập đã cấp hết hạn sau tối đa 15 phút.],
+  [Quản lý người dùng: liệt kê (tìm theo tên hoặc email, lọc theo vai trò) kèm số dự án, lần chạy và khóa API; đổi vai trò; vô hiệu hóa và bật lại tài khoản; thu hồi mọi phiên; xem và thu hồi khóa API của người khác. Khi một tài khoản bị vô hiệu hóa, hệ thống thu hồi token làm mới và khóa API, đồng thời chặn đăng nhập; token truy cập đã cấp hết hạn sau tối đa 15 phút.],
 )
 #req(
   "REQ-ADMIN-03",
@@ -102,14 +102,14 @@
 )
 #req(
   "REQ-ADMIN-05",
-  [Thiết lập bật/tắt chỉ là *bộ lọc*: áp dụng khi liệt kê và khi kiểm tra việc *mới*; không chặn việc đã có. Dự án, lần chạy, bản xuất đã xếp hàng của một thành phần đã bị vô hiệu hóa vẫn chạy và truy cập được.],
+  [Thiết lập bật/tắt chỉ là *bộ lọc*: áp dụng khi liệt kê và khi kiểm tra công việc *mới*; không chặn công việc đã có. Dự án, lần chạy và bản xuất đã nằm trong hàng đợi của một thành phần đã bị vô hiệu hóa vẫn chạy và truy cập được.],
 )
 #req(
   "REQ-ADMIN-06",
-  [Xem mọi lần huấn luyện và bản xuất của mọi người dùng (lọc theo trạng thái, email chủ sở hữu); hủy lần huấn luyện; xếp lại bản xuất; xem tổng quan hệ thống (số người dùng, dự án, lần chạy, bản xuất, mô hình nhập, backend) và tình trạng các hàng đợi.],
+  [Xem mọi lần huấn luyện và bản xuất của mọi người dùng (lọc theo trạng thái, email chủ sở hữu); hủy lần huấn luyện; đưa bản xuất lỗi trở lại hàng đợi; xem tổng quan hệ thống (số người dùng, dự án, lần chạy, bản xuất, mô hình nhập, backend) và tình trạng các hàng đợi.],
 )
 #req("REQ-ADMIN-07", [Quản trị viên đăng ký, sửa, bật/tắt và xóa mô hình dùng chung cho mọi người dùng (xem REQ-BYOM).])
 #req(
   "REQ-ADMIN-08",
-  [Quản lý máy huấn luyện từ xa: đăng ký (đặt tên, nhận token một lần), liệt kê kèm tình trạng trực tuyến, thông tin máy tự báo (tên máy, GPU, phiên bản, các backend) và lần chạy đang giữ; bật/tắt; thu hồi (xem REQ-WORK-07). Danh sách lần chạy của quản trị cho biết mỗi lần chạy huấn luyện ở đâu.],
+  [Quản lý máy huấn luyện từ xa: đăng ký (đặt tên, nhận token một lần), liệt kê kèm tình trạng trực tuyến, thông tin máy tự báo (tên máy, GPU, phiên bản, các backend) và lần chạy đang đảm nhận; bật/tắt; thu hồi (xem REQ-WORK-07). Danh sách lần chạy của quản trị cho biết mỗi lần chạy huấn luyện ở đâu.],
 )
