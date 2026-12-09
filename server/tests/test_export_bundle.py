@@ -134,6 +134,14 @@ def test_pwa_places_everything_at_the_root_and_renders_its_templates():
     json.loads(out["manifest.webmanifest"].data)  # still valid JSON after substitution
 
 
+def test_pwa_escapes_the_run_name_because_the_page_may_be_served_publicly():
+    name = '</title><script>alert("x")</script> & "quotes"'
+    out = files("pwa_app", name=name)
+    page = out["index.html"].data.decode()
+    assert "<script>alert" not in page and "&lt;/title&gt;&lt;script&gt;" in page
+    assert json.loads(out["manifest.webmanifest"].data)["name"] == name
+
+
 def test_flutter_puts_model_files_under_assets_and_uses_a_valid_package_name():
     out = files("flutter_app", name="Cats vs Dogs")
     assert {"assets/model.onnx", "assets/preprocessing.json", "assets/labels.txt", "assets/expected.json",

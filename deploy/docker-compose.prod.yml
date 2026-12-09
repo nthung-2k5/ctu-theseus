@@ -65,11 +65,15 @@ services:
       OMNITRAIN_ADMIN_PASSWORD: ${OMNITRAIN_ADMIN_PASSWORD:-}
       OMNITRAIN_ADMIN_EMAILS: ${OMNITRAIN_ADMIN_EMAILS:-}
       ALLOWED_ORIGINS: https://${OMNITRAIN_DOMAIN:?set OMNITRAIN_DOMAIN in .env}
+      # Hosted apps: their public origin, and the folder they are unpacked into (the volume Caddy serves them from).
+      OMNITRAIN_APPS_URL: https://${OMNITRAIN_APPS_DOMAIN:-apps.${OMNITRAIN_DOMAIN}}
+      OMNITRAIN_APPS_DIR: /data/apps
       # Only Caddy, on this network, may say who the client is (the rate limits count by client address).
       FORWARDED_ALLOW_IPS: ${OMNITRAIN_SUBNET:-172.31.250.0/24}
     volumes:
       # Temporary files (exports are built here) and downloaded pretrained weights.
       - api-data:/data
+      - published-apps:/data/apps
 
   web:
     build:
@@ -83,6 +87,7 @@ services:
     environment:
       OMNITRAIN_DOMAIN: ${OMNITRAIN_DOMAIN}
       OMNITRAIN_S3_DOMAIN: ${OMNITRAIN_S3_DOMAIN}
+      OMNITRAIN_APPS_DOMAIN: ${OMNITRAIN_APPS_DOMAIN:-apps.${OMNITRAIN_DOMAIN}}
       OMNITRAIN_TLS: ${OMNITRAIN_TLS:-}
     ports:
       # The standard ports: download links are signed for https://<store domain> with no port in them.
@@ -93,6 +98,8 @@ services:
       # Certificates: keep them, or Caddy asks for new ones (and may hit Let's Encrypt's limits).
       - caddy-data:/data
       - caddy-config:/config
+      # Hosted apps, unpacked by the API; Caddy only reads them.
+      - published-apps:/published/apps:ro
 
 networks:
   default:
@@ -106,3 +113,4 @@ volumes:
   api-data:
   caddy-data:
   caddy-config:
+  published-apps:

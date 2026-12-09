@@ -38,3 +38,22 @@ class ModelExport(JobColumns, Base):
     created_at: Mapped[datetime] = created_at()
     ready_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
     updated_at: Mapped[datetime] = updated_at()
+
+
+class PublishedApp(Base):
+    """A run's Progressive Web App, hosted by this server at a public link (services/published_apps.py).
+
+    One per run. The link carries `token`, which is unguessable and is the only thing that grants access: whoever has
+    it can open the app and so download the model. Unpublishing deletes the row; a new link replaces the token.
+    """
+
+    __tablename__ = "published_apps"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    run_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("training_runs.id", ondelete="CASCADE"), unique=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("users.id", ondelete="CASCADE"))
+    token: Mapped[str] = mapped_column(sa.String(64), unique=True)
+    # The `pwa_app` export whose bundle is served: building until it is ready.
+    export_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("exports.id", ondelete="CASCADE"))
+    created_at: Mapped[datetime] = created_at()
+    updated_at: Mapped[datetime] = updated_at()

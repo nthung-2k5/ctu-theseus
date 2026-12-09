@@ -392,13 +392,25 @@ for a leftover `pytest.exe` before re-running (Git Bash's `ps` cannot see native
   silently mislabels everything.
 - **Export formats are plugins.** One Python class per format in
   `server/omnitrain/plugins/export/formats/` (subclass `ExportFormat`, set `id`/`label`/`group`/`artifact`,
-  implement `assemble`). `GET /api/export-formats` lists them and the web's single "Export format"
-  combobox renders that list, so adding a format is a new class plus a backend restart: no enum,
+  implement `assemble`). `GET /api/export-formats` lists them and the run's "Use & share" tab
+  renders that list, so adding a format is a new class plus a backend restart: no enum,
   migration or frontend edit. `exports.format` is free text (a plugin id), not a Postgres enum. A
   format's `artifact` names a converted-model kind (`onnx`, `hf_model`, ...); the actual
   conversion is `TrainerBackend.convert`, and a format is only offered for a run whose backend
   actually produces that artifact (`backends.registry.trainable_backends` /
   `export.registry.list_export_formats(task, backend)`).
+- **Hosted apps ("Share as an app") are not an export format.** `services/published_apps.py`: one `published_apps` row per
+  run (an unguessable `token`, the `pwa_app` export it serves), switched on and off from the run's "Use & share" tab
+  (`/api/runs/{id}/app`). The files are served at `{OMNITRAIN_APPS_URL}/apps/{token}/` by `api/routers/hosted_apps.py`,
+  which unpacks the export's zip into `OMNITRAIN_APPS_DIR/{token}/` on the first visit; in `deploy/` Caddy serves that
+  folder itself on `OMNITRAIN_APPS_DOMAIN` and forwards only a miss to the API. **It must never be served on the web
+  app's own origin** (a hosted page would ride the signed-in user's cookies), so outside development no
+  `OMNITRAIN_APPS_URL` means no hosted apps; development uses `http://localhost:{PORT}`. Unpublishing or a new link
+  deletes the folder at once, and the reaper (`unpublished_app_folders`) removes any folder whose token is gone (a
+  deleted run or project). The run name is user text in a public page, so `pwa_app` HTML-escapes it. The web groups
+  the formats by audience off their `group`: "App" is "Download an app to host yourself", every other group "For
+  developers". `web/e2e/hosted-app.spec.ts` shares a trained model, runs the app's self-check from its link, and
+  stops sharing.
 - **A bundle is streamed through disk, never held in memory.** `build_bundle` downloads the converted model to a file,
   zips it with `core/zipstream.py` (reproducible, ZIP64 when needed) and uploads the zip multipart, so a bundle is
   bounded by free disk space, which is checked first. A format must not read the model whole: use `ctx.place_model` or

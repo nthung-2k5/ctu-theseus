@@ -13,9 +13,13 @@ Only `web` is reachable from outside. Development uses Aspire (`aspire run`) ins
 
 ## Before you start
 
-- **Two domains**, both with DNS records pointing at the host: one for the app (`omnitrain.example.edu`) and one for
-  the object store (`s3.omnitrain.example.edu`). Browsers download files, show thumbnails and upload models straight
-  from the store through signed links, so it needs a public name of its own.
+- **Three domains**, all with DNS records pointing at the host: one for the app (`omnitrain.example.edu`), one for
+  the object store (`s3.omnitrain.example.edu`) and one for hosted apps (`OMNITRAIN_APPS_DOMAIN`, by default
+  `apps.omnitrain.example.edu`). Browsers download files, show thumbnails and upload models straight from the store
+  through signed links, so it needs a public name of its own. Hosted apps are the runs users share with "Share as an
+  app": the server serves each one at a public link on that third domain, never on the app's own, so a shared page
+  can never use a signed-in user's cookies. Caddy serves them from the `published-apps` volume, which is only a cache
+  of the export bundles (no backup needed). Without DNS for it, sharing works but the links do not open.
 - **Ports 80 and 443** (TCP, and 443 UDP for HTTP/3) open to the internet, so Caddy can get certificates from Let's
   Encrypt.
 - **Disk.** The API image is several gigabytes (PyTorch and its CUDA libraries). Datasets, models and pretrained
@@ -93,6 +97,7 @@ project, download a dataset export and try a prediction.
 
 ## Trying it without public DNS
 
-Set `OMNITRAIN_DOMAIN=app.localhost`, `OMNITRAIN_S3_DOMAIN=s3.localhost` and `OMNITRAIN_TLS=tls internal` in `.env`
-(browsers and curl resolve `*.localhost` to this machine). Caddy then signs the certificates itself, so the browser
-warns once; accept the warning for **both** domains, or downloads from the second one fail silently.
+Set `OMNITRAIN_DOMAIN=app.localhost`, `OMNITRAIN_S3_DOMAIN=s3.localhost`, `OMNITRAIN_APPS_DOMAIN=apps.localhost` and
+`OMNITRAIN_TLS=tls internal` in `.env` (browsers and curl resolve `*.localhost` to this machine). Caddy then signs the
+certificates itself, so the browser warns once; accept the warning for **every** domain, or downloads from the second
+one fail silently. A phone will not trust these certificates, so a hosted app can only be tried on this machine.

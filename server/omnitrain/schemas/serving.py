@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from omnitrain.db.enums import ExportStatus
 from omnitrain.schemas.common import ApiModel
@@ -62,3 +62,21 @@ class ExportListResponse(ApiModel):
 class ExportResponse(ApiModel):
     # `export` is not a reserved word in Python, but keep the wire name explicit and stable.
     export: ExportRow
+
+
+class PublishedAppOut(ApiModel):
+    # The public link: whoever has it can open the app (and so download the model).
+    url: str
+    # building until the app's PWA export is ready; failed if that build failed (publishing again retries it).
+    status: Literal["building", "ready", "failed"]
+    failed_message: str | None
+    export_id: uuid.UUID
+    created_at: datetime
+
+
+class RunAppResponse(ApiModel):
+    # The run's hosted app, or null when it is not published.
+    app: PublishedAppOut | None
+    # Why this run cannot be shared as an app (a server without hosted apps, a kind of model the app does not run);
+    # null when it can.
+    unavailable_reason: str | None

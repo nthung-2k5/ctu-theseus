@@ -1,3 +1,6 @@
+import html
+import json
+
 from omnitrain.plugins.export.common import render, template
 from omnitrain.plugins.export.formats._kits import ANOMALY, AUDIO, CLUSTER, DETECTION, STANDARD, AppFormat
 from omnitrain.plugins.export.formats.base import BundleContext
@@ -44,14 +47,18 @@ class PwaApp(AppFormat):
     @classmethod
     def assemble(cls, ctx: BundleContext) -> None:
         variables = {"RUN_NAME": ctx.run_name, "TASK": ctx.task_label}
+        # The run name is the user's own text, and the page may be served publicly (a hosted app), so it is escaped
+        # for each file it lands in: HTML for the page, a JSON string for the manifest.
+        html_vars = {k: html.escape(v) for k, v in variables.items()}
+        json_vars = {k: json.dumps(v, ensure_ascii=False)[1:-1] for k, v in variables.items()}
         # Fetched relative to index.html at runtime, so root placement is correct.
         ctx.place_model()
         ctx.place_golden()
-        ctx.add("index.html", render(template("pwa/index.html.tmpl"), variables))
+        ctx.add("index.html", render(template("pwa/index.html.tmpl"), html_vars))
         ctx.add("app.js", template("pwa/app.js"))
         ctx.add("dataset_ops.js", template("pwa/dataset_ops.js"))
         ctx.add("sw.js", template("pwa/sw.js"))
-        ctx.add("manifest.webmanifest", render(template("pwa/manifest.webmanifest.tmpl"), variables))
+        ctx.add("manifest.webmanifest", render(template("pwa/manifest.webmanifest.tmpl"), json_vars))
         ctx.add("icon.svg", template("pwa/icon.svg"))
         ctx.add("style.css", template("pwa/style.css"))
         ctx.add("README.md", cls.readme(ctx))

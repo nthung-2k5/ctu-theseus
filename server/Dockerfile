@@ -46,7 +46,7 @@ FROM base AS deps
 COPY server/pyproject.toml server/uv.lock server/.python-version ./
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-install-project --no-dev
 # Everything that is written at run time (temp files, downloaded weights) goes under /data, which a volume can keep.
-RUN mkdir -p /data/tmp /data/huggingface /data/torch /data/ultralytics && chown -R app /data
+RUN mkdir -p /data/tmp /data/huggingface /data/torch /data/ultralytics /data/apps && chown -R app /data
 ENV SCHEMA_DIR=/app/schema \
     PYTHONUTF8=1 \
     TEMP_DIR=/data/tmp \

@@ -1,5 +1,5 @@
-# The public face of a production deployment: the web app and its API on one domain, the object store on another.
-# Caddy gets and renews TLS certificates for both domains itself. OMNITRAIN_TLS is normally empty; "tls internal" makes
+# The public face of a production deployment: the web app and its API on one domain, the object store on another, and
+# hosted apps on a third. Caddy gets and renews TLS certificates for every domain itself. OMNITRAIN_TLS is normally empty; "tls internal" makes
 # Caddy sign them itself, for a trial run on a machine without public DNS.
 
 {$OMNITRAIN_DOMAIN} {
@@ -47,5 +47,48 @@
 		reverse_proxy rustfs:9000 {
 			header_down -Access-Control-Allow-Origin
 		}
+	}
+}
+
+# Hosted apps (server/omnitrain/services/published_apps.py): a run's Progressive Web App at a public link. A domain of its
+# own, so a hosted page can never use the web app's cookies. The API unpacks an app into the published-apps volume on its
+# first visit; Caddy serves the unpacked files from there itself, so only that first visit (or a link that no longer
+# exists) reaches the API. Unpublishing deletes the folder, so the link stops working here too.
+{$OMNITRAIN_APPS_DOMAIN} {
+	{$OMNITRAIN_TLS}
+
+	# The same headers the API sends (api/routers/hosted_apps.py): the token is in the path, so no Referer leaves the
+	# page; every file is re-checked, since the app's service worker keeps the offline copy anyway.
+	header {
+		Cache-Control "no-cache"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		X-Robots-Tag "noindex"
+	}
+
+	@unpacked {
+		path /apps/*
+		file {
+			root /published
+			# A folder counts when its index.html is there (the app's own address ends in a slash).
+			try_files {path} {path}/index.html
+		}
+	}
+	handle @unpacked {
+		root * /published
+		@manifest path *.webmanifest
+		header @manifest Content-Type "application/manifest+json"
+		file_server {
+			# A folder still being unpacked, or the zip it comes from.
+			hide .unpack-*
+		}
+	}
+
+	handle /apps/* {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		respond 404
 	}
 }

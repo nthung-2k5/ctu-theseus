@@ -63,6 +63,13 @@ class Settings(BaseSettings):
     dev_admin_password: str = "admin12345"
 
     temp_dir: Path = Field(default=Path("/tmp/omnitrain"), validation_alias="TEMP_DIR")
+    # Hosted apps (services/published_apps.py): the public origin that serves them, e.g. https://apps.example.com.
+    # It must NOT be the web app's own origin, so a hosted page can never act with a signed-in user's cookies. Unset,
+    # development serves them from the API's own port on localhost and anything else offers no hosted apps at all.
+    apps_url: str | None = Field(default=None, validation_alias="OMNITRAIN_APPS_URL")
+    # Where hosted apps are unpacked. In deploy/ it is a volume Caddy serves straight from; it is only a cache of
+    # the export bundles in S3, so an empty folder just means the next visit unpacks the app again.
+    apps_dir: Path | None = Field(default=None, validation_alias="OMNITRAIN_APPS_DIR")
     inference_model_cache_size: int = Field(default=2, validation_alias="INFERENCE_MODEL_CACHE_SIZE")
     inference_timeout_seconds: int = Field(default=600, validation_alias="INFERENCE_TIMEOUT_SECONDS")
     # Largest bring-your-own model bundle, uploaded or fetched from the Hub. The browser uploads with a single

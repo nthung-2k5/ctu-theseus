@@ -19,7 +19,7 @@ from omnitrain.db.models.dataset import (
 )
 from omnitrain.db.models.dataset_export import DatasetExport
 from omnitrain.db.models.integration import UserIntegration
-from omnitrain.db.models.serving import ModelExport
+from omnitrain.db.models.serving import ModelExport, PublishedApp
 from omnitrain.db.models.training import (
     RunEvaluation,
     RunEvent,
@@ -31,7 +31,8 @@ from omnitrain.db.models.training import (
 
 __all__ = [
     "Annotation", "ApiKey", "AudioFeatures", "CustomModel", "Dataset", "DatasetExport", "DatasetItem",
-    "DatasetVersion", "DatasetVersionItem", "LabelClass", "ModelExport", "PluginSetting", "Project", "RefreshToken",
+    "DatasetVersion", "DatasetVersionItem", "LabelClass", "ModelExport", "PluginSetting", "Project", "PublishedApp",
+    "RefreshToken",
     "RunEvaluation", "RunEvent", "Sweep", "TabularFeatures", "TextFeatures", "TrainingMetric",
     "TrainingRun", "TrainingWorker", "User", "UserIntegration", "VideoFeatures", "VisionFeatures",
 ]  # fmt: skip

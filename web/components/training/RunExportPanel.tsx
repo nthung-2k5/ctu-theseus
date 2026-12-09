@@ -1,12 +1,10 @@
 /**
- * Export tab for a selected training run — was the standalone Models page,
- * which listed one card per succeeded run. The run is now picked in the
- * Training sidebar, so this renders the export options for exactly one run:
- * every format the run supports, each with its build status and a button to
- * build the bundle (not built / failed) or download it (ready).
+ * The downloadable bundles of one run: every format the run supports (or the ones `audience` picks), each with its
+ * build status and a button to build the bundle (not built / failed) or download it (ready).
  *
- * The formats are not hardcoded here: they come from GET /api/export-formats,
- * where each one is a Python class in server/omnitrain/plugins/export/formats/.
+ * The formats are not hardcoded here: they come from GET /api/export-formats, where each one is a Python class in
+ * server/omnitrain/plugins/export/formats/. A format's `group` decides its audience: "App" bundles are apps to host
+ * yourself, every other group (Model, Devkit, or one a plugin invents) is for developers.
  */
 
 import { Badge, Button, Group, Paper, SimpleGrid, Stack, Text } from '@mantine/core'
@@ -126,7 +124,15 @@ function ExportOptionRow({
   )
 }
 
-export function RunExportPanel({ run }: { run: TrainingRunSummary }) {
+export type ExportAudience = 'apps' | 'developers'
+
+export const APP_GROUP = 'App'
+
+export function audienceOf(format: ExportFormatOut): ExportAudience {
+  return format.group === APP_GROUP ? 'apps' : 'developers'
+}
+
+export function RunExportPanel({ run, audience }: { run: TrainingRunSummary; audience?: ExportAudience }) {
   const queryClient = useQueryClient()
   const exportsQueryKey = getListExportsQueryKey(run.id)
 
@@ -134,7 +140,8 @@ export function RunExportPanel({ run }: { run: TrainingRunSummary }) {
     ...getListExportFormatsQueryOptions({ runId: run.id }),
     enabled: run.status === 'succeeded',
   })
-  const formats = formatsData?.formats ?? []
+  const allFormats = formatsData?.formats ?? []
+  const formats = audience ? allFormats.filter((f) => audienceOf(f) === audience) : allFormats
 
   const { data } = useQuery({
     ...getListExportsQueryOptions(run.id),
@@ -151,7 +158,7 @@ export function RunExportPanel({ run }: { run: TrainingRunSummary }) {
     // Refetch on error too: the click may have raced a build that already exists.
     onSettled: () => queryClient.invalidateQueries({ queryKey: exportsQueryKey }),
     onSuccess: (_data, { data: body }) => {
-      const label = formats.find((f) => f.id === body.format)?.label ?? 'export'
+      const label = allFormats.find((f) => f.id === body.format)?.label ?? 'export'
       notifications.show({ title: 'Export started', message: `Building the ${label} bundle…`, color: 'blue' })
     },
     onError: (error) => {
@@ -172,13 +179,14 @@ export function RunExportPanel({ run }: { run: TrainingRunSummary }) {
 
   return (
     <Stack gap="sm">
-      <Text size="xs" c="dimmed">
-        Package {run.name} as a downloadable bundle. Build a format once, then download it any time.
-      </Text>
-
-      {formats.length === 0 && (
+      {!formatsData && (
         <Text size="sm" c="dimmed">
           Loading export options…
+        </Text>
+      )}
+      {formatsData && formats.length === 0 && (
+        <Text size="sm" c="dimmed">
+          None for this kind of model.
         </Text>
       )}
 

@@ -4,6 +4,7 @@
   expired_leases           export and custom-model validation jobs whose worker stopped renewing -> re-queued or failed
   event_retention          old run events
   rate_limit               expired rate-limit windows
+  published_apps           unpacked hosted apps whose link is no longer published
 
 A run marked failed by stale_runs whose training thread is genuinely wedged still occupies the
 train lane: a Python thread cannot be killed. The abort Event is set as a best effort, which
@@ -20,6 +21,7 @@ from omnitrain.db.base import get_sessionmaker
 from omnitrain.db.models import RunEvent, TrainingRun
 from omnitrain.events import get_event_writer
 from omnitrain.jobs import abort, queue
+from omnitrain.services import published_apps
 from omnitrain.settings import get_settings
 
 logger = logging.getLogger(__name__)
@@ -73,7 +75,11 @@ async def sweep_rate_limits() -> int:
     return rate_limit.sweep()
 
 
-TASKS = (stale_runs, expired_leases, event_retention, sweep_rate_limits)
+async def unpublished_app_folders() -> int:
+    return await published_apps.remove_unpublished_folders()
+
+
+TASKS = (stale_runs, expired_leases, event_retention, sweep_rate_limits, unpublished_app_folders)
 
 
 async def run_once() -> dict[str, int]:

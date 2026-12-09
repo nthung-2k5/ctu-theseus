@@ -188,7 +188,7 @@ export function RunLayout() {
               disabled={!succeeded}
               title={succeeded ? undefined : 'Available once the run succeeds'}
             >
-              Export
+              Use &amp; share
             </Tabs.Tab>
             <Tabs.Tab value="config">Config</Tabs.Tab>
           </Tabs.List>
