@@ -78,7 +78,7 @@ Cả chín nhóm plugin đều tuân theo một cơ chế đăng ký thống nh�
     [Tác vụ], [Định danh, tên, loại dữ liệu, kiểu nhãn, các cột, dạng đầu vào và đầu ra khi suy luận], [Bộ chọn tác vụ khi tạo dự án; trang dữ liệu, gán nhãn và thử mô hình theo loại dữ liệu], [Không (sinh lại tệp bảng đăng ký)],
     [Backend huấn luyện], [Tác vụ hỗ trợ, danh mục mô hình nền, `Hyperparameters`, loại mô hình riêng nhận được], [Bộ chọn mô hình nền và biểu mẫu thiết lập ở trang tạo lần huấn luyện và quét], [Không],
     [Tiền xử lý, tăng cường], [Loại dữ liệu, `Params`], [Hộp thoại tạo bản chụp], [Không],
-    [Định dạng xuất mô hình], [Nhóm, loại tệp mô hình cần (`artifact`)], [Ô "Export format" của lần chạy, chỉ khi backend tạo được tệp đó], [Không],
+    [Định dạng xuất mô hình], [Nhóm, loại tệp mô hình cần (`artifact`)], [Thẻ "Use & share" của lần chạy, chỉ khi backend tạo được tệp đó], [Không],
     [Định dạng xuất bộ dữ liệu], [Tác vụ hỗ trợ], [Hộp thoại xuất bản chụp], [Không],
     [Chỉ số đại diện], [Tên, chiều tốt hơn, thứ tự ưu tiên], [Danh sách lần chạy, dấu lần chạy tốt nhất, so sánh lần chạy], [Không],
     [Chiến lược quét], [Tên, mô tả], [Bộ chọn chiến lược khi quét siêu tham số], [Không],

@@ -34,7 +34,7 @@ Do giới hạn về khả năng tiếp cận các kho lưu trữ luận văn n�
 
 + *Quy trình khép kín không cần mã:* tạo dự án theo tác vụ, tải lên và gán nhãn dữ liệu, tạo bản chụp dữ liệu (snapshot: một phiên bản cố định, không sửa được của bộ dữ liệu), huấn luyện, theo dõi chỉ số và đánh giá trên một giao diện duy nhất. Mọi lựa chọn có giá trị mặc định và được kiểm tra trước khi công việc được xếp hàng; công việc kéo dài chạy nền, cập nhật tiến độ theo thời gian thực và giữ đúng trạng thái khi bị ngắt.
 + *Nhiều loại dữ liệu:* hỗ trợ hình ảnh, văn bản, âm thanh, video và dữ liệu dạng bảng trên cùng một giao diện.
-+ *Triển khai không cần mã:* phục vụ mô hình trên chính nền tảng (trang thử mô hình, API dự đoán dùng khóa API) và xuất ra ngoài (ONNX, bộ mã nguồn máy khách cho Python, TypeScript, C\#, Java, ứng dụng PWA và Flutter) kèm cơ chế tự kiểm chứng, để người dùng đưa mô hình vào ứng dụng mà không viết mã phục vụ hay mã tiền xử lý.
++ *Triển khai không cần mã:* phục vụ mô hình trên chính nền tảng (trang thử mô hình, API dự đoán dùng khóa API), chia sẻ mô hình thành ứng dụng qua một đường dẫn công khai, và xuất ra ngoài (ONNX, bộ mã nguồn máy khách cho Python, TypeScript, C\#, Java, ứng dụng PWA và Flutter) kèm cơ chế tự kiểm chứng, để người dùng đưa mô hình vào ứng dụng mà không viết mã phục vụ hay mã tiền xử lý.
 + *Các quyết định ẩn được thực hiện đúng:* cố định và dựng lại được dữ liệu huấn luyện, đánh giá mô hình trên dữ liệu độc lập (hoặc ghi rõ khi dùng lại dữ liệu huấn luyện), và khi triển khai dùng đúng thứ tự lớp cùng các quy tắc biến đổi đầu vào của mô hình.
 + *Giao diện đi theo plugin, dễ mở rộng:* bổ sung tác vụ, framework huấn luyện, định dạng xuất, thao tác tiền xử lý hoặc tăng cường dữ liệu bằng một plugin, mà không phải sửa lược đồ cơ sở dữ liệu, giao diện hay các plugin khác, và plugin mới tự xuất hiện trên giao diện không cần mã (riêng một thao tác tiền xử lý mới còn phải được cài đặt trong các máy khách sinh sẵn để gói xuất áp dụng lại được); tích hợp an toàn mô hình riêng từ Hugging Face Hub hoặc từ trọng số tải lên và huấn luyện trên máy có GPU ở xa.
 
@@ -49,13 +49,13 @@ Do giới hạn về khả năng tiếp cận các kho lưu trữ luận văn n�
 - Quy trình học máy từ khâu chuẩn bị dữ liệu đến khi mô hình được đưa vào sử dụng, nhìn từ phía người dùng không chuyên: những bước nào đòi hỏi viết mã hay quyết định kỹ thuật, và nền tảng có thể đảm nhận chúng ra sao.
 - Các cơ chế giao diện và kiểm tra giúp người không chuyên đi hết quy trình mà không viết mã, cùng những quyết định kỹ thuật mà nền tảng phải thực hiện đúng thay cho người dùng.
 - Các framework huấn luyện được tích hợp: PyTorch @pytorch (ảnh, âm thanh, văn bản, dạng bảng, gán nhãn theo từ), scikit-learn @pedregosa2011sklearn (dạng bảng và văn bản), Ultralytics YOLO (phân loại ảnh và phát hiện đối tượng), các mô hình video của torchvision và LoRA @hu2022lora trên mô hình ngôn ngữ (sinh văn bản).
-- Các phương thức triển khai mô hình: phục vụ qua web, ONNX, thư mục mô hình Hugging Face (cho mô hình ngôn ngữ), mã nguồn suy luận đa ngôn ngữ, ứng dụng PWA và ứng dụng Flutter.
+- Các phương thức triển khai mô hình: phục vụ qua web, ứng dụng chia sẻ qua đường dẫn công khai, ONNX, thư mục mô hình Hugging Face (cho mô hình ngôn ngữ), mã nguồn suy luận đa ngôn ngữ, ứng dụng PWA và ứng dụng Flutter.
 
 *Phạm vi nghiên cứu:*
 
 - Bảng đăng ký tác vụ khai báo 17 tác vụ ở ba mức: 5 tác vụ ổn định (_stable_: phân loại ảnh, văn bản, âm thanh, phân loại và hồi quy dữ liệu dạng bảng), 9 tác vụ thử nghiệm (_experimental_: phát hiện đối tượng, phân loại video, phân loại token, bốn tác vụ sinh văn bản, phân cụm và phát hiện bất thường trên dữ liệu dạng bảng) và 3 tác vụ ở mức kế hoạch (_planned_). Cả 14 tác vụ không ở mức kế hoạch đều có backend huấn luyện.
 - Năm backend huấn luyện: PyTorch, scikit-learn, YOLO, video và mô hình ngôn ngữ (LoRA).
-- Phục vụ mô hình trên nền tảng và tám định dạng xuất: ONNX, thư mục mô hình Hugging Face, bộ mã nguồn (devkit) cho Python, TypeScript, C\# và Java, ứng dụng PWA và Flutter.
+- Phục vụ mô hình trên nền tảng, chia sẻ mô hình thành ứng dụng qua đường dẫn công khai, và tám định dạng xuất: ONNX, thư mục mô hình Hugging Face, bộ mã nguồn (devkit) cho Python, TypeScript, C\# và Java, ứng dụng PWA và Flutter.
 - Tải bản chụp về thành bộ dữ liệu (CSV/JSON Lines, YOLO, COCO, bố cục Hugging Face datasets, bản chụp gốc).
 - Quản trị hệ thống: tài khoản, khóa API, bật hoặc tắt plugin, hàng đợi công việc và máy huấn luyện từ xa.
 - Triển khai sản xuất trên một máy chủ bằng Docker Compose, kèm sao lưu và khôi phục.

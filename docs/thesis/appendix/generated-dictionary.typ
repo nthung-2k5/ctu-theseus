@@ -572,6 +572,26 @@ tbl(
 #[#set par(justify: false)
 _Chỉ mục và ràng buộc:_ chỉ mục `ix_exports_run_id` (run_id); chỉ mục `ix_exports_status` (status).]
 
+*Bảng `published_apps`:* Ứng dụng PWA của một lần huấn luyện được chia sẻ qua đường dẫn công khai; token là khóa duy nhất.
+
+#{
+set text(size: 10pt)
+tbl(
+  [Cấu trúc bảng `published_apps`],
+  (3.2cm, 3.4cm, 3.3cm, 1fr),
+  ([Cột], [Kiểu], [Ràng buộc], [Mô tả]),
+  (
+    [`id`], [UUID], [PK], [Khóa chính, UUIDv7 do PostgreSQL sinh (có thứ tự thời gian).],
+    [`run_id`], [UUID], [FK → training_runs (CASCADE), UNIQUE, NOT NULL], [Lần huấn luyện được chia sẻ (mỗi lần tối đa một ứng dụng).],
+    [`user_id`], [UUID], [FK → users (CASCADE), NOT NULL], [Người chia sẻ.],
+    [`token`], [VARCHAR(64)], [UNIQUE, NOT NULL], [Chuỗi ngẫu nhiên trong đường dẫn công khai; ai có đường dẫn đều mở được ứng dụng. Tạo đường dẫn mới là thay chuỗi này.],
+    [`export_id`], [UUID], [FK → exports (CASCADE), NOT NULL], [Bản xuất `pwa_app` được phục vụ; ứng dụng đang dựng cho tới khi bản xuất sẵn sàng.],
+    [`created_at`], [TIMESTAMPTZ], [NOT NULL, mặc định now()], [Thời điểm tạo.],
+    [`updated_at`], [TIMESTAMPTZ], [NOT NULL, mặc định now()], [Thời điểm cập nhật gần nhất.],
+  ),
+)
+}
+
 *Bảng `dataset_exports`:* Yêu cầu xuất một bản chụp thành bộ dữ liệu tải về; đồng thời là hàng đợi công việc xuất bộ dữ liệu.
 
 #{

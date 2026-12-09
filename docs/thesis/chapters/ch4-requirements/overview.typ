@@ -30,7 +30,7 @@ Các chức năng chính (sơ đồ use case và đặc tả ở @sec:srs-featur
 - Huấn luyện mô hình và quét siêu tham số, trên máy chủ hoặc trên máy huấn luyện từ xa; theo dõi chỉ số trực tiếp; hủy lần chạy.
 - Đánh giá mô hình (độ chính xác, F1, ma trận nhầm lẫn; mAP; MAE/RMSE/R²; chỉ số phân cụm và phát hiện bất thường) và xem các mẫu dự đoán sai.
 - Suy luận trên một mẫu hoặc cả tệp CSV, bằng giao diện hoặc bằng khóa API.
-- Xuất mô hình: tệp ONNX (mô hình ngôn ngữ: thư mục mô hình Hugging Face), devkit cho Python, TypeScript, C\# và Java, ứng dụng PWA và Flutter.
+- Xuất mô hình: tệp ONNX (mô hình ngôn ngữ: thư mục mô hình Hugging Face), devkit cho Python, TypeScript, C\# và Java, ứng dụng PWA và Flutter; chia sẻ ứng dụng PWA qua một đường dẫn công khai do nền tảng phục vụ.
 - Nhập và dùng mô hình riêng (Hugging Face Hub, kể cả kho riêng tư, hoặc trọng số tải lên).
 - Quản trị: người dùng, plugin và tác vụ, mô hình dùng chung, hàng đợi công việc, máy huấn luyện từ xa.
 

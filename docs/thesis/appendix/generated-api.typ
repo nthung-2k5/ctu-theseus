@@ -157,6 +157,18 @@
 )
 
 #tbl(
+  [Chia sẻ thành ứng dụng (`hosted-apps`)],
+  (1.8cm, 1fr, 6.3cm),
+  ([Phương thức], [Đường dẫn], [Hàm xử lý]),
+  (
+    [`GET`], [`/api/runs/{run_id}/app`], [`get_run_app`],
+    [`PUT`], [`/api/runs/{run_id}/app`], [`publish_run_app`],
+    [`DELETE`], [`/api/runs/{run_id}/app`], [`unpublish_run_app`],
+    [`POST`], [`/api/runs/{run_id}/app/new-link`], [`renew_run_app_link`],
+  ),
+)
+
+#tbl(
   [Mô hình riêng (`models`)],
   (1.8cm, 1fr, 6.3cm),
   ([Phương thức], [Đường dẫn], [Hàm xử lý]),
@@ -226,4 +238,4 @@
   ),
 )
 
-// 105 operations
+// 109 operations

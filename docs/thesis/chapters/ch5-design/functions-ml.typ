@@ -112,9 +112,9 @@ async def claim_one(kind, worker_id, lease_seconds):                   # jobs/qu
 #ui-table(
   [Thành phần của trang một lần chạy],
   (
-    [Các thẻ "Metrics", "Evaluation", "Try", "Export", "Config"],
+    [Các thẻ "Metrics", "Evaluation", "Try", "Use & share", "Config"],
     [Metrics],
-    [Mỗi thẻ là một đường dẫn con của lần chạy; "Try" và "Export" chỉ dùng được khi lần chạy đã thành công. Phần đầu trang hiện điểm đánh giá của tác vụ và nơi lần chạy huấn luyện (máy chủ hay tên máy huấn luyện từ xa).],
+    [Mỗi thẻ là một đường dẫn con của lần chạy; "Try" và "Use & share" chỉ dùng được khi lần chạy đã thành công. Phần đầu trang hiện điểm đánh giá của tác vụ và nơi lần chạy huấn luyện (máy chủ hay tên máy huấn luyện từ xa).],
     [Huy hiệu trạng thái],
     [Theo `status`],
     [Màu theo trạng thái: queued, running, succeeded, failed, canceled.],
@@ -245,14 +245,14 @@ Hai phương thức dự đoán của `LoadedModel` phục vụ hai đối tư�
 
 === Xuất mô hình <sec:fn-export>
 
-*Mục đích:* Đưa mô hình ra ngoài dưới dạng tệp, mã nguồn hoặc ứng dụng (`REQ-EXP-01..10`).
+*Mục đích:* Đưa mô hình ra ngoài dưới dạng tệp, mã nguồn hoặc ứng dụng, hoặc chia sẻ nó thành ứng dụng qua một đường dẫn công khai (`REQ-EXP-01..11`).
 
 *Giao diện:*
 
 #screenshot(
   "export",
-  [Thẻ "Export" của lần chạy: danh sách định dạng nhóm theo loại, trạng thái của từng định dạng và nút tải.],
-  height: 7.5cm,
+  [Thẻ "Use & share" của lần chạy: ứng dụng đã được chia sẻ (đường dẫn, mã QR, cách cài), rồi các gói ứng dụng để tự triển khai; phần dành cho lập trình viên nằm bên dưới.],
+  height: 9.5cm,
 ) <fig:screen-export>
 
 *Các thành phần trong giao diện:*
@@ -260,9 +260,12 @@ Hai phương thức dự đoán của `LoadedModel` phục vụ hai đối tư�
 #ui-table(
   [Thành phần của trang xuất],
   (
-    [Danh sách định dạng nhóm "Model", "Devkit", "App"],
+    [Khung "Share as an app"],
+    [Theo `GET /api/runs/{id}/app`],
+    [Chưa chia sẻ: nút chia sẻ (kèm hộp xác nhận cảnh báo ai có đường dẫn đều lấy được mô hình) hoặc lý do không chia sẻ được. Đã chia sẻ: trạng thái Preparing, Live hoặc Failed; đường dẫn có nút sao chép, mã QR, các bước cài trên Android, iPhone và máy tính; nút "New link" và "Stop sharing", mỗi nút có hộp xác nhận.],
+    [Hai nhóm định dạng: "Download an app to host yourself" và "For developers"],
     [Theo `GET /api/export-formats?runId=`],
-    [Chỉ định dạng phù hợp tác vụ, backend và đang bật; lưu ý của định dạng hiện bên cạnh.],
+    [Chỉ định dạng phù hợp tác vụ, backend và đang bật; nhóm `App` của định dạng vào nhóm thứ nhất, mọi nhóm khác vào nhóm thứ hai; lưu ý của định dạng hiện bên cạnh.],
     [Huy hiệu trạng thái từng định dạng],
     [Not built],
     [Not built, Building (kèm trạng thái chi tiết như converting hoặc assembling), Ready, Failed.],
@@ -287,6 +290,7 @@ Hai phương thức dự đoán của `LoadedModel` phục vụ hai đối tư�
   [Dữ liệu của chức năng xuất mô hình],
   (
     ([`exports`], "TSQ"),
+    ([`published_apps`], "TXSQ"),
     ([`training_runs`, `projects`], "Q"),
     ([`plugin_settings`], "Q"),
     ([`dataset_versions`, `dataset_items` (công thức tiền xử lý và mẫu gốc của mẫu chuẩn)], "SQ"),
@@ -299,6 +303,10 @@ Hai phương thức dự đoán của `LoadedModel` phục vụ hai đối tư�
 + Nếu tệp mô hình đã chuyển đổi chưa có trên S3 (một bản xuất định dạng khác của cùng lần chạy có thể đã tạo nó) thì `_convert` (tuần tự hóa bằng một khóa, vì nạp mô hình đặt nó lên GPU): tải thư mục mô hình, nạp qua `backend.load`, gọi `backend.convert`, tải tệp lên, và chạy *một dòng thật của tập kiểm thử* qua mô hình để lưu `expected.json` (đầu vào và dự đoán). Khi bản chụp có tiền xử lý, đầu vào là mẫu gốc trước tiền xử lý, được đưa qua cùng cơ chế áp dụng lại như khi phục vụ, và mẫu chuẩn được đánh dấu bằng tên công thức; một tệp mô hình đã chuyển đổi mà mẫu chuẩn chưa mang dấu này được chuyển đổi lại.
 + Chuyển có điều kiện `converting` sang `assembling`; nếu không cập nhật được dòng nào thì dừng (đã bị phục hồi).
 + `build_bundle` kiểm tra dung lượng đĩa, tải tệp mô hình về đĩa, lấy tham số tiền xử lý đúng của lúc huấn luyện qua `backend.preprocessing_manifest`, thêm công thức của bản chụp vào khóa `datasetPreprocessing`, gọi `assemble` của lớp định dạng, ghi zip tái lập được xuống đĩa theo luồng, tính SHA-256, tải lên theo từng phần, rồi chuyển có điều kiện `assembling` sang `ready`; nếu không cập nhật được dòng nào và bản xuất đã bị xóa hoặc lỗi hẳn thì xóa tệp vừa tải lên.
+
+*Chia sẻ thành ứng dụng* không phải một định dạng xuất mà dùng lại bản xuất `pwa_app`. `PUT /api/runs/{id}/app` kiểm tra lần chạy chia sẻ được (máy chủ có origin cho ứng dụng, định dạng PWA hỗ trợ tác vụ và backend, đang bật), tìm bản xuất PWA đã sẵn sàng hoặc đang dựng của lần chạy, nếu không có thì xếp một bản mới, rồi ghi một dòng `published_apps` với token ngẫu nhiên; gọi lại khi đã chia sẻ không tạo gì mới, còn khi bản dựng trước bị lỗi thì xếp lại bản xuất mà giữ nguyên đường dẫn. Trạng thái của ứng dụng lấy từ bản xuất (đang dựng, sẵn sàng, lỗi). `POST .../app/new-link` thay token, `DELETE .../app` xóa dòng, và cả hai xóa ngay thư mục đã giải nén của token cũ.
+
+Lượt mở đầu tiên của `GET /apps/{token}/...` tra token, tải gói zip của bản xuất từ kho đối tượng và giải nén vào thư mục riêng của token (vào một thư mục tạm rồi đổi tên một lần, từ chối mọi đường dẫn thoát ra ngoài thư mục); các tệp sau đó được đọc thẳng từ đĩa. Thư mục chỉ là bộ đệm của gói trên kho đối tượng: một tiến trình dọn dẹp định kỳ xóa thư mục mà token không còn được chia sẻ (kể cả khi lần chạy hay dự án bị xóa), và thư mục mất đi chỉ khiến lượt mở kế tiếp giải nén lại.
 
 Để bổ sung định dạng xuất, lập trình viên tạo một lớp con của `ExportFormat`, khai báo `id`, `label`, `group`, `artifact`, cài đặt `assemble` rồi khởi động lại dịch vụ. Devkit dùng chung lớp cơ sở `DevkitFormat`: đặt mô hình, đặt mẫu chuẩn, thêm các tệp mẫu mã (`client_files`) và, nếu có mẫu chuẩn, tập lệnh `verify`; lớp `AppFormat` tương tự cho PWA và Flutter. Mã nguồn mẫu nằm trong `omnitrain/plugins/export/templates/` dưới dạng dữ liệu gói.
 

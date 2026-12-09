@@ -23,6 +23,7 @@ GROUPS = [
     ("v1", "Suy luận qua khóa API (`v1`)"),
     ("export", "Xuất mô hình (`export`)"),
     ("dataset-export", "Xuất bộ dữ liệu (`dataset-export`)"),
+    ("hosted-apps", "Chia sẻ thành ứng dụng (`hosted-apps`)"),
     ("models", "Mô hình riêng (`models`)"),
     ("integrations", "Kết nối dịch vụ ngoài (`integrations`)"),
     ("admin", "Quản trị (`admin`)"),

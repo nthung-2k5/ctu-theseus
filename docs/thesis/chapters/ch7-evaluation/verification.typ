@@ -95,7 +95,7 @@ Các phát hiện của Biome đều thuộc loại trình bày và không ảnh
 
 === Kiểm thử đầu cuối tự động và máy khách sinh sẵn <sec:test-e2e>
 
-*Đầu cuối trên trình duyệt.* Hai kịch bản Playwright (`web/e2e/`) thao tác trên giao diện như người dùng, với dịch vụ, PostgreSQL và RustFS thật; mô hình được huấn luyện thật bằng scikit-learn trên CPU. Cả hai được chạy ngày #meta.repo-checked trên cùng mã sản phẩm với commit được đánh giá, ở hai môi trường: hệ thống chạy trực tiếp (dịch vụ, cơ sở dữ liệu, kho đối tượng và bản dựng giao diện) và bản triển khai Docker Compose trên Docker Desktop.
+*Đầu cuối trên trình duyệt.* Ba kịch bản Playwright (`web/e2e/`) thao tác trên giao diện như người dùng, với dịch vụ, PostgreSQL và RustFS thật; mô hình được huấn luyện thật bằng scikit-learn trên CPU. E2E-01 và E2E-02 được chạy ngày #meta.repo-checked trên cùng mã sản phẩm với commit được đánh giá, ở hai môi trường: hệ thống chạy trực tiếp (dịch vụ, cơ sở dữ liệu, kho đối tượng và bản dựng giao diện) và bản triển khai Docker Compose trên Docker Desktop. E2E-03 được chạy ngày 09/12/2026 trên hệ thống chạy trực tiếp, nơi đường dẫn của ứng dụng là cổng riêng của dịch vụ trên `localhost`, khác origin với giao diện.
 
 #tbl(
   [Kết quả kiểm thử đầu cuối tự động],
@@ -110,10 +110,14 @@ Các phát hiện của Biome đều thuộc loại trình bày và không ảnh
     [Phân cụm: nhập CSV 90 dòng không nhãn (không có thẻ lớp); chia tập; tạo bản chụp; huấn luyện k-means; xem cụm ở thẻ "Try"; xem silhouette và kích thước cụm ở thẻ đánh giá],
     [Trực tiếp; Docker Compose],
     [Đạt],
+    [E2E-03],
+    [Chia sẻ thành ứng dụng: huấn luyện như E2E-01; ở thẻ "Use & share" chia sẻ và xác nhận; chờ trạng thái Live; kiểm tra đường dẫn khác origin với giao diện; mở đường dẫn trong một thẻ mới và chạy chức năng tự kiểm tra của ứng dụng (kết quả OK); ngừng chia sẻ; đường dẫn cũ trả 404],
+    [Trực tiếp],
+    [Đạt],
   ),
 ) <tab:test-e2e>
 
-Trên bản triển khai Docker Compose (tên miền `*.localhost`, chứng chỉ tự ký của Caddy), các dịch vụ đạt trạng thái khỏe ở lần khởi động đầu và tập lệnh kiểm tra khói đạt. Phép thử khôi phục sao lưu hệ thống, xóa một tệp trong kho đối tượng và một dự án trong cơ sở dữ liệu rồi chạy tập lệnh khôi phục: cả hai trở lại và kiểm tra khói vẫn đạt.
+Trên bản triển khai Docker Compose (tên miền `*.localhost`, chứng chỉ tự ký của Caddy), các dịch vụ đạt trạng thái khỏe ở lần khởi động đầu và tập lệnh kiểm tra khói đạt. Cấu hình Caddy cho tên miền ứng dụng được chạy riêng trong image `web` với một thư mục ứng dụng mẫu: tệp của ứng dụng đã giải nén được Caddy trả trực tiếp, thư mục đang giải nén dở bị ẩn (404), đường dẫn chưa có thư mục được chuyển cho dịch vụ, còn tên miền của giao diện không bao giờ trả ứng dụng. Phép thử khôi phục sao lưu hệ thống, xóa một tệp trong kho đối tượng và một dự án trong cơ sở dữ liệu rồi chạy tập lệnh khôi phục: cả hai trở lại và kiểm tra khói vẫn đạt.
 
 *Máy khách sinh sẵn.* Một lượt kiểm thử riêng (dấu `clients` của pytest, `test_client_bundles.py`) dựng gói xuất từ các mô hình nhỏ tạo ngay trong kiểm thử, rồi biên dịch và chạy từng máy khách bằng công cụ của ngôn ngữ đó; đáp án do tiền xử lý của nền tảng cùng ONNX Runtime hoặc scikit-learn tính. Lượt này không nằm trong lượt pytest mặc định ở trên. Máy khách Python được chạy trong lượt mặc định.
 
@@ -150,19 +154,19 @@ Kho mã cấu hình quy trình CI chạy hai nhóm kiểm thử này, dựng ba 
     [Huấn luyện và theo dõi], [`test_routes_training`, `test_events`, `test_jobs_*`, `test_routes_sse`], [Đạt],
     [Máy huấn luyện từ xa], [`test_jobs_remote`, `test_routes_worker`, `test_worker_*`], [Đạt],
     [Đánh giá và suy luận], [`test_evaluate`, `test_evaluation_score`, `test_inference`, `test_predict`], [Đạt],
-    [Xuất mô hình], [`test_export*`, `test_jobs_export`, `test_zipstream`], [Đạt],
+    [Xuất mô hình, chia sẻ thành ứng dụng], [`test_export*`, `test_jobs_export`, `test_published_apps`, `test_zipstream`], [Đạt],
     [Xuất bộ dữ liệu], [`test_dataset_export_formats`, `test_jobs_dataset_export`, `test_routes_dataset_export`], [Đạt],
     [Tác vụ không giám sát], [`test_sklearn_unsupervised`, `test_export_unsupervised`], [Đạt],
     [Mô hình riêng, Hugging Face], [`test_custom_models`, `test_custom_model_files`, `test_huggingface_integration`], [Đạt],
     [Quản trị], [`test_routes_admin*`, `test_plugin_settings`], [Đạt],
     [Plugin và phân tầng mã], [`test_task_registry`, `test_evaluation_score`, `test_sweep_strategies`, `test_model_sources`, `test_layering`], [Đạt],
-    [Giao diện người dùng], [`bun test` cho hàm thuần; kiểm tra kiểu và dựng; Playwright (@sec:test-e2e)], [Đầu cuối tự động mới bao phủ hai luồng],
+    [Giao diện người dùng], [`bun test` cho hàm thuần; kiểm tra kiểu và dựng; Playwright (@sec:test-e2e)], [Đầu cuối tự động mới bao phủ ba luồng],
   ),
 ) <tab:coverage-by-requirement>
 
 === Phạm vi kiểm thử tự động chưa bao phủ <sec:not-verified>
 
-- *Hệ thống đang chạy:* bộ pytest không khởi động trình duyệt, kho đối tượng thật hay GPU. Kiểm thử đầu cuối tự động của CI chỉ đi qua phân loại và phân cụm dữ liệu dạng bảng; phần còn lại do tập lệnh kiểm thử chức năng ở @sec:test-functional đảm nhận, chạy trên CPU và chưa dùng GPU.
+- *Hệ thống đang chạy:* bộ pytest không khởi động trình duyệt, kho đối tượng thật hay GPU. Kiểm thử đầu cuối tự động của CI chỉ đi qua phân loại và phân cụm dữ liệu dạng bảng và việc chia sẻ một mô hình dạng bảng thành ứng dụng; phần còn lại do tập lệnh kiểm thử chức năng ở @sec:test-functional đảm nhận, chạy trên CPU và chưa dùng GPU.
 - *Huấn luyện thật có quy mô nhỏ:* các kiểm thử backend huấn luyện thật những mô hình cỡ nhỏ trên dữ liệu tổng hợp; huấn luyện YOLO và video nằm trong các kiểm thử khói bị bỏ qua. Chuỗi trọn vẹn (huấn luyện, xuất ONNX, dựng `preprocessing.json`, chạy ONNX, gán tên lớp) chỉ được chạy cho hai bộ dữ liệu bảng và hai backend (MH-02).
 - *Máy huấn luyện từ xa:* giao thức và vòng lặp được kiểm thử trong cùng một tiến trình, chưa trên hai máy vật lý; image Docker của máy huấn luyện từ xa mới được dựng thử, chưa chạy nhận việc.
 - *Triển khai:* chưa thử với tên miền công khai và chứng chỉ do tổ chức chứng thực cấp, GPU trong container, khôi phục trên một máy khác; ứng dụng Flutter mới chạy trên Windows, chưa chạy trên Android và iOS; bộ dữ liệu theo bố cục Hugging Face chưa được tải thử bằng thư viện `datasets`.

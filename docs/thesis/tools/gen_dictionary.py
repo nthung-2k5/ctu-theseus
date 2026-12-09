@@ -55,6 +55,7 @@ GROUPS = [
     ]),
     ("Xuất mô hình, bộ dữ liệu và mô hình riêng", [
         ("exports", "Yêu cầu xuất mô hình; đồng thời là hàng đợi công việc xuất."),
+        ("published_apps", "Ứng dụng PWA của một lần huấn luyện được chia sẻ qua đường dẫn công khai; token là khóa duy nhất."),
         ("dataset_exports", "Yêu cầu xuất một bản chụp thành bộ dữ liệu tải về; đồng thời là hàng đợi công việc xuất bộ dữ liệu."),
         ("custom_models", "Mô hình riêng (Hub hoặc tải lên); đồng thời là hàng đợi công việc kiểm tra."),
     ]),
@@ -274,6 +275,12 @@ DESC = {
         "byte_size": "Dung lượng gói.",
         "checksum": "SHA-256 của gói.",
         "ready_at": "Thời điểm sẵn sàng.",
+    },
+    "published_apps": {
+        "run_id": "Lần huấn luyện được chia sẻ (mỗi lần tối đa một ứng dụng).",
+        "user_id": "Người chia sẻ.",
+        "token": "Chuỗi ngẫu nhiên trong đường dẫn công khai; ai có đường dẫn đều mở được ứng dụng. Tạo đường dẫn mới là thay chuỗi này.",
+        "export_id": "Bản xuất `pwa_app` được phục vụ; ứng dụng đang dựng cho tới khi bản xuất sẵn sàng.",
     },
     "dataset_exports": {
         "version_id": "Bản chụp được xuất (xóa bản chụp thì xóa theo).",

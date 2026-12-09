@@ -146,7 +146,7 @@ Các trường hợp kiểm thử dưới đây được thực hiện trên gia
 #test-cases(
   [Kiểm thử chức năng xuất mô hình],
   (
-    ([FR-13_01], [Xuất ONNX], [Lần chạy phân loại ảnh thành công], [Định dạng: ONNX], [1\. Mở thẻ "Export" \ 2\. Chọn ONNX, tạo bản xuất \ 3\. Tải gói khi sẵn sàng], [Gói zip có `model.onnx`, `preprocessing.json` và `labels.txt` (mẫu chuẩn chỉ có trong gói devkit và ứng dụng)], ..res("FR-13_01")),
+    ([FR-13_01], [Xuất ONNX], [Lần chạy phân loại ảnh thành công], [Định dạng: ONNX], [1\. Mở thẻ "Use & share" \ 2\. Chọn ONNX, tạo bản xuất \ 3\. Tải gói khi sẵn sàng], [Gói zip có `model.onnx`, `preprocessing.json` và `labels.txt` (mẫu chuẩn chỉ có trong gói devkit và ứng dụng)], ..res("FR-13_01")),
     ([FR-13_02], [Xuất Python devkit và tự kiểm tra], [Như trên], [Định dạng: Python devkit], [1\. Tạo và tải bản xuất \ 2\. Giải nén, chạy `python verify.py`], [`verify.py` báo khớp với `expected.json`], ..res("FR-13_02")),
   ),
 )

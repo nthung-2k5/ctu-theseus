@@ -43,7 +43,7 @@
 
 === Các tính năng sẽ không được kiểm thử (tự động) và lý do
 
-- *Kiểm thử đầu cuối trong CI cho mọi chức năng:* các kịch bản Playwright của CI (`web/e2e/`) chỉ bao phủ hai luồng chính trên dữ liệu dạng bảng (@sec:test-e2e); các chức năng còn lại được kiểm tra bằng một tập lệnh Playwright riêng (@sec:test-functional), chạy một lần trên máy kiểm thử và chưa nằm trong CI.
+- *Kiểm thử đầu cuối trong CI cho mọi chức năng:* các kịch bản Playwright của CI (`web/e2e/`) chỉ bao phủ ba luồng trên dữ liệu dạng bảng (@sec:test-e2e); các chức năng còn lại được kiểm tra bằng một tập lệnh Playwright riêng (@sec:test-functional), chạy một lần trên máy kiểm thử và chưa nằm trong CI.
 - *Chất lượng mô hình* (độ chính xác đạt được trên dữ liệu thật): phụ thuộc dữ liệu và framework, không thuộc phạm vi kiểm thử phần mềm của nền tảng.
 - *Huấn luyện thật trong lượt chạy mặc định:* 32 kiểm thử khói huấn luyện thật một mô hình nhỏ và đi qua toàn bộ backend: 29 kiểm thử của PyTorch (chạy trên CPU, không cần mạng, nhưng nạp PyTorch và xuất đồ thị ONNX thật nên chậm) và 3 kiểm thử của YOLO phân loại, YOLO phát hiện và video (tải trọng số từ Internet). Chúng chỉ chạy khi đặt `PYTORCH_SMOKE`, `YOLO_SMOKE` hoặc `VIDEO_SMOKE`.
 - *Máy huấn luyện từ xa trên hai máy thật*, GPU trong container và triển khai trên máy chủ có tên miền công khai.
@@ -60,7 +60,7 @@ Kế hoạch áp dụng mô hình kim tự tháp kiểm thử. Ở tầng đáy,
 + *Tích hợp qua HTTP:* Gọi API bằng máy khách bất đồng bộ vào ứng dụng thật, với PostgreSQL 18 thật (cơ sở dữ liệu kiểm thử được xóa và tạo lại ở mỗi phiên) và kho S3 giả trong bộ nhớ (`fake_s3`). Cho các thao tác chạy đồng thời để kiểm tra việc cập nhật trạng thái trong ba tình huống gồm nhiều tác nhân cùng nhận việc, kết quả đến muộn và yêu cầu hủy giữa chừng.
 + *Sử dụng trực tiếp framework cho những bước ít tốn tài nguyên:* Biên dịch và kiểm tra cấu hình, đọc tệp kết quả, khởi tạo thử mạng backbone thị giác, so tiền xử lý ảnh với Ultralytics từng điểm ảnh, và một lượt tinh chỉnh - nạp - dự đoán - xuất mô hình video tí hon dùng thư viện thật; vòng huấn luyện dài được thay bằng bản giả chạy qua đúng hàm gọi lại thật.
 + *Kiểm tra tĩnh và hợp đồng:* Kiểm tra kiểu và biên dịch giao diện, Biome và ruff, kiểm tra hợp đồng API không lệch.
-+ *Đầu cuối tự động và máy khách sinh sẵn:* Playwright đi qua hai luồng chính trên hệ thống đang chạy với PostgreSQL và RustFS thật; một lượt kiểm thử riêng (dấu `clients` của pytest) biên dịch và chạy các máy khách xuất bằng công cụ của từng ngôn ngữ, với đáp án do chính nền tảng tính.
++ *Đầu cuối tự động và máy khách sinh sẵn:* Playwright đi qua ba luồng trên hệ thống đang chạy với PostgreSQL và RustFS thật; một lượt kiểm thử riêng (dấu `clients` của pytest) biên dịch và chạy các máy khách xuất bằng công cụ của từng ngôn ngữ, với đáp án do chính nền tảng tính.
 + *Kiểm thử chức năng và đầu-cuối trên giao diện:* các trường hợp kiểm thử theo từng chức năng (@sec:test-functional) và năm kịch bản đầu-cuối (HT-01 đến HT-05, @sec:test-system), do một tập lệnh điều khiển trình duyệt thực hiện trên hệ thống đang chạy.
 + *Đánh giá mức độ không cần mã:* kịch bản đầu-cuối HT-01 chỉ dùng giao diện, cùng các tập lệnh đo số quyết định nền tảng làm thay và lượng mã của một chương trình viết tay làm cùng việc (@sec:test-nocode).
 + *Đánh giá khả năng mở rộng:* thêm một plugin thử vào từng nhóm trong chín nhóm ngay trong tập lệnh và hỏi các lối vào của nền tảng; đếm từ lịch sử kho mã số dòng phải thêm khi thêm các backend hiện có; chạy quy tắc phân tầng (@sec:test-extension).

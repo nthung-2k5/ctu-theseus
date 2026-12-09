@@ -249,7 +249,7 @@
 )
 #req(
   "REQ-INFER-08",
-  [Khi bản chụp mà lần chạy đã dùng có thao tác tiền xử lý, hệ thống áp dụng lại các thao tác của *tập huấn luyện*, theo đúng thứ tự và với đúng giá trị đã học khi dựng bản chụp, cho mọi đầu vào của cả hai API trước khi đưa vào mô hình; tệp được giải mã, biến đổi và mã hóa lại như khi dựng bản chụp. Phản hồi nêu các thao tác đã áp dụng (trường `preprocessing`), và thẻ "Try", "Export" cho người dùng biết cần đưa vào dữ liệu thô.],
+  [Khi bản chụp mà lần chạy đã dùng có thao tác tiền xử lý, hệ thống áp dụng lại các thao tác của *tập huấn luyện*, theo đúng thứ tự và với đúng giá trị đã học khi dựng bản chụp, cho mọi đầu vào của cả hai API trước khi đưa vào mô hình; tệp được giải mã, biến đổi và mã hóa lại như khi dựng bản chụp. Phản hồi nêu các thao tác đã áp dụng (trường `preprocessing`), và thẻ "Try", "Use & share" cho người dùng biết cần đưa vào dữ liệu thô.],
 )
 
 ==== Xuất mô hình
@@ -259,10 +259,10 @@
   [Xuất mô hình],
   [Người dùng],
   [Bắt buộc],
-  [Đưa mô hình ra khỏi nền tảng dưới dạng dùng được ngay: ONNX, bộ mã nguồn máy khách, ứng dụng PWA hoặc Flutter, thư mục Hugging Face.],
+  [Đưa mô hình ra khỏi nền tảng dưới dạng dùng được ngay: ONNX, bộ mã nguồn máy khách, ứng dụng PWA hoặc Flutter, thư mục Hugging Face; hoặc chia sẻ mô hình thành một ứng dụng mở được từ đường dẫn công khai, cho người dùng cuối không tự cài đặt gì.],
   [Association: Người dùng. Include: Tạo mẫu chuẩn để tự kiểm chứng. Extend, Generalization: không có.],
   [
-+ Người dùng mở thẻ "Export" của một lần chạy đã thành công.
++ Người dùng mở thẻ "Use & share" của một lần chạy đã thành công.
 + Người dùng chọn một định dạng xuất trong danh sách các định dạng phù hợp với lần chạy.
 + Hệ thống xếp việc xuất và trả về ngay; bộ điều phối chuyển đổi mô hình, đóng gói kèm `preprocessing.json`, mẫu chuẩn và mã máy khách.
 + Khi bản xuất sẵn sàng, người dùng tải gói về.
@@ -270,6 +270,7 @@
   alt: [
 - 3a. Chuyển đổi lỗi: bản xuất chuyển trạng thái lỗi kèm thông điệp; quản trị viên có thể xếp lại.
 - 2a. Bản chụp có tiền xử lý: thẻ xuất cho biết gói mang theo các thao tác đó và máy khách sinh sẵn áp dụng lại chúng.
+- 2b. Chia sẻ thành ứng dụng: người dùng xác nhận lời cảnh báo rằng ai có đường dẫn đều lấy được mô hình; hệ thống dựng bản xuất PWA nếu chưa có và trả về đường dẫn công khai cùng mã QR. Người dùng có thể thay đường dẫn hoặc ngừng chia sẻ bất cứ lúc nào.
   ],
 )
 
@@ -314,4 +315,8 @@
 #req(
   "REQ-EXP-10",
   [Việc xuất được thử lại tối đa 3 lần, cách nhau 30 giây; khi khởi động lại, bản xuất đang dở được xếp lại (hoặc đánh lỗi nếu hết lượt thử). Mọi chuyển trạng thái cuối là cập nhật có điều kiện nên kết quả đến muộn không ghi đè trạng thái đã được phục hồi.],
+)
+#req(
+  "REQ-EXP-11",
+  [Chủ lần chạy có thể chia sẻ ứng dụng PWA của lần chạy qua một đường dẫn công khai (mỗi lần chạy một đường dẫn, chứa một chuỗi ngẫu nhiên 128 bit); ai có đường dẫn đều mở và cài được ứng dụng mà không cần tài khoản, và việc suy luận vẫn diễn ra trên thiết bị của họ. Ứng dụng được phục vụ từ một origin riêng, không bao giờ từ origin của giao diện nền tảng; ngoài môi trường phát triển, máy chủ chưa cấu hình origin này thì không cho chia sẻ. Chủ lần chạy có thể thay đường dẫn hoặc ngừng chia sẻ: đường dẫn cũ ngừng hoạt động ngay, còn thiết bị đã cài ứng dụng vẫn giữ bản ngoại tuyến. Lần chạy mà ứng dụng PWA không hỗ trợ, hoặc định dạng này bị quản trị viên tắt, không được chia sẻ và giao diện nêu lý do.],
 )
