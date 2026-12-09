@@ -324,7 +324,7 @@ def write_zip(members, target):                       # core/zipstream.py (rút 
                     shutil.copyfileobj(stream, out, 1 << 20)   # cùng đầu vào cho cùng byte
 ```
 
-*Các ràng buộc:* Danh sách lớp phải lấy từ `names.json` do chính backend ghi cạnh mô hình, tuyệt đối không lấy từ `label_classes`; devkit và ứng dụng chỉ nhận ONNX; devkit chỉ chứa mã nguồn, không có tệp dự án; máy khách cài đặt tiền xử lý của ảnh, âm thanh, văn bản, dạng bảng, gán thẻ và hậu xử lý của phát hiện đối tượng, còn kiểu nào máy khách không cài đặt (video ngoài devkit Python, bộ tách từ Hugging Face ngoài devkit Python) thì báo lỗi rõ ràng; thử lại 3 lần cách nhau 30 giây.
+*Các ràng buộc:* Danh sách lớp phải lấy từ `names.json` do chính backend ghi cạnh mô hình, tuyệt đối không lấy từ `label_classes`; devkit và ứng dụng chỉ nhận ONNX; devkit chỉ chứa mã nguồn, không có tệp dự án; máy khách cài đặt tiền xử lý của ảnh, âm thanh, văn bản, dạng bảng, gán nhãn theo từ và hậu xử lý của phát hiện đối tượng, còn kiểu nào máy khách không cài đặt (video ngoài devkit Python, bộ tách từ Hugging Face ngoài devkit Python) thì báo lỗi rõ ràng; thử lại 3 lần cách nhau 30 giây.
 
 === Mô hình riêng <sec:fn-byom>
 

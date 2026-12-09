@@ -68,7 +68,7 @@ Mỗi use case được đặc tả bằng một bảng gồm tác nhân, mức 
 #req("REQ-AUTH-05", [Đăng xuất thu hồi cả họ token của phiên hiện tại và xóa các cookie.])
 #req(
   "REQ-AUTH-06",
-  [Mọi yêu cầu ghi dùng cookie phải qua kiểm tra chống CSRF: tiêu đề `Origin`, nếu có, phải trùng với máy chủ hoặc nằm trong danh sách cho phép; ngược lại, hệ thống trả về mã 403.],
+  [Mọi yêu cầu ghi dùng cookie phải qua kiểm tra chống CSRF: header `Origin`, nếu có, phải trùng với máy chủ hoặc nằm trong danh sách cho phép; ngược lại, hệ thống trả về mã 403.],
 )
 #req(
   "REQ-AUTH-07",
@@ -263,12 +263,12 @@ Mỗi use case được đặc tả bằng một bảng gồm tác nhân, mức 
   [Gán nhãn và quản lý lớp],
   [Người dùng],
   [Bắt buộc],
-  [Tạo các lớp của dự án và gán nhãn cho từng mẫu theo kiểu nhãn của tác vụ: lớp, giá trị số, văn bản, thẻ cho từng từ hoặc hộp bao.],
+  [Tạo các lớp của dự án và gán nhãn cho từng mẫu theo kiểu nhãn của tác vụ: lớp, giá trị số, văn bản, nhãn cho từng từ hoặc hộp bao.],
   [Association: Người dùng. Include, Extend, Generalization: không có.],
   [
 + Người dùng mở thẻ lớp và tạo một hoặc nhiều lớp (mỗi dòng một tên).
 + Hệ thống lưu lớp, tự gán màu và hiển thị số mẫu theo từng tập.
-+ Người dùng chọn một hoặc nhiều mẫu và gán lớp, hoặc mở một mẫu để sửa nhãn (vẽ hộp bao, gán thẻ cho từng từ, nhập giá trị).
++ Người dùng chọn một hoặc nhiều mẫu và gán lớp, hoặc mở một mẫu để sửa nhãn (vẽ hộp bao, gán nhãn cho từng từ, nhập giá trị).
 + Hệ thống kiểm tra và lưu nhãn.
   ],
   alt: [
@@ -299,7 +299,7 @@ Mỗi use case được đặc tả bằng một bảng gồm tác nhân, mức 
 )
 #req(
   "REQ-LBL-05",
-  [Hỗ trợ nhãn theo loại tác vụ: lớp (phân loại), giá trị số (hồi quy, lưu dạng `{value: số}`), chuỗi văn bản tự do (các tác vụ sinh văn bản) và thẻ cho từng từ (phân loại token: mỗi từ, tách theo khoảng trắng, mang đúng một thẻ lấy từ các lớp của dự án; thẻ được gán từng từ một trong ngăn chi tiết của mẫu và được kiểm tra khớp với văn bản). Thêm, sửa tại chỗ và xóa nhãn của từng mẫu. Phân cụm không có nhãn, nên giao diện không hiện thẻ lớp; với phát hiện bất thường, nhãn là tùy chọn, mẫu chưa gán nhãn vẫn được dùng để huấn luyện.],
+  [Hỗ trợ nhãn theo loại tác vụ: lớp (phân loại), giá trị số (hồi quy, lưu dạng `{value: số}`), chuỗi văn bản tự do (các tác vụ sinh văn bản) và nhãn cho từng từ (phân loại token: mỗi từ, tách theo khoảng trắng, mang đúng một nhãn lấy từ các lớp của dự án; nhãn được gán từng từ một trong ngăn chi tiết của mẫu và được kiểm tra khớp với văn bản). Thêm, sửa tại chỗ và xóa nhãn của từng mẫu. Phân cụm không có nhãn, nên giao diện không hiện thẻ lớp; với phát hiện bất thường, nhãn là tùy chọn, mẫu chưa gán nhãn vẫn được dùng để huấn luyện.],
 )
 #req("REQ-LBL-06", [Với tác vụ không dùng lớp (ví dụ hồi quy), mọi thao tác gán lớp bị từ chối bằng mã 400.])
 #req(
@@ -308,7 +308,7 @@ Mỗi use case được đặc tả bằng một bảng gồm tác nhân, mức 
 )
 #req(
   "REQ-LBL-08",
-  [Ảnh không có đối tượng nào là một mẫu huấn luyện hợp lệ và phải phân biệt được với ảnh chưa ai gán nhãn: nó mang đúng một dấu "không có đối tượng", không gắn lớp. Một ảnh không thể vừa có hộp vừa có dấu không có đối tượng. Bộ lọc mẫu, thống kê lớp, gộp lớp và báo cáo sức khỏe đếm theo kiểu nhãn của tác vụ (hộp bao với phát hiện đối tượng), không mặc định là nhãn phân loại.],
+  [Ảnh không có đối tượng nào là một mẫu huấn luyện hợp lệ và phải phân biệt được với ảnh chưa ai gán nhãn: nó mang đúng một dấu "không có đối tượng", không gắn lớp. Một ảnh không thể vừa có hộp vừa có dấu không có đối tượng. Bộ lọc mẫu, thống kê lớp, gộp lớp và báo cáo chất lượng dữ liệu đếm theo kiểu nhãn của tác vụ (hộp bao với phát hiện đối tượng), không mặc định là nhãn phân loại.],
 )
 
 ==== Quản lý bản nháp dữ liệu
@@ -318,14 +318,14 @@ Mỗi use case được đặc tả bằng một bảng gồm tác nhân, mức 
   [Quản lý bản nháp dữ liệu],
   [Người dùng],
   [Bắt buộc],
-  [Duyệt, lọc, chia tập, xóa mẫu và xem báo cáo sức khỏe của bản nháp trước khi chốt thành bản chụp.],
+  [Duyệt, lọc, chia tập, xóa mẫu và xem báo cáo chất lượng dữ liệu của bản nháp trước khi chốt thành bản chụp.],
   [Association: Người dùng. Include, Extend, Generalization: không có.],
   [
 + Người dùng mở thẻ duyệt ở trang Dữ liệu.
 + Hệ thống liệt kê mẫu của bản nháp có phân trang.
 + Người dùng lọc theo tập, lớp, trạng thái nhãn hoặc tìm theo tên tệp.
 + Người dùng chọn mẫu và thực hiện thao tác: đổi tập, chia tập tự động (có phân tầng theo lớp), gán lớp hoặc xóa.
-+ Người dùng mở báo cáo sức khỏe để xem phân bố lớp, lớp quá ít mẫu và mẫu trùng.
++ Người dùng mở báo cáo chất lượng dữ liệu để xem phân bố lớp, lớp quá ít mẫu và mẫu trùng.
   ],
   alt: [
 - 4a. Xóa mẫu đang được một bản chụp sử dụng: mẫu chỉ bị xóa mềm, bản chụp vẫn giữ nguyên.
@@ -349,7 +349,7 @@ Mỗi use case được đặc tả bằng một bảng gồm tác nhân, mức 
 )
 #req(
   "REQ-DRAFT-05",
-  [Báo cáo sức khỏe bản nháp gồm: số mẫu, số mẫu đã/chưa gán nhãn, phân bố lớp, các lớp quá ít mẫu, số mã băm trùng, và thống kê riêng theo loại dữ liệu (ảnh, âm thanh, văn bản, dạng bảng).],
+  [Báo cáo chất lượng dữ liệu của bản nháp gồm: số mẫu, số mẫu đã/chưa gán nhãn, phân bố lớp, các lớp quá ít mẫu, số mã băm trùng, và thống kê riêng theo loại dữ liệu (ảnh, âm thanh, văn bản, dạng bảng).],
 )
 
 ==== Tạo bản chụp dữ liệu
@@ -400,7 +400,7 @@ Mỗi use case được đặc tả bằng một bảng gồm tác nhân, mức 
 )
 #req(
   "REQ-SNAP-06",
-  [Chỉ các thao tác tiền xử lý và tăng cường phù hợp với tác vụ và đang được bật mới được liệt kê và chấp nhận. Thao tác phải cùng loại dữ liệu với tác vụ và kiểu nhãn của tác vụ phải là một giá trị cho cả mẫu (không phải hộp bao, thẻ từ hay văn bản sinh ra); tăng cường còn đòi hỏi đầu ra là phân loại hoặc hồi quy, nên phân cụm và phát hiện bất thường chỉ có tiền xử lý, vì bản sao ngẫu nhiên làm sai lệch các cụm và đưa các dòng giả vào phần dữ liệu mà bộ phát hiện coi là bình thường; giao diện tạo biểu mẫu tham số từ mô tả của thao tác, không cần sửa mã giao diện khi thêm thao tác.],
+  [Chỉ các thao tác tiền xử lý và tăng cường phù hợp với tác vụ và đang được bật mới được liệt kê và chấp nhận. Thao tác phải cùng loại dữ liệu với tác vụ và kiểu nhãn của tác vụ phải là một giá trị cho cả mẫu (không phải hộp bao, nhãn theo từ hay văn bản sinh ra); tăng cường còn đòi hỏi đầu ra là phân loại hoặc hồi quy, nên phân cụm và phát hiện bất thường chỉ có tiền xử lý, vì bản sao ngẫu nhiên làm sai lệch các cụm và đưa các dòng giả vào phần dữ liệu mà bộ phát hiện coi là bình thường; giao diện tạo biểu mẫu tham số từ mô tả của thao tác, không cần sửa mã giao diện khi thêm thao tác.],
 )
 #req(
   "REQ-SNAP-07",

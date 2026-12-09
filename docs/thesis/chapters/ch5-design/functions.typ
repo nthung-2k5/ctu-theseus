@@ -10,11 +10,11 @@ Mỗi chức năng được mô tả theo mục đích, giao diện, các thành
   (3.1cm, 3.3cm, 1fr, 2.2cm),
   ([Chức năng], [Màn hình chính], [Điểm thiết kế đáng chú ý], [Chi tiết]),
   (
-    [Tài khoản, khóa API], [Đăng nhập; Cài đặt], [Token làm mới xoay vòng theo họ, phát hiện dùng lại; khóa và token chỉ lưu băm.], [@sec:fn-auth],
+    [Tài khoản, khóa API], [Đăng nhập; Cài đặt], [Token làm mới được thay mới sau mỗi lần dùng, theo họ, phát hiện dùng lại; khóa và token chỉ lưu băm.], [@sec:fn-auth],
     [Dự án], [Danh sách dự án; tổng quan dự án], [Dự án, bộ dữ liệu và bản nháp tạo trong một giao dịch; trang tổng quan thể hiện bốn bước của quy trình.], [@sec:fn-project],
     [Tải dữ liệu], [Trang Dữ liệu, ngăn "Add data"], [Chuẩn bị, rà soát rồi mới tạo công việc nền (khay tải lên); kiểm tra trước để không gửi lại tệp đã có; chia tập `auto` ngay ở trình duyệt; loại trùng theo mã băm; nhập CSV và bộ dữ liệu YOLO.], [@sec:fn-upload],
     [Lớp và gán nhãn], [Trang Dữ liệu (thẻ duyệt, thẻ lớp)], [Một trình soạn nhãn theo kiểu nhãn của tác vụ; vẽ hộp bao trên ảnh; ảnh nền là trạng thái riêng.], [@sec:fn-classes],
-    [Bản nháp], [Trang Dữ liệu (thẻ phân bố)], [Thao tác trên "mọi mẫu khớp bộ lọc" được chia lô; chia tập phân tầng; báo cáo sức khỏe.], [@sec:fn-draft],
+    [Bản nháp], [Trang Dữ liệu (thẻ phân bố)], [Thao tác trên "mọi mẫu khớp bộ lọc" được chia lô; chia tập phân tầng; báo cáo chất lượng dữ liệu.], [@sec:fn-draft],
     [Bản chụp], [Tạo bản chụp; chi tiết bản chụp], [Biểu mẫu tham số tạo từ mô tả của thao tác; yêu cầu phản hồi ngay, bản chụp được xây dựng ở nền; tải bản chụp về thành bộ dữ liệu theo định dạng plugin.], [@sec:fn-snapshot],
     [Huấn luyện, quét], [Tạo lần chạy], [Biên dịch và kiểm tra cấu hình *trước* khi đưa vào hàng đợi; quét là nhiều lần chạy thường, tổ hợp do một chiến lược plugin chọn.], [@sec:fn-train],
     [Theo dõi, đánh giá], [Lần chạy (thẻ chỉ số, đánh giá)], [SSE có phát lại; điểm đánh giá theo tác vụ; mẫu dự đoán sai.], [@sec:fn-eval],

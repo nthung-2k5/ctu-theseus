@@ -115,7 +115,7 @@ Mã phía máy chủ được tổ chức thành nhiều tầng. Khi cần dùng
   ([Tầng], [Được import]),
   (
     [`core`],
-    [Không import gì khác trong gói (hằng, `Registry`, nhóm luồng, đo lường, vết)],
+    [Không import gì khác trong gói (hằng, `Registry`, nhóm luồng, telemetry)],
     [`scoring`, `sweep_strategies`],
     [Chỉ `core`],
     [`tasks`],

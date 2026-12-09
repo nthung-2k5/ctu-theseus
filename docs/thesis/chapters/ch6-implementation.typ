@@ -7,16 +7,16 @@ Chương này trình bày quá trình cài đặt hệ thống theo thiết kế
 
 === Môi trường và công nghệ
 
-@tab:versions liệt kê phiên bản của các công cụ và thư viện chính, lấy từ môi trường đã cài và từ các tệp khóa phụ thuộc (`server/uv.lock`, `web/package.json`).
+@tab:versions liệt kê phiên bản của các công cụ và thư viện chính, lấy từ môi trường đã cài và từ các tệp lock (`server/uv.lock`, `web/package.json`).
 
 #tbl(
-  [Phiên bản các công cụ và thư viện chính (lấy từ môi trường đã cài và các tệp khóa)],
+  [Phiên bản các công cụ và thư viện chính (lấy từ môi trường đã cài và các tệp lock)],
   (4cm, 3.4cm, 1fr),
   ([Thành phần], [Phiên bản], [Vai trò]),
   (
     [Python],
     [3.12],
-    [Dịch vụ backend; quản lý môi trường và khóa phụ thuộc bằng `uv` @uv.],
+    [Dịch vụ backend; quản lý môi trường và ghim phiên bản phụ thuộc bằng `uv` @uv.],
     [FastAPI / Pydantic],
     [0.141 / 2.13],
     [API và hợp đồng dữ liệu @fastapi.],
@@ -40,7 +40,7 @@ Chương này trình bày quá trình cài đặt hệ thống theo thiết kế
     [Giải mã và mã hóa video.],
     [Transformers / huggingface_hub / PEFT],
     [5.14 / 1.26 / 0.21],
-    [Mô hình riêng từ Hugging Face; bộ thích nghi LoRA.],
+    [Mô hình riêng từ Hugging Face; adapter LoRA.],
     [ONNX / ONNX Runtime],
     [1.23 / 1.30],
     [Xuất mô hình và kiểm tra bản xuất @onnx.],
@@ -64,7 +64,7 @@ Chương này trình bày quá trình cài đặt hệ thống theo thiết kế
     [Điều phối môi trường phát triển @aspire.],
     [Docker Compose / Caddy],
     [Caddy 2.10],
-    [Triển khai sản xuất trên một máy chủ: TLS, phục vụ giao diện, chuyển tiếp API và kho đối tượng.],
+    [Triển khai chính thức trên một máy chủ: TLS, phục vụ giao diện, chuyển tiếp API và kho đối tượng.],
     [Playwright],
     [1.65],
     [Kiểm thử đầu-cuối trên trình duyệt.],
@@ -92,11 +92,11 @@ Backend YOLO dùng Ultralytics, phát hành theo giấy phép AGPL-3.0, nên m�
       d(0, "schema/"), [`constants.json` (dùng chung); `openapi.json`, `task_registry.json` (sinh ra).],
       d(0, "server/"), [Dịch vụ backend (Python, uv).],
       d(1, "main.py"), [Chạy migration Alembic rồi khởi động uvicorn (một tiến trình).],
-      d(1, "Dockerfile"), [Image sản xuất, hai đích: `api` và `worker` (máy huấn luyện từ xa).],
+      d(1, "Dockerfile"), [Image cho triển khai chính thức, hai đích: `api` và `worker` (máy huấn luyện từ xa).],
       d(1, "migrations/"), [Alembic: `0001_baseline` ... `0020_dataset_exports`.],
       d(1, "scripts/export_schema.py"), [Ghi hoặc kiểm tra (`--check`) các tệp trong `schema/`.],
       d(1, "omnitrain/"), [Gói mã nguồn của dịch vụ.],
-      d(2, "core/"), [Hằng, `Registry` của plugin, nhóm luồng, đo lường, `zipstream` (không import gì khác của gói).],
+      d(2, "core/"), [Hằng, `Registry` của plugin, nhóm luồng, telemetry, `zipstream` (không import gì khác của gói).],
       d(2, "domain/"), [Logic thuần: `task_registry`, `boxes`, `video`, `evaluate`, `predict`, ...],
       d(2, "tasks/"), [Plugin tác vụ: một lớp cho mỗi tác vụ.],
       d(2, "scoring/"), [Plugin điểm đánh giá đại diện của lần chạy.],
@@ -119,7 +119,7 @@ Backend YOLO dùng Ultralytics, phát hành theo giấy phép AGPL-3.0, nên m�
       d(2, "api/generated/"), [Máy khách do Orval sinh (không đưa vào Git).],
       d(1, "e2e/"), [Kiểm thử đầu-cuối bằng Playwright.],
       d(1, "Dockerfile"), [Image giao diện: bản build tĩnh phục vụ bằng Caddy.],
-      d(0, "deploy/"), [Docker Compose sản xuất, Caddyfile, tập lệnh sao lưu, khôi phục, kiểm tra khói.]
+      d(0, "deploy/"), [Docker Compose cho triển khai chính thức, Caddyfile, tập lệnh sao lưu, khôi phục, smoke test.]
     ),
   )
 } <tab:source-tree>
@@ -144,7 +144,7 @@ Backend YOLO dùng Ultralytics, phát hành theo giấy phép AGPL-3.0, nên m�
   ),
 ) <tab:size>
 
-*Về tên gọi:* Sản phẩm mang tên #meta.product (giao diện hiển thị "CTU #meta.product"); gói Python là `omnitrain` và các biến môi trường có tiền tố `OMNITRAIN_`. Một số định danh *cố ý* mang tên `theseus` vì chúng định danh dữ liệu đã lưu: ba bucket `theseus-datasets`, `theseus-training`, `theseus-models` (tệp Parquet của bản chụp chứa URI tuyệt đối tới các bucket này), cột `_theseus_item_id` trong bản chụp, tên ổ đĩa Docker và cơ sở dữ liệu `ctu-theseus-*`, và chuỗi nhãn dùng khi dẫn xuất khóa mã hóa (đổi chuỗi này sẽ làm mọi token đã lưu không giải mã được). Việc đổi các tên này đòi hỏi một bước migration dữ liệu chứ không chỉ sửa mã.
+*Về tên gọi:* Sản phẩm mang tên #meta.product (giao diện hiển thị "CTU #meta.product"); gói Python là `omnitrain` và các biến môi trường có tiền tố `OMNITRAIN_`. Một số định danh *cố ý* mang tên `theseus` vì chúng định danh dữ liệu đã lưu: ba bucket `theseus-datasets`, `theseus-training`, `theseus-models` (tệp Parquet của bản chụp chứa URI tuyệt đối tới các bucket này), cột `_theseus_item_id` trong bản chụp, tên volume Docker và cơ sở dữ liệu `ctu-theseus-*`, và chuỗi nhãn dùng khi dẫn xuất khóa mã hóa (đổi chuỗi này sẽ làm mọi token đã lưu không giải mã được). Việc đổi các tên này đòi hỏi một bước migration dữ liệu chứ không chỉ sửa mã.
 
 === Các kỹ thuật cài đặt chính
 
@@ -164,11 +164,11 @@ Backend YOLO dùng Ultralytics, phát hành theo giấy phép AGPL-3.0, nên m�
 
 *Cô lập truy cập tệp cục bộ trong backend:* Mọi backend đều đọc tệp Parquet của bản chụp và tải đa luồng các tệp mẫu về thư mục làm việc tạm thời, kèm bước kiểm tra tệp đọc được ngay khi tải nhằm đảm bảo một tệp lỗi chỉ khiến hệ thống bỏ qua mẫu tương ứng thay vì làm gián đoạn toàn bộ phiên huấn luyện. Sau khi huấn luyện hoàn tất trên đĩa cục bộ, toàn bộ thư mục đầu ra được đồng bộ lên kho đối tượng thông qua `storage.upload_dir`. Nhờ vậy `train` chỉ cần S3 và các hàm gọi lại, đúng điều kiện để chạy trên máy huấn luyện từ xa. Với YOLO phân loại, thư mục lớp được đặt tên theo *chỉ số* có đệm số 0, không theo tên lớp, để `model.names` ánh xạ ngược lại được chính xác (nguyên lý N3).
 
-*Một đặc tả đầu vào duy nhất cho mỗi loại dữ liệu:* Cấu trúc đầu vào mà mô hình PyTorch yêu cầu được định nghĩa bằng một đặc tả duy nhất (`ImageSpec`, `TabularSpec`, `AudioSpec` và các đặc tả của văn bản, gán thẻ) được lưu trong `names.json` cùng thứ tự lớp. Các thành phần huấn luyện, đánh giá và suy luận đều đọc cùng một đặc tả đầu vào. Thành phần xuất mô hình cũng dùng đặc tả này để tạo tệp `preprocessing.json`. Các thống kê mà đặc tả giữ (trung bình, độ lệch chuẩn và giá trị điền khuyết (imputation) của cột số, từ vựng của văn bản, trung bình và độ lệch chuẩn của phổ âm thanh) chỉ được tính trên tập huấn luyện. Với dữ liệu dạng bảng, các thống kê này được áp dụng *bên trong* mạng (`TabularNet`), nên đồ thị ONNX nhận số thô và `preprocessing.json` không yêu cầu máy khách chuẩn hóa thêm một lần nữa.
+*Một đặc tả đầu vào duy nhất cho mỗi loại dữ liệu:* Cấu trúc đầu vào mà mô hình PyTorch yêu cầu được định nghĩa bằng một đặc tả duy nhất (`ImageSpec`, `TabularSpec`, `AudioSpec` và các đặc tả của văn bản, gán nhãn theo từ) được lưu trong `names.json` cùng thứ tự lớp. Các thành phần huấn luyện, đánh giá và suy luận đều đọc cùng một đặc tả đầu vào. Thành phần xuất mô hình cũng dùng đặc tả này để tạo tệp `preprocessing.json`. Các thống kê mà đặc tả giữ (trung bình, độ lệch chuẩn và giá trị điền khuyết (imputation) của cột số, từ vựng của văn bản, trung bình và độ lệch chuẩn của phổ âm thanh) chỉ được tính trên tập huấn luyện. Với dữ liệu dạng bảng, các thống kê này được áp dụng *bên trong* mạng (`TabularNet`), nên đồ thị ONNX nhận số thô và `preprocessing.json` không yêu cầu máy khách chuẩn hóa thêm một lần nữa.
 
 *Chuẩn hóa và cài đặt lại quy trình tiền xử lý đa ngôn ngữ:* Đối với dữ liệu ảnh, âm thanh và văn bản, phép chuyển đổi đầu vào sang tensor được định danh tường minh theo tên và phiên bản trong tệp `preprocessing.json` (như `log_mel_v1` cho âm thanh, `word_ids_v1` cho văn bản, `tag_word_ids_v1` cho phân loại token). Cả sáu máy khách sinh sẵn đều cài đặt thủ công các bước xử lý tương ứng (giải mã WAV, lấy mẫu lại, biến đổi FFT, bộ lọc mel, tách từ) và chủ động báo lỗi đối với mọi phiên bản công thức chưa được hỗ trợ thay vì tự suy đoán mặc định. Kết quả kiểm thử đối chiếu giữa backend và máy khách Python cho thấy kết quả trùng khớp từng bit ở dữ liệu ảnh, và sai số xác suất chỉ ở mức khoảng $5 times 10^(-5)$ đối với âm thanh và văn bản.
 
-*Áp dụng lại tiền xử lý của bản chụp ở sáu máy khách:* Máy khách Python chứa các thao tác trong `omnitrain_client.py`; TypeScript, C\#, Java, Dart và PWA mỗi bên có một tệp `dataset_ops` không phụ thuộc thư viện ngoài. Phần khó nhất là phép đổi kích thước ảnh: thuật toán nội suy bicubic của Pillow được cài đặt lại bằng đúng số học dấu phẩy cố định của nó; ngoài ra còn phải tái hiện phép chuyển ảnh xám, `str.lower()` và tập ký tự trắng của Python, phép lấy mẫu lại âm thanh và việc lượng tử hóa 16 bit. Mỗi tệp được chạy bằng chính công cụ của ngôn ngữ đó trên cùng một bộ ca (`test_export_dataset_ops_clients.py`, với bun cho TypeScript và PWA, dotnet, javac và dart; ngôn ngữ không có công cụ trên máy chạy kiểm thử được bỏ qua), và kết quả phải trùng với nền tảng ở từng điểm ảnh, mẫu âm thanh (sai số không quá $10^(-6)$) và ký tự; máy khách Python được đối chiếu tương tự (`test_export_dataset_ops.py`). Ngoài các kiểm thử đó, một gói hoàn chỉnh đã được chạy thủ công kèm đối chứng bỏ công thức: TypeScript (ảnh và bảng), C\#, Java và PWA trên trình duyệt (ảnh). Ứng dụng Flutter được chạy trên Windows với một gói ảnh có bước thay đổi kích thước trong bản chụp: ứng dụng áp dụng lại bước đó và cho đúng lớp, nhưng xác suất lệch khoảng 0,04 so với nền tảng vì không lặp lại bước nén lại ảnh JPEG (giới hạn đã nêu ở @sec:p3).
+*Áp dụng lại tiền xử lý của bản chụp ở sáu máy khách:* Máy khách Python chứa các thao tác trong `omnitrain_client.py`; TypeScript, C\#, Java, Dart và PWA mỗi bên có một tệp `dataset_ops` không phụ thuộc thư viện ngoài. Phần khó nhất là phép đổi kích thước ảnh: thuật toán nội suy bicubic của Pillow được cài đặt lại bằng đúng số học dấu phẩy cố định của nó; ngoài ra còn phải tái hiện phép chuyển ảnh xám, `str.lower()` và tập ký tự khoảng trắng của Python, phép lấy mẫu lại âm thanh và việc lượng tử hóa 16 bit. Mỗi tệp được chạy bằng chính công cụ của ngôn ngữ đó trên cùng một bộ ca (`test_export_dataset_ops_clients.py`, với bun cho TypeScript và PWA, dotnet, javac và dart; ngôn ngữ không có công cụ trên máy chạy kiểm thử được bỏ qua), và kết quả phải trùng với nền tảng ở từng điểm ảnh, mẫu âm thanh (sai số không quá $10^(-6)$) và ký tự; máy khách Python được đối chiếu tương tự (`test_export_dataset_ops.py`). Ngoài các kiểm thử đó, một gói hoàn chỉnh đã được chạy thủ công kèm đối chứng bỏ công thức: TypeScript (ảnh và bảng), C\#, Java và PWA trên trình duyệt (ảnh). Ứng dụng Flutter được chạy trên Windows với một gói ảnh có bước thay đổi kích thước trong bản chụp: ứng dụng áp dụng lại bước đó và cho đúng lớp, nhưng xác suất lệch khoảng 0,04 so với nền tảng vì không lặp lại bước nén lại ảnh JPEG (giới hạn đã nêu ở @sec:p3).
 
 *Nạp mô hình không chạy mã tùy ý:* Trọng số PyTorch lưu dưới dạng `state_dict` bằng `torch.save` (một tệp dựa trên pickle) và chỉ được nạp với `weights_only=True`, chế độ chỉ khôi phục tensor và các kiểu dữ liệu cơ bản mà không thực thi mã; mô hình Hugging Face lưu bằng `safetensors`; mô hình scikit-learn lưu bằng skops (không dùng pickle), chỉ nạp được các kiểu nằm trong danh sách `TRUSTED` đã duyệt (bảng nút của cây quyết định và `numpy.dtype`), vì tệp do một máy huấn luyện từ xa tạo ra được nạp trên máy chủ. Cùng lý do đó, checkpoint `.pt` của Ultralytics (cũng là pickle) chỉ được chính tiến trình vừa huấn luyện nó đọc: kết quả tải lên chỉ gồm trọng số `model.safetensors` và mã kiến trúc trong `names.json`. Hàm nạp chỉ nhận mã kiến trúc thuộc danh mục, tạo mạng từ tệp định nghĩa đi kèm thư viện Ultralytics (không bao giờ từ tệp YAML trong kết quả của lần chạy, vì bộ phân tích của Ultralytics tra tên mô-đun trong không gian tên toàn cục) và nạp trọng số ở chế độ nghiêm ngặt.
 
@@ -176,9 +176,9 @@ Backend YOLO dùng Ultralytics, phát hành theo giấy phép AGPL-3.0, nên m�
 
 *Chuyển mô hình không giám sát sang ONNX:* Hai tác vụ không giám sát không có lớp để áp dụng softmax, nên đồ thị ONNX được chỉnh để trả về đúng đại lượng mà nền tảng trả về: k-means trả về khoảng cách tới từng tâm mang dấu âm, Gaussian mixture trả về xác suất của từng thành phần, hai bộ phát hiện bất thường trả về điểm bằng giá trị đối của `decision_function` (lớn hơn 0 là bất thường). Kiểm thử đối chiếu đầu ra ONNX với scikit-learn cho cả bốn mô hình.
 
-*Hợp nhất mô-đun thích ứng (adapter) trong backend mô hình ngôn ngữ:* Sau khi hoàn tất huấn luyện, các ma trận LoRA được hợp nhất trực tiếp vào trọng số gốc (`merge_and_unload`) và đóng gói thành thư mục Hugging Face độc lập, cho phép phục vụ suy luận và xuất mô hình mà không phụ thuộc vào thư viện PEFT hay tệp mô hình nền ban đầu. Trường hợp trọng số gốc được lượng tử hóa 4-bit hoặc 8-bit (không thể hợp nhất trực tiếp), hệ thống lưu mô-đun thích ứng xuống đĩa rồi hợp nhất vào bản mô hình gốc được nạp lại ở độ chính xác đầy đủ (full precision), đảm bảo thư mục đầu ra không chứa tensor lượng tử hóa. Cả giai đoạn huấn luyện và suy luận đều tuân thủ cùng một khuôn mẫu gợi ý (prompt template) và giới hạn cắt ngắn đầu vào đồng nhất (`max_length - max_new_tokens`) vì lúc suy luận chưa biết trước độ dài câu trả lời.
+*Hợp nhất adapter trong backend mô hình ngôn ngữ:* Sau khi hoàn tất huấn luyện, các ma trận LoRA được hợp nhất trực tiếp vào trọng số gốc (`merge_and_unload`) và đóng gói thành thư mục Hugging Face độc lập, cho phép phục vụ suy luận và xuất mô hình mà không phụ thuộc vào thư viện PEFT hay tệp mô hình nền ban đầu. Trường hợp trọng số gốc được lượng tử hóa 4-bit hoặc 8-bit (không thể hợp nhất trực tiếp), hệ thống lưu adapter xuống đĩa rồi hợp nhất vào bản mô hình gốc được nạp lại ở độ chính xác đầy đủ (full precision), đảm bảo thư mục đầu ra không chứa tensor lượng tử hóa. Cả giai đoạn huấn luyện và suy luận đều tuân thủ cùng một khuôn mẫu gợi ý (prompt template) và giới hạn cắt ngắn đầu vào đồng nhất (`max_length - max_new_tokens`) vì lúc suy luận chưa biết trước độ dài câu trả lời.
 
-*Một định nghĩa lấy mẫu cho video:* Số khung hình, bước nhảy, kích thước khung và phép chuẩn hóa nằm trong một cấu trúc dùng chung cho huấn luyện, đánh giá, phục vụ và gói xuất, và được ghi vào `names.json` cùng thứ tự lớp. Với mô hình Hugging Face, các giá trị này do chính mô hình quy định và được đọc từ tệp cấu hình của mô hình khi bắt đầu huấn luyện. Phần thân mô hình (backbone) được nạp ở chế độ đối khớp nghiêm ngặt (`strict=True`) và chỉ thay thế tầng đầu ra phân loại (classification head), vì tùy chọn bỏ qua sai lệch kích thước sẽ khởi tạo ngẫu nhiên mọi tensor không khớp mà không báo lỗi.
+*Một định nghĩa lấy mẫu cho video:* Số khung hình, bước nhảy, kích thước khung và phép chuẩn hóa nằm trong một cấu trúc dùng chung cho huấn luyện, đánh giá, phục vụ và gói xuất, và được ghi vào `names.json` cùng thứ tự lớp. Với mô hình Hugging Face, các giá trị này do chính mô hình quy định và được đọc từ tệp cấu hình của mô hình khi bắt đầu huấn luyện. Phần thân mô hình (backbone) được nạp nghiêm ngặt (`strict=True`) và chỉ thay thế tầng đầu ra phân loại (classification head), vì tùy chọn bỏ qua sai lệch kích thước sẽ khởi tạo ngẫu nhiên mọi tensor không khớp mà không báo lỗi.
 
 *Kiểm tra hộp bao ở một nơi duy nhất:* Mọi quy tắc về hộp (nằm trong ảnh, kích thước dương, không trộn với dấu không có đối tượng, đổi sang định dạng của bản chụp) nằm trong `domain/boxes.py` và được nối vào mô hình dữ liệu của yêu cầu, nên router, thao tác nhập hàng loạt và bước xây dựng bản chụp không phải tự cài đặt lại các quy tắc này.
 
@@ -211,9 +211,9 @@ def _not_deferred_to_worker():
 
 === Triển khai và vận hành
 
-*Môi trường phát triển:* Hệ thống được khởi chạy bằng một lệnh (`aspire run`): AppHost khai báo PostgreSQL 18 (có ổ đĩa dữ liệu), RustFS với ba bucket, dịch vụ Python (chạy trực tiếp trên máy để dùng GPU, `/health` làm endpoint kiểm tra trạng thái hoạt động (health check)), ứng dụng Vite và proxy YARP đặt cả hai dưới cùng một origin. AppHost từ chối khởi động nếu thiếu `JWT_SECRET` và đặt `ENVIRONMENT=development` cho dịch vụ, vì đây là môi trường phát triển cục bộ.
+*Môi trường phát triển:* Hệ thống được khởi chạy bằng một lệnh (`aspire run`): AppHost khai báo PostgreSQL 18 (có volume dữ liệu), RustFS với ba bucket, dịch vụ Python (chạy trực tiếp trên máy để dùng GPU, `/health` làm endpoint kiểm tra trạng thái hoạt động (health check)), ứng dụng Vite và proxy YARP đặt cả hai dưới cùng một origin. AppHost từ chối khởi động nếu thiếu `JWT_SECRET` và đặt `ENVIRONMENT=development` cho dịch vụ, vì đây là môi trường phát triển cục bộ.
 
-*Triển khai sản xuất:* Thư mục `deploy/` triển khai hệ thống trên một máy chủ bằng Docker Compose với bốn dịch vụ: PostgreSQL 18, RustFS, dịch vụ backend (đúng một bản) và máy chủ web Caddy; chỉ Caddy mở cổng ra ngoài. Caddy tự xin chứng chỉ TLS, phục vụ giao diện đã build, chuyển tiếp `/api` (không đệm, để luồng SSE đến ngay) và đưa kho đối tượng ra một tên miền con riêng, vì trình duyệt tải tệp, xem ảnh thu nhỏ và tải mô hình lên trực tiếp qua URL có chữ ký tạm thời; do RustFS không gửi tiêu đề CORS, Caddy thêm các tiêu đề này cho đúng origin của ứng dụng. Tên miền thứ ba phục vụ các ứng dụng được chia sẻ: Caddy đọc trực tiếp các thư mục ứng dụng đã giải nén trong volume `published-apps` (gắn chung với dịch vụ, ở chế độ chỉ đọc) và chỉ chuyển tiếp cho dịch vụ những yêu cầu chưa có thư mục tương ứng, tức lần mở đầu tiên hoặc đường dẫn không còn được chia sẻ. `server/Dockerfile` tạo hai image từ cùng một nền, `api` và `worker`, đều chạy dưới một tài khoản không có quyền quản trị; image `api` dùng `/ready` làm kiểm tra trạng thái và chỉ khi nó đạt thì Caddy mới khởi động. Khi có GPU NVIDIA, tệp ghi đè `docker-compose.gpu.yml` cấp GPU cho dịch vụ. Tập lệnh sao lưu ghi bản `pg_dump` trước rồi mới sao chép ba bucket (đối tượng thêm vào sau bản dump chỉ là tệp thừa, không bao giờ thành tham chiếu thiếu); tập lệnh khôi phục và kiểm tra khói đi kèm. Mức độ đã kiểm chứng được nêu ở @sec:verification.
+*Triển khai chính thức:* Thư mục `deploy/` triển khai hệ thống trên một máy chủ bằng Docker Compose với bốn dịch vụ: PostgreSQL 18, RustFS, dịch vụ backend (đúng một bản) và máy chủ web Caddy; chỉ Caddy mở cổng ra ngoài. Caddy tự xin chứng chỉ TLS, phục vụ giao diện đã build, chuyển tiếp `/api` (không đệm, để luồng SSE đến ngay) và đưa kho đối tượng ra một tên miền con riêng, vì trình duyệt tải tệp, xem ảnh thu nhỏ và tải mô hình lên trực tiếp qua URL có chữ ký tạm thời; do RustFS không gửi header CORS, Caddy thêm các header này cho đúng origin của ứng dụng. Tên miền thứ ba phục vụ các ứng dụng được chia sẻ: Caddy đọc trực tiếp các thư mục ứng dụng đã giải nén trong volume `published-apps` (gắn chung với dịch vụ, ở chế độ chỉ đọc) và chỉ chuyển tiếp cho dịch vụ những yêu cầu chưa có thư mục tương ứng, tức lần mở đầu tiên hoặc đường dẫn không còn được chia sẻ. `server/Dockerfile` tạo hai image từ cùng một nền, `api` và `worker`, đều chạy dưới một tài khoản không có quyền quản trị; image `api` dùng `/ready` làm kiểm tra trạng thái và chỉ khi nó đạt thì Caddy mới khởi động. Khi có GPU NVIDIA, tệp ghi đè `docker-compose.gpu.yml` cấp GPU cho dịch vụ. Tập lệnh sao lưu ghi bản `pg_dump` trước rồi mới sao chép ba bucket (đối tượng thêm vào sau bản dump chỉ là tệp thừa, không bao giờ thành tham chiếu thiếu); tập lệnh khôi phục và smoke test đi kèm. Mức độ đã kiểm chứng được nêu ở @sec:verification.
 
 *Triển khai máy huấn luyện từ xa:* Trên máy có GPU, người vận hành khởi chạy tiến trình `python -m omnitrain.worker` (hoặc container từ image Docker tạo bằng `docker build -f server/Dockerfile --target worker .`) kèm địa chỉ API, token xác thực và khóa truy cập vào cùng kho lưu trữ đối tượng với máy chủ. Do tệp bản chụp lưu trữ URI tuyệt đối, hai phía bắt buộc *dùng chung* các bucket lưu trữ; khi triển khai RustFS cục bộ, quản trị viên cần cấp quyền truy cập mạng cho máy huấn luyện từ xa thông qua đường hầm mạng (tunnel) hoặc VPN. Phần mềm của máy chủ và máy huấn luyện từ xa cần được đóng gói từ cùng một commit. Nếu phiên bản giao thức không khớp, máy chủ từ chối yêu cầu nhận việc của máy huấn luyện từ xa. Hướng dẫn từng bước nằm ở @app:install.
 

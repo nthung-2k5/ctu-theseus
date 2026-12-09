@@ -19,7 +19,7 @@ Chương này trình bày thiết kế và cài đặt của #meta.product theo 
 - *Tầng nghiệp vụ:* một dịch vụ FastAPI chứa các router, các dịch vụ miền, bộ điều phối công việc nền, bộ ghi sự kiện và các plugin. Huấn luyện, xuất và suy luận chạy trong tiến trình này trên các nhóm luồng riêng; riêng huấn luyện còn có thể chạy trên máy huấn luyện từ xa.
 - *Tầng dữ liệu:* PostgreSQL cho dữ liệu có cấu trúc (kiêm hàng đợi công việc và nhật ký sự kiện) và một kho đối tượng tương thích S3 cho các tệp lớn.
 
-*Cấu trúc triển khai:* Khi phát triển, toàn bộ các thành phần được khởi chạy bằng .NET Aspire; reverse proxy YARP đặt giao diện và API dưới cùng một nguồn gốc (origin), nhờ đó không cần cấu hình CORS và cookie phiên đăng nhập được dùng chung (@fig:deploy). Máy huấn luyện từ xa chỉ giao tiếp với API và đọc, ghi trực tiếp vào kho đối tượng; trình duyệt tải tệp lên và xuống kho đối tượng qua URL có chữ ký tạm thời. Bản triển khai sản xuất thay Aspire và YARP bằng Docker Compose và máy chủ web Caddy (@ch:implementation).
+*Cấu trúc triển khai:* Khi phát triển, toàn bộ các thành phần được khởi chạy bằng .NET Aspire; reverse proxy YARP đặt giao diện và API dưới cùng một origin, nhờ đó không cần cấu hình CORS và cookie phiên đăng nhập được dùng chung (@fig:deploy). Máy huấn luyện từ xa chỉ giao tiếp với API và đọc, ghi trực tiếp vào kho đối tượng; trình duyệt tải tệp lên và xuống kho đối tượng qua URL có chữ ký tạm thời. Bản triển khai chính thức thay Aspire và YARP bằng Docker Compose và máy chủ web Caddy (@ch:implementation).
 
 #fig-deployment() <fig:deploy>
 

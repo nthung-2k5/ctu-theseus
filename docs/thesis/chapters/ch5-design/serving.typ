@@ -5,7 +5,7 @@
 
 Khi huấn luyện thành công, người dùng có thể thử mô hình ngay trên nền tảng hoặc xuất mô hình để triển khai bên ngoài. Cả hai thao tác đều thực hiện được từ trang của lần chạy mà không cần viết mã. Xem @fig:seq-infer và @fig:seq-export.
 
-*Phục vụ trên nền tảng.* Thẻ "Try" của lần chạy nhận một đầu vào theo tác vụ (một tệp ảnh, âm thanh hoặc video; một đoạn văn bản; một dòng dữ liệu dạng bảng) hoặc một tệp CSV để dự đoán hàng loạt, và hiển thị kết quả kèm độ tin cậy (hộp bao được vẽ lên ảnh với phát hiện đối tượng). Chương trình bên ngoài gọi cùng dịch vụ qua `POST /api/v1/predict/{run_id}` (và `/batch`), xác thực bằng một khóa API gửi trong tiêu đề `Authorization: Bearer`; thẻ "Use & share" hiển thị sẵn đoạn mã gọi API cho tác vụ. Hai đường gọi này dùng chung một dịch vụ suy luận, nên dự đoán trên trang và qua API luôn giống nhau. Các tham số vận hành của dịch vụ được tóm tắt ở @tab:serving-limits.
+*Phục vụ trên nền tảng.* Thẻ "Try" của lần chạy nhận một đầu vào theo tác vụ (một tệp ảnh, âm thanh hoặc video; một đoạn văn bản; một dòng dữ liệu dạng bảng) hoặc một tệp CSV để dự đoán hàng loạt, và hiển thị kết quả kèm độ tin cậy (hộp bao được vẽ lên ảnh với phát hiện đối tượng). Chương trình bên ngoài gọi cùng dịch vụ qua `POST /api/v1/predict/{run_id}` (và `/batch`), xác thực bằng một khóa API gửi trong header `Authorization: Bearer`; thẻ "Use & share" hiển thị sẵn đoạn mã gọi API cho tác vụ. Hai đường gọi này dùng chung một dịch vụ suy luận, nên dự đoán trên trang và qua API luôn giống nhau. Các tham số vận hành của dịch vụ được tóm tắt ở @tab:serving-limits.
 
 #tbl(
   [Các tham số vận hành của dịch vụ suy luận],

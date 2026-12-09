@@ -19,22 +19,22 @@ Cấu trúc triển khai đã được trình bày ở @fig:deploy; @fig:compone
     [Nhận yêu cầu HTTP, kiểm tra dữ liệu vào/ra bằng mô hình Pydantic (các mô hình này đồng thời là hợp đồng OpenAPI), xác thực và kiểm tra quyền sở hữu thông qua cơ chế tiêm phụ thuộc (dependency injection) của FastAPI. Gồm cả `/api/worker` cho máy huấn luyện từ xa.],
     [Xác thực],
     [`omnitrain/auth/`, `deps.py`],
-    [Băm mật khẩu, JWT, token làm mới xoay vòng, khóa API, token máy huấn luyện từ xa, giới hạn tốc độ, kiểm tra quyền quản trị và CSRF.],
+    [Băm mật khẩu, JWT, token làm mới được thay mới sau mỗi lần dùng, khóa API, token máy huấn luyện từ xa, giới hạn tốc độ, kiểm tra quyền quản trị và CSRF.],
     [Miền thuần],
     [`omnitrain/domain/`],
-    [Logic không truy cập cơ sở dữ liệu hay HTTP: tra cứu bảng đăng ký tác vụ, luật hộp bao, thẻ token, giải mã và kiểm tra video, báo cáo đánh giá (phân loại, hồi quy, gán thẻ, phân cụm, phát hiện bất thường), định dạng dự đoán, thống kê dạng bảng, đọc kích thước ảnh, tên tệp và thư mục an toàn khi xuất bộ dữ liệu. Cho phép kiểm thử đơn vị độc lập mà không cần hạ tầng phụ trợ.],
+    [Logic không truy cập cơ sở dữ liệu hay HTTP: tra cứu bảng đăng ký tác vụ, luật hộp bao, nhãn theo từ, giải mã và kiểm tra video, báo cáo đánh giá (phân loại, hồi quy, gán nhãn theo từ, phân cụm, phát hiện bất thường), định dạng dự đoán, thống kê dạng bảng, đọc kích thước ảnh, tên tệp và thư mục an toàn khi xuất bộ dữ liệu. Cho phép kiểm thử đơn vị độc lập mà không cần hạ tầng phụ trợ.],
     [Dịch vụ],
     [`omnitrain/services/`],
     [Điều phối cơ sở dữ liệu và S3: xây dựng bản chụp, tiền xử lý, tăng cường, đưa lần huấn luyện và lượt quét vào hàng đợi, điểm đánh giá, suy luận, danh mục mô hình, mô hình riêng, kết nối dịch vụ ngoài và mã hóa bí mật, thiết lập bật/tắt plugin, lưu trữ.],
     [Lõi],
     [`omnitrain/core/`],
-    [Chỉ phụ thuộc thư viện chuẩn: hằng dùng chung, lớp bảng đăng ký plugin (`Registry`), các nhóm luồng, đo lường, dấu vết thực thi, ghi dần tệp zip (`zipstream`).],
+    [Chỉ phụ thuộc thư viện chuẩn: hằng dùng chung, lớp bảng đăng ký plugin (`Registry`), các nhóm luồng, telemetry (chỉ số và dấu vết thực thi), ghi dần tệp zip (`zipstream`).],
     [Công việc nền],
     [`omnitrain/jobs/`],
     [Hàng đợi trên các bảng nghiệp vụ, dispatcher với bốn kênh xử lý (huấn luyện, xuất mô hình, xuất bộ dữ liệu, kiểm tra mô hình), lõi huấn luyện không phụ thuộc cơ sở dữ liệu (`run_core`), hủy huấn luyện, phục hồi khi khởi động, các tác vụ định kỳ thu dọn công việc treo (reaper).],
     [Máy huấn luyện từ xa],
     [`omnitrain/worker/`],
-    [Tiến trình riêng chạy trên máy khác: máy khách HTTP, vòng lặp nhận việc, bộ gom chỉ số (metric sink), lấy mô hình riêng; gọi cùng `run_core` với kênh huấn luyện.],
+    [Tiến trình riêng chạy trên máy khác: máy khách HTTP, vòng lặp nhận việc, bộ nhận chỉ số (metric sink), lấy mô hình riêng; gọi cùng `run_core` với kênh huấn luyện.],
     [Sự kiện],
     [`omnitrain/events/`],
     [Bộ ghi duy nhất của `run_events`, bus trong tiến trình, luồng SSE có phát lại.],
@@ -58,7 +58,7 @@ Cấu trúc triển khai đã được trình bày ở @fig:deploy; @fig:compone
 
 ==== Phân rã theo mô-đun
 
-Dịch vụ phía sau được tổ chức theo chiều dọc quanh các khái niệm nghiệp vụ, mỗi khái niệm có router, mô hình dữ liệu và dịch vụ riêng, và theo chiều ngang thành các tầng (@sec:layers). Router nằm trong `api/routers/`; router dữ liệu là một gói gồm các mô-đun tải lên, liệt kê, nhãn, thao tác hàng loạt, sức khỏe và phiên bản:
+Dịch vụ phía sau được tổ chức theo chiều dọc quanh các khái niệm nghiệp vụ, mỗi khái niệm có router, mô hình dữ liệu và dịch vụ riêng, và theo chiều ngang thành các tầng (@sec:layers). Router nằm trong `api/routers/`; router dữ liệu là một gói gồm các mô-đun tải lên, liệt kê, nhãn, thao tác hàng loạt, chất lượng dữ liệu và phiên bản:
 
 #tbl(
   [Các khái niệm nghiệp vụ và mô-đun phụ trách],
@@ -72,7 +72,7 @@ Dịch vụ phía sau được tổ chức theo chiều dọc quanh các khái n
     [`projects`, `classes`],
     [`datasets` (lớp, loại trùng), `cleanup`],
     [Dữ liệu, bản chụp],
-    [`datasets/` (tải lên, liệt kê, nhãn, hàng loạt, sức khỏe, phiên bản)],
+    [`datasets/` (tải lên, liệt kê, nhãn, hàng loạt, chất lượng dữ liệu, phiên bản)],
     [`snapshot`, `preprocessing`, `augmentation`, `derived_items`, `item_filter`, `thumbnails`, `storage`; thuần: `domain/boxes`, `domain/video`],
     [Huấn luyện],
     [`training`, `sweeps`],
@@ -108,7 +108,7 @@ Các sơ đồ tuần tự dưới đây mô tả năm tương tác quan trọng
 
 #fig-seq-snapshot() <fig:seq-snapshot>
 
-*Huấn luyện* (@fig:seq-train): Điểm đáng chú ý là thứ tự: luồng SSE đăng ký vào bus *trước*, rồi đọc phần tồn đọng từ cơ sở dữ liệu, rồi mới phát trực tiếp và bỏ qua sự kiện đã gửi; làm ngược lại sẽ mất các sự kiện được commit giữa hai bước. Do event bus chỉ tiếp nhận sự kiện *sau khi* giao dịch đã xác nhận (commit), các bên đăng ký sẽ không bao giờ nhận được những sự kiện chưa tồn tại trong cơ chế phát lại (replay).
+*Huấn luyện* (@fig:seq-train): Điểm đáng chú ý là thứ tự: luồng SSE bắt đầu theo dõi bus *trước*, rồi đọc phần tồn đọng từ cơ sở dữ liệu, rồi mới phát trực tiếp và bỏ qua sự kiện đã gửi; làm ngược lại sẽ mất các sự kiện được commit giữa hai bước. Do event bus chỉ tiếp nhận sự kiện *sau khi* giao dịch đã xác nhận (commit), các bên theo dõi (subscriber) sẽ không bao giờ nhận được những sự kiện chưa tồn tại trong cơ chế phát lại (replay).
 
 #fig-seq-train() <fig:seq-train>
 
@@ -242,4 +242,4 @@ Các trường hợp kiểm thử độ tin cậy TL-01 đến TL-04 (@sec:test-
 
 *Lý do dùng một ngoại lệ riêng để hủy:* `KeyboardInterrupt` là một `BaseException` mà uvicorn coi là tín hiệu tắt máy chủ, nên việc phát sinh nó trong tiến trình API có thể làm dừng cả máy chủ chỉ vì một lần chạy bị hủy. Các vòng huấn luyện của backend không bọc `except Exception` quanh lời gọi kiểm tra hủy, nên một ngoại lệ thông thường (`TrainingAborted`) thoát ra khỏi vòng lặp mà không để lại trạng thái không nhất quán. Ý định hủy được ghi bền vào cơ sở dữ liệu *trước*, rồi mới đặt cờ trong bộ nhớ; còn công việc đang chạy thì đăng ký cờ *trước* rồi mới đọc cờ trong cơ sở dữ liệu. Dù hai chuỗi thao tác này đan xen theo thứ tự nào, công việc vẫn nhận được lệnh hủy. Việc hủy được kiểm tra sau mỗi lô dữ liệu trong vòng huấn luyện của PyTorch, YOLO và video; scikit-learn chỉ kiểm tra trước và sau lần fit duy nhất vì thư viện không cho ngắt một lần fit đang chạy.
 
-*Các đánh đổi và giới hạn thiết kế đã chấp nhận:* Kiến trúc hiện tại chấp nhận năm đánh đổi kỹ thuật có chủ đích. Thứ nhất, hệ thống không lưu trữ nhật ký đầu ra thô (raw stdout/stderr) của quá trình huấn luyện nhằm giảm độ phức tạp vận hành và ngăn ngừa rủi ro rò rỉ dữ liệu nhạy cảm, đổi lại việc gỡ lỗi trực tiếp từ giao diện web bị hạn chế. Thứ hai, do thư viện scikit-learn không hỗ trợ ngắt giữa chừng quá trình huấn luyện (`fit`), yêu cầu hủy chỉ có hiệu lực sau khi lượt huấn luyện hoàn tất. Thứ ba, một lần huấn luyện bị treo hoàn toàn sẽ tiếp tục chiếm dụng kênh huấn luyện vì không thể cưỡng chế kết thúc một luồng Python đang thực thi. Thứ tư, việc lưu giữ trạng thái vận hành trên bộ nhớ (in-memory) khiến dịch vụ không thể nhân bản thành nhiều thực thể song song (năng lực tính toán chỉ mở rộng ở khâu huấn luyện thông qua máy huấn luyện từ xa). Cuối cùng, máy huấn luyện từ xa bắt buộc phải truy cập cùng kho lưu trữ đối tượng với máy chủ và dùng đúng cùng phiên bản giao thức.
+*Các đánh đổi và giới hạn thiết kế đã chấp nhận:* Kiến trúc hiện tại chấp nhận năm đánh đổi kỹ thuật có chủ đích. Thứ nhất, hệ thống không lưu trữ nhật ký stdout/stderr của quá trình huấn luyện nhằm giảm độ phức tạp vận hành và ngăn ngừa rủi ro rò rỉ dữ liệu nhạy cảm, đổi lại việc gỡ lỗi trực tiếp từ giao diện web bị hạn chế. Thứ hai, do thư viện scikit-learn không hỗ trợ ngắt giữa chừng quá trình huấn luyện (`fit`), yêu cầu hủy chỉ có hiệu lực sau khi lượt huấn luyện hoàn tất. Thứ ba, một lần huấn luyện bị treo hoàn toàn sẽ tiếp tục chiếm dụng kênh huấn luyện vì không thể cưỡng chế kết thúc một luồng Python đang thực thi. Thứ tư, việc lưu giữ trạng thái vận hành trên bộ nhớ (in-memory) khiến dịch vụ không thể nhân bản thành nhiều thực thể song song (năng lực tính toán chỉ mở rộng ở khâu huấn luyện thông qua máy huấn luyện từ xa). Cuối cùng, máy huấn luyện từ xa bắt buộc phải truy cập cùng kho lưu trữ đối tượng với máy chủ và dùng đúng cùng phiên bản giao thức.

@@ -36,7 +36,7 @@
 )
 #req(
   "REQ-TRAIN-03",
-  [Các mô hình học sâu cho ảnh, âm thanh, văn bản, dạng bảng và gán nhãn theo từ nhận các siêu tham số dùng chung (mô hình nền, số epoch 1-500, kích thước lô, tốc độ học, số epoch chờ trước khi dừng sớm, hạt giống, suy giảm trọng số, lịch tốc độ học hằng, tuyến tính hoặc cosine, số epoch khởi động, ngưỡng cắt gradient, độ chính xác hỗn hợp) và các siêu tham số riêng theo loại đầu vào: ảnh (cỡ ảnh vuông, dùng trọng số huấn luyện trước, đóng băng phần thân, lật ngang, bộ tối ưu AdamW hoặc SGD), dạng bảng (dropout, trọng số lớp theo tần suất), âm thanh (tần số lấy mẫu, độ dài đoạn, số dải mel, số đoạn chấm điểm cho mỗi bản ghi, SpecAugment), văn bản và gán nhãn theo từ (số từ tối đa, kích thước từ vựng, số lần xuất hiện tối thiểu của một từ). Mô hình nền lấy từ danh mục của tác vụ (sáu mô hình ảnh huấn luyện trước, hai mô hình âm thanh, hai mô hình văn bản học từ đầu, ba mạng nhiều tầng cho dạng bảng, một mô hình gán thẻ cho từ) hoặc là một mô hình riêng.],
+  [Các mô hình học sâu cho ảnh, âm thanh, văn bản, dạng bảng và gán nhãn theo từ nhận các siêu tham số dùng chung (mô hình nền, số epoch 1-500, kích thước lô, tốc độ học, số epoch chờ trước khi dừng sớm, hạt giống, suy giảm trọng số, lịch tốc độ học hằng, tuyến tính hoặc cosine, số epoch khởi động, ngưỡng cắt gradient, độ chính xác hỗn hợp) và các siêu tham số riêng theo loại đầu vào: ảnh (cỡ ảnh vuông, dùng trọng số huấn luyện trước, đóng băng phần thân, lật ngang, bộ tối ưu AdamW hoặc SGD), dạng bảng (dropout, trọng số lớp theo tần suất), âm thanh (tần số lấy mẫu, độ dài đoạn, số dải mel, số đoạn chấm điểm cho mỗi bản ghi, SpecAugment), văn bản và gán nhãn theo từ (số từ tối đa, kích thước từ vựng, số lần xuất hiện tối thiểu của một từ). Mô hình nền lấy từ danh mục của tác vụ (sáu mô hình ảnh huấn luyện trước, hai mô hình âm thanh, hai mô hình văn bản học từ đầu, ba mạng nhiều tầng cho dạng bảng, một mô hình gán nhãn theo từ) hoặc là một mô hình riêng.],
 )
 #req(
   "REQ-TRAIN-04",
@@ -178,7 +178,7 @@
 )
 #req(
   "REQ-EVAL-04",
-  [Sau khi huấn luyện xong, hệ thống đánh giá trên tập kiểm thử (nếu rỗng thì tập kiểm định, nếu vẫn rỗng thì toàn bộ dữ liệu) và lưu báo cáo cùng toàn bộ dự đoán. Với tác vụ phân loại, báo cáo trình bày độ chính xác, điểm F1 trung bình không trọng số giữa các lớp (macro-F1), điểm F1 và số mẫu của từng lớp. Báo cáo chỉ hiển thị ma trận nhầm lẫn khi số lớp không quá lớn. Với hồi quy: MAE, RMSE, R². Với phát hiện đối tượng: mAP50, mAP50-95, precision, recall và chỉ số theo từng lớp. Với gán thẻ cho từ: các chỉ số tính theo từ và, khi các thẻ theo dạng BIO, precision, recall và F1 theo thực thể. Với tác vụ sinh văn bản: khớp chính xác, F1 theo token, ROUGE-1/2/L, mất mát và perplexity trên tối đa 200 dòng đầu của tập được đánh giá. Với phân cụm: hệ số silhouette (trên tối đa 2.000 dòng lấy mẫu bằng hạt giống cố định), chỉ số Davies-Bouldin, chỉ số Calinski-Harabasz, quán tính trên mỗi dòng và kích thước từng cụm. Với phát hiện bất thường: tỉ lệ dòng bị đánh dấu bất thường và điểm bất thường trung bình; khi tập được đánh giá có dòng đã gán nhãn thì thêm ROC AUC, độ chính xác trung bình (average precision) và precision, recall, F1 tại ngưỡng. Báo cáo của hai tác vụ không giám sát không có ma trận nhầm lẫn hay danh sách mẫu sai. Lỗi khi đánh giá được ghi lại nhưng *không* khiến lần huấn luyện bị đánh dấu lỗi.],
+  [Sau khi huấn luyện xong, hệ thống đánh giá trên tập kiểm thử (nếu rỗng thì tập kiểm định, nếu vẫn rỗng thì toàn bộ dữ liệu) và lưu báo cáo cùng toàn bộ dự đoán. Với tác vụ phân loại, báo cáo trình bày độ chính xác, điểm F1 trung bình không trọng số giữa các lớp (macro-F1), điểm F1 và số mẫu của từng lớp. Báo cáo chỉ hiển thị ma trận nhầm lẫn khi số lớp không quá lớn. Với hồi quy: MAE, RMSE, R². Với phát hiện đối tượng: mAP50, mAP50-95, precision, recall và chỉ số theo từng lớp. Với gán nhãn theo từ: các chỉ số tính theo từ và, khi các nhãn theo dạng BIO, precision, recall và F1 theo thực thể. Với tác vụ sinh văn bản: khớp chính xác, F1 theo token, ROUGE-1/2/L, mất mát và perplexity trên tối đa 200 dòng đầu của tập được đánh giá. Với phân cụm: hệ số silhouette (trên tối đa 2.000 dòng lấy mẫu bằng hạt giống cố định), chỉ số Davies-Bouldin, chỉ số Calinski-Harabasz, quán tính trên mỗi dòng và kích thước từng cụm. Với phát hiện bất thường: tỉ lệ dòng bị đánh dấu bất thường và điểm bất thường trung bình; khi tập được đánh giá có dòng đã gán nhãn thì thêm ROC AUC, độ chính xác trung bình (average precision) và precision, recall, F1 tại ngưỡng. Báo cáo của hai tác vụ không giám sát không có ma trận nhầm lẫn hay danh sách mẫu sai. Lỗi khi đánh giá được ghi lại nhưng *không* khiến lần huấn luyện bị đánh dấu lỗi.],
 )
 #req(
   "REQ-EVAL-05",
@@ -191,7 +191,7 @@
 
 #req(
   "REQ-EVAL-07",
-  [Mỗi lần chạy có một *điểm đánh giá* chọn theo báo cáo của nó: độ chính xác với bộ phân loại, mAP50 với bộ phát hiện, R² (rồi RMSE, MAE) với bộ hồi quy, F1 theo thực thể với bộ gán thẻ có thẻ BIO, ROC AUC với bộ phát hiện bất thường được chấm bằng nhãn (không có nhãn thì không có điểm đại diện), ROUGE-L với tác vụ sinh văn bản, hệ số silhouette với phân cụm; kèm tên hiển thị và chiều tối ưu ("cao hơn là tốt hơn" hay ngược lại). Danh sách lần chạy, dấu "lần chạy tốt nhất", trang tổng quan và trang so sánh dùng điểm này, không mặc định là độ chính xác. Mỗi chỉ số có thể dùng làm chỉ số đánh giá đại diện tương ứng với một plugin (một lớp cho mỗi khóa trong khối `overall`, kèm thứ tự ưu tiên): chỉ số đầu tiên theo thứ tự ưu tiên xuất hiện trong báo cáo sẽ được chọn làm đại diện, và muốn thêm một chỉ số mới chỉ cần thêm một lớp, vì giao diện đọc nhãn hiển thị và hướng tối ưu (cao hơn hay thấp hơn là tốt hơn) trực tiếp từ định nghĩa chỉ số.],
+  [Mỗi lần chạy có một *điểm đánh giá* chọn theo báo cáo của nó: độ chính xác với bộ phân loại, mAP50 với bộ phát hiện, R² (rồi RMSE, MAE) với bộ hồi quy, F1 theo thực thể với bộ gán nhãn theo từ có nhãn BIO, ROC AUC với bộ phát hiện bất thường được chấm bằng nhãn (không có nhãn thì không có điểm đại diện), ROUGE-L với tác vụ sinh văn bản, hệ số silhouette với phân cụm; kèm tên hiển thị và chiều tối ưu ("cao hơn là tốt hơn" hay ngược lại). Danh sách lần chạy, dấu "lần chạy tốt nhất", trang tổng quan và trang so sánh dùng điểm này, không mặc định là độ chính xác. Mỗi chỉ số có thể dùng làm chỉ số đánh giá đại diện tương ứng với một plugin (một lớp cho mỗi khóa trong khối `overall`, kèm thứ tự ưu tiên): chỉ số đầu tiên theo thứ tự ưu tiên xuất hiện trong báo cáo sẽ được chọn làm đại diện, và muốn thêm một chỉ số mới chỉ cần thêm một lớp, vì giao diện đọc nhãn hiển thị và hướng tối ưu (cao hơn hay thấp hơn là tốt hơn) trực tiếp từ định nghĩa chỉ số.],
 )
 #req(
   "REQ-EVAL-08",
@@ -211,7 +211,7 @@
 + Người dùng mở thẻ "Try" của một lần chạy đã thành công, hoặc chương trình gọi `POST /api/v1/predict/{run_id}` kèm khóa API.
 + Người dùng nhập hoặc tải lên một đầu vào (ảnh, văn bản, âm thanh, dòng dữ liệu) hoặc một tệp CSV.
 + Hệ thống kiểm tra đầu vào, nạp mô hình (có bộ nhớ đệm) và dự đoán ngay trong yêu cầu.
-+ Hệ thống trả về nhãn, độ tin cậy hoặc giá trị dự đoán (hoặc hộp bao, thẻ từ, văn bản sinh ra, cụm, điểm bất thường).
++ Hệ thống trả về nhãn, độ tin cậy hoặc giá trị dự đoán (hoặc hộp bao, nhãn theo từ, văn bản sinh ra, cụm, điểm bất thường).
   ],
   alt: [
 - 1a. Khóa API sai hoặc đã thu hồi (401), lần chạy không thuộc tài khoản sở hữu khóa, hoặc vượt giới hạn 60 yêu cầu mỗi phút: hệ thống từ chối (với giới hạn tốc độ thì kèm `Retry-After`).
@@ -232,7 +232,7 @@
 )
 #req(
   "REQ-INFER-03",
-  [Dự đoán hàng loạt: nhận tệp CSV (tối đa 10.000 dòng) cho tác vụ văn bản và dạng bảng, trả về chính các dòng đã tải lên (giá trị trước tiền xử lý) kèm các cột dự đoán, số dòng trong tiêu đề `X-Row-Count` và các thao tác tiền xử lý đã áp dụng trong tiêu đề `X-Preprocessing`.],
+  [Dự đoán hàng loạt: nhận tệp CSV (tối đa 10.000 dòng) cho tác vụ văn bản và dạng bảng, trả về chính các dòng đã tải lên (giá trị trước tiền xử lý) kèm các cột dự đoán, số dòng trong header `X-Row-Count` và các thao tác tiền xử lý đã áp dụng trong header `X-Preprocessing`.],
 )
 #req("REQ-INFER-04", [Chỉ lần huấn luyện đã thành công mới được dùng để suy luận (ngược lại, hệ thống trả về mã 409).])
 #req(
@@ -306,7 +306,7 @@
 )
 #req(
   "REQ-EXP-08",
-  [Máy khách trong devkit và ứng dụng cài đặt lại tiền xử lý cho ảnh, âm thanh (phổ log-mel), văn bản (mã số của từ), dữ liệu dạng bảng và gán thẻ cho từ, cùng hậu xử lý của phát hiện đối tượng (lọc theo độ tin cậy, loại hộp chồng lấn, quy đổi ngược tọa độ sau biến đổi letterbox). Với kiểu đầu vào mà một máy khách không cài đặt (video ngoài devkit Python, bộ tách từ của Hugging Face ngoài devkit Python), máy khách báo lỗi rõ ràng thay vì trả về dự đoán sai mà không báo, còn `preprocessing.json` vẫn giữ đủ tham số để người dùng tự cài đặt. Máy khách áp dụng `datasetPreprocessing` trước công thức của mô hình và từ chối công thức hoặc thao tác mà nó không nhận ra; thao tác video chỉ được cài đặt ở Python. Mô hình văn bản của scikit-learn nhận nguyên văn bản dưới dạng một chuỗi, nên mọi máy khách gửi trực tiếp văn bản thô. Máy khách cho phân cụm và phát hiện bất thường đọc loại đầu ra này từ `preprocessing.json` và không áp dụng softmax lên mức gần của các cụm.],
+  [Máy khách trong devkit và ứng dụng cài đặt lại tiền xử lý cho ảnh, âm thanh (phổ log-mel), văn bản (mã số của từ), dữ liệu dạng bảng và gán nhãn theo từ, cùng hậu xử lý của phát hiện đối tượng (lọc theo độ tin cậy, loại hộp chồng lấn, quy đổi ngược tọa độ sau biến đổi letterbox). Với kiểu đầu vào mà một máy khách không cài đặt (video ngoài devkit Python, bộ tách từ của Hugging Face ngoài devkit Python), máy khách báo lỗi rõ ràng thay vì trả về dự đoán sai mà không báo, còn `preprocessing.json` vẫn giữ đủ tham số để người dùng tự cài đặt. Máy khách áp dụng `datasetPreprocessing` trước công thức của mô hình và từ chối công thức hoặc thao tác mà nó không nhận ra; thao tác video chỉ được cài đặt ở Python. Mô hình văn bản của scikit-learn nhận nguyên văn bản dưới dạng một chuỗi, nên mọi máy khách gửi trực tiếp văn bản thô. Máy khách cho phân cụm và phát hiện bất thường đọc loại đầu ra này từ `preprocessing.json` và không áp dụng softmax lên mức gần của các cụm.],
 )
 #req(
   "REQ-EXP-09",

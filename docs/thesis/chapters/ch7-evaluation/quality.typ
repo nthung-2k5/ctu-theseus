@@ -207,7 +207,7 @@ Mục này kiểm tra nguyên lý N4 (@sec:p4) và mục tiêu mở rộng (đi�
 #test-results(
   [Kết quả đánh giá khả năng mở rộng],
   (
-    [MR-01], [Một plugin mới cho mỗi nhóm trong chín nhóm, viết ngoài mã nguồn của nền tảng, được các điểm truy cập của nền tảng nhận ra (E4b, E4c)], [9/9 nhóm; 0 tệp của nền tảng phải sửa; mọi phép kiểm tra đạt], [#mr-rows.len() / 9 nhóm; plugin mới dài #calc.min(..mr-lines) đến #calc.max(..mr-lines) dòng; #mr-pass / #mr-checks phép kiểm tra đạt (@tab:mr-01)], if mr01-ok { dat } else { khong-dat },
+    [MR-01], [Một plugin mới cho mỗi nhóm trong chín nhóm, viết ngoài mã nguồn của nền tảng, được các hàm mà API của nền tảng gọi tới nhận ra (E4b, E4c)], [9/9 nhóm; 0 tệp của nền tảng phải sửa; mọi phép kiểm tra đạt], [#mr-rows.len() / 9 nhóm; plugin mới dài #calc.min(..mr-lines) đến #calc.max(..mr-lines) dòng; #mr-pass / #mr-checks phép kiểm tra đạt (@tab:mr-01)], if mr01-ok { dat } else { khong-dat },
     [MR-02], [Giao diện tự cập nhật theo plugin: plugin mới có mặt trong danh sách mà giao diện đọc, có biểu mẫu sinh từ thiết lập của chính nó, giá trị sai bị máy chủ từ chối, và biến mất khi quản trị viên tắt], [Mọi nhóm, không sửa mã giao diện], [Đạt ở các phép kiểm tra phía máy chủ của cả chín nhóm; 8/9 nhóm không cần sửa mã giao diện, riêng nguồn mô hình riêng cần (@tab:plugin-ui)], mot-phan,
     [MR-03], [Chi phí thật của #e4-same.len() lần thêm backend cho kiểu nhãn đã có, đếm từ lịch sử kho mã (E4)], [0 migration; số dòng sửa trong tệp dùng chung có sẵn dưới 5% số dòng của plugin], [#e4-same.filter(r => r.migration == 0).len() / #e4-same.len() không cần migration; tối đa #calc.max(..e4-same.map(r => r.coreEditedLines)) dòng sửa, tỉ lệ cao nhất #pct(e4-ratio) (@tab:mr-03)], if mr03-ok { dat } else { khong-dat },
   ),

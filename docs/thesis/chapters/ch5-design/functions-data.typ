@@ -59,7 +59,7 @@ Mỗi chức năng được trình bày gồm các mục: mục đích, giao di�
   ),
 )
 
-*Cách xử lý:* Trước khi băm hay đối chiếu bất kỳ mật khẩu nào, yêu cầu đăng nhập và đăng ký được kiểm tra qua bộ giới hạn tần suất trong bộ nhớ (`auth/rate_limit.py`, cửa sổ cố định): 20 lần thử đăng nhập mỗi phút và 5 lần đăng ký mỗi giờ cho một địa chỉ máy khách, 10 lần đăng nhập sai trong 15 phút cho một email. Lần thử theo email được tính trước rồi hoàn lại khi mật khẩu đúng, để các yêu cầu song song không cùng lọt dưới giới hạn; đổi lại, người khác có thể khiến một tài khoản bị khóa tạm thời. Địa chỉ máy khách chỉ lấy từ `X-Forwarded-For` khi yêu cầu đến từ một proxy tin cậy (`FORWARDED_ALLOW_IPS`). Đăng nhập xác minh mật khẩu bằng argon2id trên một nhóm luồng riêng (mỗi lần xác minh tốn 50-100 ms CPU, nên nếu chạy trên vòng lặp sự kiện thì một loạt đăng nhập sẽ làm nghẽn cả luồng SSE lẫn việc giao việc cho GPU). Nếu địa chỉ email chưa được đăng ký, hệ thống vẫn đối chiếu mật khẩu với một giá trị băm giả để tránh làm lộ sự tồn tại của tài khoản qua thời gian phản hồi. Khi đăng nhập thành công, hệ thống cấp hai cookie: token truy cập (JWT, `HttpOnly`, `SameSite=Lax`, 15 phút) và token làm mới (chuỗi ngẫu nhiên 32 byte, chỉ lưu SHA-256, `HttpOnly`, `SameSite=Strict`, giới hạn đường dẫn `/api/auth`, 30 ngày). Mỗi yêu cầu có phiên chỉ cần xác minh chữ ký và hạn của JWT, không truy vấn cơ sở dữ liệu; vì vậy quyền quản trị (cần hiệu lực ngay) không nằm trong JWT mà được đọc lại từ cơ sở dữ liệu mỗi lần. Khi JWT hết hạn, giao diện gọi `POST /api/auth/refresh`, thao tác này xoay vòng token như mô tả ở @fig:seq-auth.
+*Cách xử lý:* Trước khi băm hay đối chiếu bất kỳ mật khẩu nào, yêu cầu đăng nhập và đăng ký được kiểm tra qua bộ giới hạn tần suất trong bộ nhớ (`auth/rate_limit.py`, cửa sổ cố định): 20 lần thử đăng nhập mỗi phút và 5 lần đăng ký mỗi giờ cho một địa chỉ máy khách, 10 lần đăng nhập sai trong 15 phút cho một email. Lần thử theo email được tính trước rồi hoàn lại khi mật khẩu đúng, để các yêu cầu song song không cùng lọt dưới giới hạn; đổi lại, người khác có thể khiến một tài khoản bị khóa tạm thời. Địa chỉ máy khách chỉ lấy từ `X-Forwarded-For` khi yêu cầu đến từ một proxy tin cậy (`FORWARDED_ALLOW_IPS`). Đăng nhập xác minh mật khẩu bằng argon2id trên một nhóm luồng riêng (mỗi lần xác minh tốn 50-100 ms CPU, nên nếu chạy trên vòng lặp sự kiện thì một loạt đăng nhập sẽ làm nghẽn cả luồng SSE lẫn việc giao việc cho GPU). Nếu địa chỉ email chưa được đăng ký, hệ thống vẫn đối chiếu mật khẩu với một giá trị băm giả để tránh làm lộ sự tồn tại của tài khoản qua thời gian phản hồi. Khi đăng nhập thành công, hệ thống cấp hai cookie: token truy cập (JWT, `HttpOnly`, `SameSite=Lax`, 15 phút) và token làm mới (chuỗi ngẫu nhiên 32 byte, chỉ lưu SHA-256, `HttpOnly`, `SameSite=Strict`, giới hạn đường dẫn `/api/auth`, 30 ngày). Mỗi yêu cầu có phiên chỉ cần xác minh chữ ký và hạn của JWT, không truy vấn cơ sở dữ liệu; vì vậy quyền quản trị (cần hiệu lực ngay) không nằm trong JWT mà được đọc lại từ cơ sở dữ liệu mỗi lần. Khi JWT hết hạn, giao diện gọi `POST /api/auth/refresh`, thao tác này thay mới token như mô tả ở @fig:seq-auth.
 
 Mật khẩu được băm bằng argon2id @rfc9106; việc băm và so khớp chạy trên một nhóm luồng riêng để một loạt đăng nhập không làm nghẽn vòng lặp sự kiện đang phục vụ các luồng SSE.
 
@@ -88,7 +88,7 @@ Khóa API gồm `thsk_` và 48 ký tự thập lục phân từ `secrets.token_h
 
 *Tài khoản quản trị tạo sẵn và kết nối Hugging Face:* Lúc khởi động, nếu chưa có quản trị viên nào, hệ thống tạo một tài khoản (hoặc nâng quyền tài khoản thường đang giữ địa chỉ đó); tài khoản quản trị viên đã có không bao giờ bị thay đổi, và nếu về sau tài khoản tạo sẵn bị xóa thì nó không được tạo lại, miễn là vẫn còn quản trị viên khác. Token Hugging Face được gửi tới Hub để kiểm tra (`whoami`) trước khi lưu; bản lưu là bản mã Fernet (mã hóa đối xứng), và không endpoint nào trả lại token. Khóa mã hóa là `OMNITRAIN_SECRETS_KEY`, hoặc nếu không đặt thì được dẫn xuất từ khóa ký JWT bằng HKDF với nhãn riêng.
 
-*Các ràng buộc:* Mật khẩu 8-128 ký tự; email duy nhất không phân biệt hoa thường; mọi yêu cầu ghi dùng cookie phải qua `verify_origin` (so sánh tiêu đề `Origin` với `Host`/`X-Forwarded-Host` hoặc danh sách `ALLOWED_ORIGINS`; yêu cầu không có `Origin` được coi là không đến từ trình duyệt); đăng nhập vào tài khoản bị vô hiệu hóa trả về mã 403.
+*Các ràng buộc:* Mật khẩu 8-128 ký tự; email duy nhất không phân biệt hoa thường; mọi yêu cầu ghi dùng cookie phải qua `verify_origin` (so sánh header `Origin` với `Host`/`X-Forwarded-Host` hoặc danh sách `ALLOWED_ORIGINS`; yêu cầu không có `Origin` được coi là không đến từ trình duyệt); đăng nhập vào tài khoản bị vô hiệu hóa trả về mã 403.
 
 === Quản lý dự án <sec:fn-project>
 
@@ -271,7 +271,7 @@ Lớp và nhãn nằm ở trang Dữ liệu: thẻ lớp, và ngăn chi tiết c
     [Gán lớp, đổi tập, xóa cho các mẫu được chọn hoặc cho mọi mẫu khớp bộ lọc.],
     [Trình sửa nhãn của mẫu ("GroundTruthEditor", "CaptionEditor")],
     [Theo loại tác vụ],
-    [Lớp, giá trị số, chuỗi tự do; với phân loại token, trình sửa thẻ ("TagEditor") cho phép chọn một thẻ trong các lớp của dự án rồi bấm từng từ (giữ Shift để chọn một khoảng) và chỉ lưu khi mọi từ đã có thẻ.],
+    [Lớp, giá trị số, chuỗi tự do; với phân loại token, trình sửa nhãn theo từ ("TagEditor") cho phép chọn một nhãn trong các lớp của dự án rồi bấm từng từ (giữ Shift để chọn một khoảng) và chỉ lưu khi mọi từ đã có nhãn.],
     [Khung vẽ hộp bao ("BoxLabelling", "BoxCanvas")],
     [Lớp đang chọn],
     [Kéo để vẽ; kéo hộp hoặc tay nắm để dời và đổi cỡ; đổi lớp và xóa từng hộp; nút đánh dấu "không có đối tượng" (ảnh nền).],
@@ -293,7 +293,7 @@ Lớp và nhãn nằm ở trang Dữ liệu: thẻ lớp, và ngăn chi tiết c
 
 *Các ràng buộc:* Tên lớp duy nhất trong dự án (tối đa 100 ký tự); một nhãn phân loại cho mỗi mẫu; ít nhất 3 mẫu mỗi lớp để phân tầng tự động và không bị cảnh báo; với tác vụ không dùng lớp, thao tác gán lớp bị từ chối bằng mã 400; dự án phát hiện đối tượng từ chối gán lớp hàng loạt; một ảnh không vừa có hộp vừa có dấu không có đối tượng.
 
-=== Duyệt bản nháp, chia tập và báo cáo sức khỏe dữ liệu <sec:fn-draft>
+=== Duyệt bản nháp, chia tập và báo cáo chất lượng dữ liệu <sec:fn-draft>
 
 *Mục đích:* Chuẩn bị bản nháp trước khi chốt: duyệt, lọc, chia tập, dọn dẹp và kiểm tra chất lượng (`REQ-DRAFT-01..05`).
 

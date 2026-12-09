@@ -22,7 +22,7 @@ Sau đó, trang của dự án trình bày quy trình thành bốn bước cố 
   (
     [Dữ liệu],
     [Tác vụ; tệp hoặc bảng cần tải lên; nhãn của từng mẫu],
-    [Nhận tệp, thư mục, tệp nén, CSV hoặc bộ dữ liệu định dạng YOLO; loại mẫu trùng theo nội dung; chia tập tự động (phân tầng theo lớp với tác vụ phân loại); báo cáo sức khỏe chỉ ra lớp quá ít mẫu],
+    [Nhận tệp, thư mục, tệp nén, CSV hoặc bộ dữ liệu định dạng YOLO; loại mẫu trùng theo nội dung; chia tập tự động (phân tầng theo lớp với tác vụ phân loại); báo cáo chất lượng dữ liệu chỉ ra lớp quá ít mẫu],
     [Sắp xếp tệp theo quy ước của framework, tự loại trùng, tự viết mã chia tập],
     [FR-04, FR-05, FR-07],
     [Bản chụp],

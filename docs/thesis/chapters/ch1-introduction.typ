@@ -58,7 +58,7 @@ Do giới hạn về khả năng tiếp cận các kho lưu trữ luận văn n�
 - Phục vụ mô hình trên nền tảng, chia sẻ mô hình dưới dạng ứng dụng qua đường dẫn công khai, và tám định dạng xuất: ONNX, thư mục mô hình Hugging Face, bộ mã nguồn (devkit) cho Python, TypeScript, C\# và Java, ứng dụng PWA và Flutter.
 - Tải bản chụp về thành bộ dữ liệu (CSV/JSON Lines, YOLO, COCO, bố cục Hugging Face datasets, bản chụp gốc).
 - Quản trị hệ thống: tài khoản, khóa API, bật hoặc tắt plugin, hàng đợi công việc và máy huấn luyện từ xa.
-- Triển khai sản xuất trên một máy chủ bằng Docker Compose, kèm sao lưu và khôi phục.
+- Triển khai chính thức trên một máy chủ bằng Docker Compose, kèm sao lưu và khôi phục.
 
 *Ngoài phạm vi:*
 

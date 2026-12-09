@@ -6,7 +6,7 @@
 == Yêu cầu hệ thống
 
 - Máy tính có GPU NVIDIA để huấn luyện với tốc độ chấp nhận được (CPU vẫn chạy được nhưng chậm), hoặc một máy huấn luyện từ xa có GPU.
-- Phần mềm khi phát triển: Docker; Bun (https://bun.sh); `uv` (https://docs.astral.sh/uv/); Aspire CLI (https://aspire.dev); Python 3.12 (do `uv` quản lý). Triển khai sản xuất chỉ cần Docker Engine cùng Docker Compose.
+- Phần mềm khi phát triển: Docker; Bun (https://bun.sh); `uv` (https://docs.astral.sh/uv/); Aspire CLI (https://aspire.dev); Python 3.12 (do `uv` quản lý). Triển khai chính thức chỉ cần Docker Engine cùng Docker Compose.
 - Cần kết nối đến Hugging Face Hub khi nhập mô hình từ Hub hoặc khi backend tải trọng số có sẵn lần đầu.
 
 == Cài đặt máy chủ
@@ -34,7 +34,7 @@ uv run python main.py      # chạy migration Alembic rồi phục vụ ở $POR
 
 Không chạy với `--reload`, gunicorn hay nhiều worker: dịch vụ từ chối khởi động.
 
-== Triển khai sản xuất bằng Docker Compose
+== Triển khai chính thức bằng Docker Compose
 
 Cần một máy Linux có Docker Engine 26 trở lên cùng Docker Compose v2, hai tên miền cùng trỏ về máy đó (một cho ứng dụng, một cho kho đối tượng) và cổng 80, 443 mở ra Internet để Caddy xin chứng chỉ. Image của dịch vụ nặng vài gigabyte (PyTorch cùng thư viện CUDA).
 
@@ -44,7 +44,7 @@ cp .env.example .env       # tên miền, mật khẩu, khóa
 docker compose -f docker-compose.prod.yml up -d --build
 # có GPU NVIDIA: thêm -f docker-compose.gpu.yml
 docker compose -f docker-compose.prod.yml ps   # chờ api "healthy"
-./scripts/smoke.sh                             # kiểm tra khói
+./scripts/smoke.sh                             # smoke test
 ./scripts/backup.sh /srv/backups               # sao lưu
 ./scripts/restore.sh /srv/backups/<thời điểm>  # thay cơ sở dữ liệu
 ```
@@ -84,7 +84,7 @@ curl -X POST "$HOST/api/v1/predict/$RUN_ID" \
      -F 'fields={"text": "xin chào"}'          # tác vụ văn bản; tác vụ tệp dùng -F file=@anh.jpg
 ```
 
-+ *Xuất mô hình* ở thẻ *Export* của lần chạy: chọn định dạng, tạo, tải gói về khi sẵn sàng. Đọc `README.md` trong gói; chạy `verify` (với devkit và ứng dụng) để xác nhận kết quả khớp mẫu chuẩn.
++ *Xuất hoặc chia sẻ mô hình* ở thẻ *Use & share* của lần chạy: chọn định dạng, tạo, tải gói về khi sẵn sàng; hoặc chia sẻ mô hình dưới dạng ứng dụng để có một đường dẫn công khai. Đọc `README.md` trong gói; chạy `verify` (với devkit và ứng dụng) để xác nhận kết quả khớp mẫu chuẩn.
 + *Mô hình riêng* ở trang *Imported models*: nhập từ Hugging Face Hub hoặc tải một tệp `.zip` chứa thư mục mô hình. Để dùng kho riêng tư, trước hết lưu token ở *Settings > Integrations*.
 + *Quản trị* (chỉ quản trị viên) ở `/admin`: người dùng, plugin và tác vụ, mô hình dùng chung, hàng đợi, máy huấn luyện.
 

@@ -26,7 +26,7 @@ OUT = ROOT / "docs" / "thesis" / "appendix" / "generated-dictionary.typ"
 GROUPS = [
     ("Tài khoản và truy cập", [
         ("users", "Tài khoản người dùng, kể cả vai trò và trạng thái vô hiệu hóa."),
-        ("refresh_tokens", "Token làm mới dạng băm, xoay vòng theo \"họ\" để phát hiện dùng lại."),
+        ("refresh_tokens", "Token làm mới dạng băm, thay mới sau mỗi lần dùng, theo \"họ\" để phát hiện dùng lại."),
         ("api_keys", "Khóa API cho `/api/v1`, chỉ lưu băm."),
         ("plugin_settings", "Công tắc bật/tắt của quản trị viên cho backend, mô hình, định dạng xuất, thao tác tiền xử lý, tăng cường và tác vụ."),
         ("user_integrations", "Thông tin xác thực của người dùng với dịch vụ ngoài (hiện chỉ có Hugging Face); token được mã hóa."),
@@ -84,11 +84,11 @@ DESC = {
         "disabled_at": "Khác rỗng nếu tài khoản bị vô hiệu hóa.",
     },
     "refresh_tokens": {
-        "family_id": "Nhóm các token trong cùng một chuỗi xoay vòng; bị thu hồi cả nhóm khi phát hiện dùng lại.",
+        "family_id": "Nhóm các token trong cùng một chuỗi thay mới; bị thu hồi cả nhóm khi phát hiện dùng lại.",
         "token_hash": "Băm SHA-256 của token (token thô không được lưu).",
         "expires_at": "Hạn dùng (30 ngày).",
         "revoked_at": "Thời điểm thu hồi hoặc đã được đổi.",
-        "replaced_by": "Token mới thay thế token này khi xoay vòng.",
+        "replaced_by": "Token mới thay thế token này khi thay mới.",
     },
     "api_keys": {
         "name": "Tên gợi nhớ do người dùng đặt.",

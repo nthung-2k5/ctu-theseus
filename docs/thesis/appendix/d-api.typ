@@ -6,7 +6,7 @@ Các bảng dưới liệt kê 105 thao tác của hợp đồng OpenAPI (`schem
 
 Các endpoint cố ý *không* nằm trong lược đồ nên không có trong bảng:
 
-- `GET /api/runs/{run_id}/events`: luồng SSE của một lần huấn luyện (hỗ trợ `Last-Event-ID`, hoặc tham số `lastEventId` cho một `EventSource` mới, vốn không gửi được tiêu đề đó).
+- `GET /api/runs/{run_id}/events`: luồng SSE của một lần huấn luyện (hỗ trợ `Last-Event-ID`, hoặc tham số `lastEventId` cho một `EventSource` mới, vốn không gửi được header đó).
 - `GET /api/exports/{export_id}/download` và `GET /api/dataset-exports/{export_id}/download`: chuyển hướng 302 tới URL có chữ ký tạm thời của gói xuất mô hình hoặc bộ dữ liệu.
 - `POST /api/v1/predict/{run_id}/sync`: bí danh của `POST /api/v1/predict/{run_id}`, để các chương trình khách đang dùng đường dẫn này vẫn gọi được API.
 - `GET /health` và `GET /ready`: kiểm tra tiến trình còn sống và dịch vụ đã sẵn sàng làm việc (ngoài tiền tố `/api`).

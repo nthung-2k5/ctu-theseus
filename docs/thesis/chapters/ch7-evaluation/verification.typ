@@ -8,7 +8,7 @@
 #let groups = (
   ([Xác thực, tài khoản, cấu hình nền], ("test_auth.py", "test_routes_auth_limits.py", "test_bootstrap_admin.py", "test_foundation.py", "test_lifespan.py", "test_cleanup.py", "test_routes_health.py")),
   ([Dự án, lớp, bảng đăng ký tác vụ], ("test_routes_projects.py", "test_routes_classes.py", "test_task_registry.py", "test_schema_artifacts.py")),
-  ([Dữ liệu và gán nhãn (kể cả hộp bao và thẻ token)], ("test_routes_datasets.py", "test_routes_dataset_ops.py", "test_boxes.py", "test_routes_boxes.py", "test_image_size.py", "test_token_tags.py")),
+  ([Dữ liệu và gán nhãn (kể cả hộp bao và nhãn theo từ)], ("test_routes_datasets.py", "test_routes_dataset_ops.py", "test_boxes.py", "test_routes_boxes.py", "test_image_size.py", "test_token_tags.py")),
   ([Bản chụp, tiền xử lý, tăng cường], ("test_snapshot.py", "test_snapshot_preprocessing.py", "test_preprocessing_replay.py", "test_snapshot_augmentation.py", "test_preprocessing.py", "test_augmentation.py", "test_routes_preprocessing.py", "test_routes_augmentation.py")),
   ([Xuất bộ dữ liệu], ("test_dataset_export_formats.py", "test_jobs_dataset_export.py", "test_routes_dataset_export.py")),
   ([Backend PyTorch (ảnh, âm thanh, văn bản, dạng bảng, gán nhãn theo từ)], ("test_pytorch_backend.py", "test_pytorch_tagging.py", "test_pytorch_custom.py", "test_pytorch_custom_text.py", "test_pytorch_custom_token.py", "test_pytorch_smoke.py")),
@@ -70,9 +70,9 @@ Bộ kiểm thử gồm #total.files tệp với #(total.passed + total.failed +
 
 Trong số đó, `test_layering.py` kiểm tra quy tắc phân tầng import (@tab:layers), trong đó plugin không được truy cập cơ sở dữ liệu hay tầng HTTP, trên toàn bộ mã máy chủ: #e4b.layering.violations vi phạm trên #e4b.layering.importSites câu lệnh import giữa các tầng (#e4b.layering.strictLayers tầng giới hạn chặt, #e4b.layering.looseLayers tầng chỉ cấm import ngược).
 
-*Trường hợp thất bại:* Lượt chạy được báo cáo không ghi nhận trường hợp kiểm thử nào thất bại. Tuy nhiên, cần lưu ý một hạn chế liên quan đến độ ổn định của bộ kiểm thử: kịch bản kiểm tra phản hồi 503 kèm tiêu đề "`Retry-After`" khi toàn bộ khe xử lý suy luận đang bận (trong `test_inference.py`) cấp cho yêu cầu thứ nhất khoảng đệm 0,1 giây để chiếm khe xử lý trước khi phát yêu cầu thứ hai. Khi máy chủ chịu tải từ tiến trình khác chạy đồng thời, khoảng đệm này có thể không đủ và làm ca kiểm thử thất bại, dù ca này đạt khi máy không chịu tải nào khác. Khi tải cao, thứ tự xử lý hai yêu cầu có thể thay đổi, khiến kết quả kiểm thử thiếu ổn định.
+*Trường hợp thất bại:* Lượt chạy được báo cáo không ghi nhận trường hợp kiểm thử nào thất bại. Tuy nhiên, cần lưu ý một hạn chế liên quan đến độ ổn định của bộ kiểm thử: kịch bản kiểm tra phản hồi 503 kèm header `Retry-After` khi toàn bộ khe xử lý suy luận đang bận (trong `test_inference.py`) cấp cho yêu cầu thứ nhất khoảng đệm 0,1 giây để chiếm khe xử lý trước khi phát yêu cầu thứ hai. Khi máy chủ chịu tải từ tiến trình khác chạy đồng thời, khoảng đệm này có thể không đủ và làm ca kiểm thử thất bại, dù ca này đạt khi máy không chịu tải nào khác. Khi tải cao, thứ tự xử lý hai yêu cầu có thể thay đổi, khiến kết quả kiểm thử thiếu ổn định.
 
-*Các trường hợp bỏ qua:* #total.skipped trường hợp bị bỏ qua, gồm một kiểm thử tải thử bộ dữ liệu đã xuất bằng thư viện `datasets` của Hugging Face (máy kiểm thử không cài thư viện này) và 32 trường hợp kiểm thử khói (29 trong `test_pytorch_smoke.py`, 1 trong `test_video_smoke.py`, 2 trong `test_yolo_smoke.py`) huấn luyện thật một mô hình cỡ nhỏ qua toàn bộ quy trình của backend (riêng video và YOLO còn tải trọng số tiền huấn luyện từ Internet). Nhóm kiểm thử này chỉ được kích hoạt khi thiết lập tường minh các biến môi trường `PYTORCH_SMOKE`, `VIDEO_SMOKE` hoặc `YOLO_SMOKE`, nên được bỏ qua trong lượt chạy tiêu chuẩn này. Các kiểm thử chạy mã tiền xử lý của máy khách bằng công cụ của từng ngôn ngữ (bun, dotnet, javac, dart) cũng tự bỏ qua khi máy thiếu công cụ; trên máy kiểm thử chúng đều được chạy.
+*Các trường hợp bỏ qua:* #total.skipped trường hợp bị bỏ qua, gồm một kiểm thử nạp thử bộ dữ liệu đã xuất bằng thư viện `datasets` của Hugging Face (máy kiểm thử không cài thư viện này) và 32 trường hợp smoke test (29 trong `test_pytorch_smoke.py`, 1 trong `test_video_smoke.py`, 2 trong `test_yolo_smoke.py`) huấn luyện thật một mô hình cỡ nhỏ qua toàn bộ quy trình của backend (riêng video và YOLO còn tải trọng số tiền huấn luyện từ Internet). Nhóm kiểm thử này chỉ được kích hoạt khi thiết lập tường minh các biến môi trường `PYTORCH_SMOKE`, `VIDEO_SMOKE` hoặc `YOLO_SMOKE`, nên được bỏ qua trong lượt chạy tiêu chuẩn này. Các kiểm thử chạy mã tiền xử lý của máy khách bằng công cụ của từng ngôn ngữ (bun, dotnet, javac, dart) cũng tự bỏ qua khi máy thiếu công cụ; trên máy kiểm thử chúng đều được chạy.
 
 === Kết quả phía giao diện và kiểm tra tĩnh
 
@@ -117,9 +117,9 @@ Các phát hiện của Biome đều thuộc loại trình bày và không ảnh
   ),
 ) <tab:test-e2e>
 
-Trên bản triển khai Docker Compose (tên miền `*.localhost`, chứng chỉ tự ký của Caddy), các dịch vụ đều báo sẵn sàng ngay ở lần khởi động đầu và tập lệnh kiểm tra khói đạt. Cấu hình Caddy cho tên miền ứng dụng được thử riêng trên image `web` với một thư mục ứng dụng mẫu: Caddy phục vụ trực tiếp các tệp của ứng dụng đã giải nén, ẩn thư mục đang giải nén dở (trả về mã 404), chuyển tiếp cho dịch vụ những yêu cầu chưa có thư mục, còn tên miền của giao diện không bao giờ trả về ứng dụng. Phép thử khôi phục sao lưu toàn hệ thống, xóa một tệp trong kho đối tượng và một dự án trong cơ sở dữ liệu rồi chạy tập lệnh khôi phục: cả hai được khôi phục và kiểm tra khói vẫn đạt.
+Trên bản triển khai Docker Compose (tên miền `*.localhost`, chứng chỉ tự ký của Caddy), các dịch vụ đều báo sẵn sàng ngay ở lần khởi động đầu và tập lệnh smoke test đạt. Cấu hình Caddy cho tên miền ứng dụng được thử riêng trên image `web` với một thư mục ứng dụng mẫu: Caddy phục vụ trực tiếp các tệp của ứng dụng đã giải nén, ẩn thư mục đang giải nén dở (trả về mã 404), chuyển tiếp cho dịch vụ những yêu cầu chưa có thư mục, còn tên miền của giao diện không bao giờ trả về ứng dụng. Phép thử khôi phục sao lưu toàn hệ thống, xóa một tệp trong kho đối tượng và một dự án trong cơ sở dữ liệu rồi chạy tập lệnh khôi phục: cả hai được khôi phục và smoke test vẫn đạt.
 
-*Máy khách sinh sẵn.* Một lượt kiểm thử riêng (dấu `clients` của pytest, `test_client_bundles.py`) tạo gói xuất từ các mô hình nhỏ tạo ngay trong kiểm thử, rồi biên dịch và chạy từng máy khách bằng công cụ của ngôn ngữ đó; đáp án do tiền xử lý của nền tảng cùng ONNX Runtime hoặc scikit-learn tính. Lượt này không nằm trong lượt pytest mặc định ở trên. Máy khách Python được chạy trong lượt mặc định.
+*Máy khách sinh sẵn.* Một lượt kiểm thử riêng (dấu `clients` của pytest, `test_client_bundles.py`) tạo gói xuất từ các mô hình nhỏ tạo ngay trong kiểm thử, rồi biên dịch và chạy từng máy khách bằng công cụ của ngôn ngữ đó; kết quả mong đợi do tiền xử lý của nền tảng cùng ONNX Runtime hoặc scikit-learn tính. Lượt này không nằm trong lượt pytest mặc định ở trên. Máy khách Python được chạy trong lượt mặc định.
 
 #tbl(
   [Kết quả biên dịch và chạy máy khách sinh sẵn],
@@ -136,7 +136,7 @@ Trên bản triển khai Docker Compose (tên miền `*.localhost`, chứng ch�
 
 Ngoài lượt này, ứng dụng Flutter được biên dịch và chạy trên Windows với ba gói xuất từ mô hình huấn luyện trên nền tảng: bảng (Bank Marketing, scikit-learn), văn bản (IMDb, `text_bag`) và ảnh (một bộ ảnh tôm hai lớp, ResNet-18). Một kiểm thử tích hợp của Flutter (`flutter test integration_test -d windows`) mở ứng dụng, chờ mô hình nạp xong rồi nhấn nút tự kiểm tra. Gói bảng và gói văn bản đạt. Gói ảnh cho đúng lớp nhưng xác suất lệch 0,04: bản chụp của nó thay đổi kích thước ảnh rồi lưu lại thành JPEG, và chỉ máy khách Python lặp lại bước nén lại này (@sec:p3). Ứng dụng chưa được chạy trên Android và iOS.
 
-Kho mã cấu hình quy trình CI chạy hai nhóm kiểm thử này, build ba image Docker, và hằng tuần khởi chạy bản Compose để kiểm tra khói. Các kết quả nêu ở đây là kết quả chạy trên máy kiểm thử, không phải trên máy chủ CI.
+Kho mã cấu hình quy trình CI chạy hai nhóm kiểm thử này, build ba image Docker, và hằng tuần khởi chạy bản Compose để smoke test. Các kết quả nêu ở đây là kết quả chạy trên máy kiểm thử, không phải trên máy chủ CI.
 
 === Mức độ đáp ứng yêu cầu
 
@@ -167,7 +167,7 @@ Kho mã cấu hình quy trình CI chạy hai nhóm kiểm thử này, build ba i
 === Phạm vi kiểm thử tự động chưa bao phủ <sec:not-verified>
 
 - *Hệ thống đang chạy:* bộ pytest không khởi động trình duyệt, kho đối tượng thật hay GPU. Kiểm thử đầu cuối tự động của CI chỉ đi qua phân loại và phân cụm dữ liệu dạng bảng và việc chia sẻ một mô hình dạng bảng dưới dạng ứng dụng; phần còn lại do tập lệnh kiểm thử chức năng ở @sec:test-functional đảm nhận, chạy trên CPU và chưa dùng GPU.
-- *Huấn luyện thật có quy mô nhỏ:* các kiểm thử backend huấn luyện thật những mô hình cỡ nhỏ trên dữ liệu tổng hợp; huấn luyện YOLO và video nằm trong các kiểm thử khói bị bỏ qua. Chuỗi trọn vẹn (huấn luyện, xuất ONNX, tạo `preprocessing.json`, chạy ONNX, gán tên lớp) chỉ được chạy cho hai bộ dữ liệu bảng và hai backend (MH-02).
+- *Huấn luyện thật có quy mô nhỏ:* các kiểm thử backend huấn luyện thật những mô hình cỡ nhỏ trên dữ liệu tổng hợp; huấn luyện YOLO và video nằm trong các smoke test bị bỏ qua. Chuỗi trọn vẹn (huấn luyện, xuất ONNX, tạo `preprocessing.json`, chạy ONNX, gán tên lớp) chỉ được chạy cho hai bộ dữ liệu bảng và hai backend (MH-02).
 - *Máy huấn luyện từ xa:* giao thức và vòng lặp được kiểm thử trong cùng một tiến trình, chưa trên hai máy vật lý; image Docker của máy huấn luyện từ xa mới được build thử, chưa chạy để nhận việc.
 - *Triển khai:* chưa thử với tên miền công khai và chứng chỉ do tổ chức chứng thực cấp, GPU trong container, khôi phục trên một máy khác; ứng dụng Flutter mới chạy trên Windows, chưa chạy trên Android và iOS; bộ dữ liệu theo bố cục Hugging Face chưa được tải thử bằng thư viện `datasets`.
 - *Độ bao phủ mã* chưa được đo.

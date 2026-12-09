@@ -25,7 +25,7 @@ Các chức năng chính (sơ đồ use case và đặc tả ở @sec:srs-featur
 - Quản lý tài khoản, phiên đăng nhập, khóa API và kết nối Hugging Face.
 - Quản lý dự án; mỗi dự án gắn với một tác vụ và một bộ dữ liệu.
 - Tải dữ liệu lên (tệp ảnh, âm thanh, video; văn bản trực tiếp; CSV; bộ dữ liệu định dạng YOLO) và loại bỏ dữ liệu trùng lặp dựa trên mã băm của nội dung.
-- Gán nhãn: lớp, giá trị số, văn bản, thẻ cho từng từ, hộp bao; chia tập huấn luyện/kiểm định/kiểm thử; xem phân bố mẫu theo lớp và kiểm tra các vấn đề về chất lượng dữ liệu.
+- Gán nhãn: lớp, giá trị số, văn bản, nhãn cho từng từ, hộp bao; chia tập huấn luyện/kiểm định/kiểm thử; xem phân bố mẫu theo lớp và kiểm tra các vấn đề về chất lượng dữ liệu.
 - Tạo bản chụp bất biến, tùy chọn kèm tiền xử lý và tăng cường dữ liệu; tải bản chụp về dưới dạng bộ dữ liệu (CSV/JSON Lines, YOLO, COCO, bố cục Hugging Face datasets hoặc bản chụp gốc).
 - Huấn luyện mô hình và quét siêu tham số, trên máy chủ hoặc trên máy huấn luyện từ xa; theo dõi chỉ số trực tiếp; hủy lần chạy.
 - Đánh giá mô hình (độ chính xác, F1, ma trận nhầm lẫn; mAP; MAE/RMSE/R²; chỉ số phân cụm và phát hiện bất thường) và xem các mẫu dự đoán sai.
@@ -47,7 +47,7 @@ Bảng đăng ký khai báo 17 tác vụ trên 5 loại dữ liệu ở ba mức
     [], [Phát hiện đối tượng], [Thử nghiệm], [],
     [], [Phân đoạn ảnh], [Dự kiến], [],
     [Văn bản], [Phân loại văn bản], [Ổn định], [],
-    [], [Phân loại token], [Thử nghiệm], [Một thẻ cho mỗi từ; mô hình nhập từ Hugging Face chỉ chạy được trong gói Python],
+    [], [Phân loại token], [Thử nghiệm], [Một nhãn cho mỗi từ; mô hình nhập từ Hugging Face chỉ chạy được trong gói Python],
     [], [Sinh văn bản, tóm tắt, chuỗi sang chuỗi, hỏi đáp], [Thử nghiệm], [Cần mô hình ngôn ngữ do người dùng nhập; chỉ xuất được thành thư mục mô hình Hugging Face kèm mã Python],
     [], [Nhúng văn bản], [Dự kiến], [],
     [Âm thanh], [Phân loại âm thanh], [Ổn định], [],
@@ -90,7 +90,7 @@ Bảng đăng ký khai báo 17 tác vụ trên 5 loại dữ liệu ở ba mức
 === Môi trường vận hành
 
 - *Phần cứng:* máy chủ có GPU NVIDIA để huấn luyện với tốc độ chấp nhận được; CPU vẫn chạy được nhưng chậm. Khi máy chủ không có GPU, việc huấn luyện có thể giao cho máy huấn luyện từ xa.
-- *Hệ điều hành:* máy chủ chạy trên Windows (môi trường phát triển) hoặc Linux (bản triển khai sản xuất). Bản Linux mới được chạy thử trên máy phát triển, chưa triển khai trên một máy chủ Linux thật.
+- *Hệ điều hành:* máy chủ chạy trên Windows (môi trường phát triển) hoặc Linux (bản triển khai chính thức). Bản Linux mới được chạy thử trên máy phát triển, chưa triển khai trên một máy chủ Linux thật.
 - *Phần mềm phía người dùng:* một trình duyệt hiện đại; người dùng không cần cài thêm phần mềm nào. Phần mềm cần cài trên máy chủ được nêu ở @ch:implementation.
 - *Mạng:* cần mạng tới Hugging Face Hub khi nhập mô hình từ Hub và khi tải trọng số có sẵn lần đầu; máy huấn luyện từ xa cần kết nối đi ra tới máy chủ và kho lưu trữ tệp của hệ thống.
 

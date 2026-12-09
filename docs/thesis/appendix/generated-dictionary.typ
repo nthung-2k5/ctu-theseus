@@ -24,7 +24,7 @@ tbl(
 )
 }
 
-*Bảng `refresh_tokens`:* Token làm mới dạng băm, xoay vòng theo "họ" để phát hiện dùng lại.
+*Bảng `refresh_tokens`:* Token làm mới dạng băm, thay mới sau mỗi lần dùng, theo "họ" để phát hiện dùng lại.
 
 #{
 set text(size: 10pt)
@@ -35,12 +35,12 @@ tbl(
   (
     [`id`], [UUID], [PK], [Khóa chính, UUIDv7 do PostgreSQL sinh (có thứ tự thời gian).],
     [`user_id`], [UUID], [FK → users (CASCADE), NOT NULL], [Chủ sở hữu.],
-    [`family_id`], [UUID], [NOT NULL], [Nhóm các token trong cùng một chuỗi xoay vòng; bị thu hồi cả nhóm khi phát hiện dùng lại.],
+    [`family_id`], [UUID], [NOT NULL], [Nhóm các token trong cùng một chuỗi thay mới; bị thu hồi cả nhóm khi phát hiện dùng lại.],
     [`token_hash`], [CHAR(64)], [UNIQUE, NOT NULL], [Băm SHA-256 của token (token thô không được lưu).],
     [`expires_at`], [TIMESTAMPTZ], [NOT NULL], [Hạn dùng (30 ngày).],
     [`created_at`], [TIMESTAMPTZ], [NOT NULL, mặc định now()], [Thời điểm tạo.],
     [`revoked_at`], [TIMESTAMPTZ], [], [Thời điểm thu hồi hoặc đã được đổi.],
-    [`replaced_by`], [UUID], [], [Token mới thay thế token này khi xoay vòng.],
+    [`replaced_by`], [UUID], [], [Token mới thay thế token này khi thay mới.],
   ),
 )
 }

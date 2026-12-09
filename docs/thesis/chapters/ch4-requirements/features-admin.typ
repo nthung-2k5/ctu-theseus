@@ -26,7 +26,7 @@
 
 #req(
   "REQ-BYOM-01",
-  [Đăng ký mô hình với tên (1-120 ký tự), mô tả (tối đa 2.000 ký tự), backend, loại mô hình và nguồn (hiện có Hugging Face Hub và tải lên). *Loại* mô hình quyết định nó dùng được cho tác vụ nào; không có danh sách tác vụ riêng: `hf_image` (phân loại ảnh), `hf_text` (phân loại văn bản), `hf_token` (gán thẻ cho từ), `hf_causal_lm` (bốn tác vụ sinh văn bản) và `hf_video` (phân loại video; VideoMAE, TimeSformer, ViViT). Phát hiện đối tượng, phân loại âm thanh và các tác vụ dạng bảng không nhận mô hình riêng.],
+  [Đăng ký mô hình với tên (1-120 ký tự), mô tả (tối đa 2.000 ký tự), backend, loại mô hình và nguồn (hiện có Hugging Face Hub và tải lên). *Loại* mô hình quyết định nó dùng được cho tác vụ nào; không có danh sách tác vụ riêng: `hf_image` (phân loại ảnh), `hf_text` (phân loại văn bản), `hf_token` (gán nhãn theo từ), `hf_causal_lm` (bốn tác vụ sinh văn bản) và `hf_video` (phân loại video; VideoMAE, TimeSformer, ViViT). Phát hiện đối tượng, phân loại âm thanh và các tác vụ dạng bảng không nhận mô hình riêng.],
 )
 #req(
   "REQ-BYOM-02",

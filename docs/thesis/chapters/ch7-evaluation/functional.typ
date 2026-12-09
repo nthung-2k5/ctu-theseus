@@ -90,7 +90,7 @@ Các trường hợp kiểm thử dưới đây được thực hiện trên gia
   (
     ([FR-07_01], [Lọc mẫu theo lớp và tập], [Bản nháp có 2 lớp, 3 tập], [Lớp "cat", tập train], [1\. Mở thẻ duyệt \ 2\. Chọn bộ lọc], [Chỉ hiện mẫu lớp "cat" thuộc tập train], ..res("FR-07_01")),
     ([FR-07_02], [Chia tập tự động có phân tầng], [Bản nháp 40 mẫu, 2 lớp], [Tỉ lệ 80/10/10, phân tầng theo lớp], [1\. Chọn chia tập tự động \ 2\. Đặt tỉ lệ, xác nhận], [Mỗi lớp có khoảng 16/2/2 mẫu ở ba tập], ..res("FR-07_02")),
-    ([FR-07_03], [Xem báo cáo sức khỏe], [Có một lớp chỉ 2 mẫu], [Không], [1\. Mở báo cáo sức khỏe], [Cảnh báo lớp có ít hơn 3 mẫu; hiện phân bố lớp], ..res("FR-07_03")),
+    ([FR-07_03], [Xem báo cáo chất lượng dữ liệu], [Có một lớp chỉ 2 mẫu], [Không], [1\. Mở báo cáo chất lượng dữ liệu], [Cảnh báo lớp có ít hơn 3 mẫu; hiện phân bố lớp], ..res("FR-07_03")),
   ),
 )
 

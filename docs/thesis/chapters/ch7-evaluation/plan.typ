@@ -6,7 +6,7 @@
 
 *Mục tiêu kiểm thử:* Xác định cách kiểm chứng rằng #meta.product đáp ứng các yêu cầu ở @ch:requirements, đặc biệt là các yêu cầu mà khi bị vi phạm, hệ thống vẫn có thể cho kết quả có vẻ hợp lệ: tính tái lập, chống rò rỉ dữ liệu, đúng nhãn khi xuất mô hình, bảo đảm trạng thái công việc vẫn nhất quán khi có nhiều yêu cầu cập nhật đồng thời và an toàn của mô hình do người dùng đưa vào.
 
-*Phạm vi kiểm thử:* Toàn bộ dịch vụ phía sau (đơn vị, tích hợp qua HTTP với cơ sở dữ liệu thật; các framework huấn luyện được thay bằng bản giả ở tầng điều phối, và dùng thật ở phần biên dịch cấu hình, đọc kết quả và chuyển đổi), hợp đồng API, và giao diện ở mức kiểm tra kiểu, biên dịch và kiểm thử đơn vị. Ba luồng được kiểm thử đầu cuối tự động trên trình duyệt với hệ thống đang chạy; các kịch bản đầu cuối còn lại cần khởi chạy toàn bộ hệ thống và được thực hiện riêng bằng tay.
+*Phạm vi kiểm thử:* Toàn bộ dịch vụ phía sau (đơn vị, tích hợp qua HTTP với cơ sở dữ liệu thật; các framework huấn luyện được thay bằng thành phần giả lập (fake) ở tầng điều phối, và dùng thật ở phần biên dịch cấu hình, đọc kết quả và chuyển đổi), hợp đồng API, và giao diện ở mức kiểm tra kiểu, biên dịch và kiểm thử đơn vị. Ba luồng được kiểm thử đầu cuối tự động trên trình duyệt với hệ thống đang chạy; các kịch bản đầu cuối còn lại cần khởi chạy toàn bộ hệ thống và được thực hiện riêng bằng tay.
 
 == Chi tiết kế hoạch kiểm thử <sec:test-plan>
 
@@ -17,7 +17,7 @@
   (2.9cm, 3.2cm, 2.3cm, 1fr),
   ([Tính năng], [Yêu cầu], [Mức], [Phương pháp]),
   (
-    [Tài khoản và phiên], [`REQ-AUTH-*`, `REQ-KEY-*`], [Tích hợp, đơn vị], [`test_auth.py`, `test_routes_auth_limits`; xoay vòng token, CSRF, giới hạn tốc độ.],
+    [Tài khoản và phiên], [`REQ-AUTH-*`, `REQ-KEY-*`], [Tích hợp, đơn vị], [`test_auth.py`, `test_routes_auth_limits`; thay mới token, CSRF, giới hạn tốc độ.],
     [Dự án, lớp, dữ liệu], [`REQ-PROJ-*`, `REQ-DATA-*`, `REQ-LBL-*`, `REQ-DRAFT-*`], [Tích hợp], [`test_routes_projects/classes/datasets/dataset_ops.py` với PostgreSQL thật.],
     [Tiền xử lý, tăng cường, bản chụp], [`REQ-SNAP-*`], [Đơn vị, tích hợp], [`test_preprocessing`, `test_preprocessing_replay`, `test_augmentation`, `test_snapshot*`, `test_routes_*preprocessing/augmentation`.],
     [Huấn luyện, quét], [`REQ-TRAIN-*`], [Đơn vị, tích hợp], [`test_backends`, `test_pytorch_backend`, `test_sklearn_backend`, `test_llm_backend`, `test_yolo_*`, `test_routes_training`, `test_sweep`, `test_jobs_train`.],
@@ -45,7 +45,7 @@
 
 - *Kiểm thử đầu cuối trong CI cho mọi chức năng:* các kịch bản Playwright của CI (`web/e2e/`) chỉ bao phủ ba luồng trên dữ liệu dạng bảng (@sec:test-e2e); các chức năng còn lại được kiểm tra bằng một tập lệnh Playwright riêng (@sec:test-functional), chạy một lần trên máy kiểm thử và chưa nằm trong CI.
 - *Chất lượng mô hình* (độ chính xác đạt được trên dữ liệu thật): phụ thuộc dữ liệu và framework, không thuộc phạm vi kiểm thử phần mềm của nền tảng.
-- *Huấn luyện thật trong lượt chạy mặc định:* 32 kiểm thử khói huấn luyện thật một mô hình nhỏ và đi qua toàn bộ backend: 29 kiểm thử của PyTorch (chạy trên CPU, không cần mạng, nhưng nạp PyTorch và xuất đồ thị ONNX thật nên chậm) và 3 kiểm thử của YOLO phân loại, YOLO phát hiện và video (tải trọng số từ Internet). Chúng chỉ chạy khi đặt `PYTORCH_SMOKE`, `YOLO_SMOKE` hoặc `VIDEO_SMOKE`.
+- *Huấn luyện thật trong lượt chạy mặc định:* 32 smoke test (kiểm thử nhanh) huấn luyện thật một mô hình nhỏ và đi qua toàn bộ backend: 29 kiểm thử của PyTorch (chạy trên CPU, không cần mạng, nhưng nạp PyTorch và xuất đồ thị ONNX thật nên chậm) và 3 kiểm thử của YOLO phân loại, YOLO phát hiện và video (tải trọng số từ Internet). Chúng chỉ chạy khi đặt `PYTORCH_SMOKE`, `YOLO_SMOKE` hoặc `VIDEO_SMOKE`.
 - *Máy huấn luyện từ xa trên hai máy thật*, GPU trong container và triển khai trên máy chủ có tên miền công khai.
 - *Chạy ứng dụng Flutter đã xuất trên điện thoại:* các devkit TypeScript, C\#, Java và ứng dụng PWA được biên dịch và chạy với mô hình nhỏ trong một lượt kiểm thử riêng (@sec:test-e2e); ứng dụng Flutter được phân tích tĩnh trong lượt đó và được chạy trên Windows, nhưng chưa được chạy trên Android hay iOS, vốn dùng thư viện ONNX Runtime gốc khác.
 - *Hiệu năng dưới tải, tính co giãn, kiểm thử xâm nhập:* ngoài phạm vi của đề tài (hệ thống thiết kế cho một máy chủ, một nhóm nhỏ).
@@ -58,12 +58,12 @@ Kế hoạch áp dụng mô hình kim tự tháp kiểm thử. Ở tầng đáy,
 
 + *Đơn vị trên các hàm thuần:* Tách logic không phụ thuộc cơ sở dữ liệu hay S3 (tạo cột bản chụp, mở rộng quét, chuẩn hóa, bộ giới hạn tốc độ, biên dịch cấu hình của backend) để kiểm thử nhanh với nhiều tổ hợp đầu vào, kể cả đầu vào không hợp lệ.
 + *Tích hợp qua HTTP:* Gọi API bằng máy khách bất đồng bộ vào ứng dụng thật, với PostgreSQL 18 thật (cơ sở dữ liệu kiểm thử được xóa và tạo lại ở mỗi phiên) và kho S3 giả trong bộ nhớ (`fake_s3`). Cho các thao tác chạy đồng thời để kiểm tra việc cập nhật trạng thái trong ba tình huống gồm nhiều tác nhân cùng nhận việc, kết quả đến muộn và yêu cầu hủy giữa chừng.
-+ *Sử dụng trực tiếp framework cho những bước ít tốn tài nguyên:* Biên dịch và kiểm tra cấu hình, đọc tệp kết quả, khởi tạo thử mạng backbone thị giác, so tiền xử lý ảnh với Ultralytics từng điểm ảnh, và một lượt tinh chỉnh - nạp - dự đoán - xuất một mô hình video rất nhỏ bằng thư viện thật; vòng huấn luyện dài được thay bằng bản giả gọi đúng các hàm gọi lại thật.
++ *Sử dụng trực tiếp framework cho những bước ít tốn tài nguyên:* Biên dịch và kiểm tra cấu hình, đọc tệp kết quả, khởi tạo thử mạng backbone thị giác, so tiền xử lý ảnh với Ultralytics từng điểm ảnh, và một lượt tinh chỉnh - nạp - dự đoán - xuất một mô hình video rất nhỏ bằng thư viện thật; vòng huấn luyện dài được thay bằng thành phần giả lập gọi đúng các hàm gọi lại thật.
 + *Kiểm tra tĩnh và hợp đồng:* Kiểm tra kiểu và biên dịch giao diện, Biome và ruff, kiểm tra hợp đồng API không lệch.
-+ *Đầu cuối tự động và máy khách sinh sẵn:* Playwright đi qua ba luồng trên hệ thống đang chạy với PostgreSQL và RustFS thật; một lượt kiểm thử riêng (dấu `clients` của pytest) biên dịch và chạy các máy khách xuất bằng công cụ của từng ngôn ngữ, với đáp án do chính nền tảng tính.
++ *Đầu cuối tự động và máy khách sinh sẵn:* Playwright đi qua ba luồng trên hệ thống đang chạy với PostgreSQL và RustFS thật; một lượt kiểm thử riêng (dấu `clients` của pytest) biên dịch và chạy các máy khách xuất bằng công cụ của từng ngôn ngữ, với kết quả mong đợi do chính nền tảng tính.
 + *Kiểm thử chức năng và đầu-cuối trên giao diện:* các trường hợp kiểm thử theo từng chức năng (@sec:test-functional) và năm kịch bản đầu-cuối (HT-01 đến HT-05, @sec:test-system), do một tập lệnh điều khiển trình duyệt thực hiện trên hệ thống đang chạy.
 + *Đánh giá mức độ không cần mã:* kịch bản đầu-cuối HT-01 chỉ dùng giao diện, cùng các tập lệnh đo số quyết định nền tảng làm thay và lượng mã của một chương trình viết tay làm cùng việc (@sec:test-nocode).
-+ *Đánh giá khả năng mở rộng:* thêm một plugin thử vào từng nhóm trong chín nhóm ngay trong tập lệnh rồi kiểm tra các điểm truy cập của nền tảng; đếm từ lịch sử kho mã số dòng phải thêm khi thêm các backend hiện có; chạy quy tắc phân tầng (@sec:test-extension).
++ *Đánh giá khả năng mở rộng:* thêm một plugin thử vào từng nhóm trong chín nhóm ngay trong tập lệnh rồi gọi các hàm mà API của nền tảng dùng; đếm từ lịch sử kho mã số dòng phải thêm khi thêm các backend hiện có; chạy quy tắc phân tầng (@sec:test-extension).
 + *Kiểm thử tính đúng đắn của mô hình và kiểm thử phi chức năng:* các tập lệnh trong `docs/thesis/experiments/` gọi trực tiếp mã của nền tảng (@sec:test-model, @sec:test-nonfunctional).
 
 Các kiểm thử được viết theo hành vi (tên kiểm thử là một câu mô tả điều bảo đảm, ví dụ `test_a_terminal_run_is_never_resurrected_and_stale_events_are_not_recorded`), nên danh sách tên kiểm thử đọc được như một bản đặc tả thứ hai.
@@ -100,7 +100,7 @@ Kế hoạch này; các trường hợp kiểm thử (@sec:test-functional đế
     [Đầu cuối tự động], [Playwright 1.65.1, Chromium; hệ thống chạy trực tiếp (API, PostgreSQL, RustFS, bản build giao diện) và bản Docker Compose trên Docker Desktop],
     [PostgreSQL kiểm thử], [Container `postgres:18` (`theseus-test-pg`), cổng 55432],
     [Kho đối tượng], [Giả lập trong bộ nhớ (`fake_s3`) cho kiểm thử tích hợp bằng pytest; RustFS thật cho kiểm thử đầu cuối tự động],
-    [Mạng], [Không cần (Hub được thay bằng bản giả; các kiểm thử khói cần mạng thì bị bỏ qua)],
+    [Mạng], [Không cần (Hub được thay bằng thành phần giả lập; các smoke test cần mạng thì bị bỏ qua)],
     [Mã nguồn], [Nhánh `feature/fastapi-migration`, commit #raw(meta.repo-commit), không có thay đổi chưa commit; kiểm thử tự động chạy ngày #meta.repo-checked],
     [Kiểm thử trên giao diện], [Hệ thống chạy trực tiếp, không qua Aspire: dịch vụ bằng `uv run python main.py`, PostgreSQL 18 và RustFS trong container, giao diện đã build sẵn phục vụ bằng `vite preview`; trình duyệt Chromium của Playwright; huấn luyện trên CPU],
   ),
@@ -121,10 +121,10 @@ Một máy tính (@sec:test-env); Chromium của Playwright cho kiểm thử tr�
   (
     [1], [Hai phiên pytest dùng chung một cơ sở dữ liệu gây hàng loạt lỗi giả], [Cao], [Mỗi phiên một tên cơ sở dữ liệu; kiểm tra tiến trình sót trước khi chạy lại.],
     [2], [Một kiểm thử treo làm treo cả lượt], [Trung bình], [Tiêu chí đình chỉ 7 phút; chạy riêng từng tệp; ghi nhận như một bất thường chứ không lặng lẽ bỏ qua.],
-    [3], [Bản giả của framework che lỗi tích hợp thật], [Cao], [Kiểm thử khói bật bằng biến môi trường; kịch bản đầu-cuối HT-01 huấn luyện thật.],
+    [3], [Thành phần giả lập của framework che lỗi tích hợp thật], [Cao], [Smoke test bật bằng biến môi trường; kịch bản đầu-cuối HT-01 huấn luyện thật.],
     [4], [Kho S3 giả không phản ánh hết hành vi của RustFS thật], [Trung bình], [Kịch bản đầu-cuối HT-01 dùng RustFS thật.],
     [5], [Người viết mã cũng viết kiểm thử], [Trung bình], [Kiểm thử theo hành vi; CI độc lập; giảng viên xem xét.],
-    [6], [Thay đổi ở các thư viện PyTorch, Transformers hoặc scikit-learn có thể khiến ca kiểm thử thất bại.], [Trung bình], [Khóa phiên bản bằng `uv.lock` và `bun.lock`; kiểm thử nạp nghiêm ngặt mô hình Hugging Face và kiểm thử khớp từng họ mô hình (`test_pytorch_custom*`).],
+    [6], [Thay đổi ở các thư viện PyTorch, Transformers hoặc scikit-learn có thể khiến ca kiểm thử thất bại.], [Trung bình], [Ghim phiên bản bằng `uv.lock` và `bun.lock`; kiểm thử nạp nghiêm ngặt mô hình Hugging Face và kiểm thử khớp từng họ mô hình (`test_pytorch_custom*`).],
     [7], [Kiểm thử lạc hậu so với mã], [Thấp], [Báo cáo nguyên trạng; sửa kiểm thử trong một thay đổi riêng.],
   ),
 )
