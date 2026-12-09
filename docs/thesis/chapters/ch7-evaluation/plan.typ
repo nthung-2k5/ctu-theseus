@@ -47,7 +47,7 @@
 - *Chất lượng mô hình* (độ chính xác đạt được trên dữ liệu thật): phụ thuộc dữ liệu và framework, không thuộc phạm vi kiểm thử phần mềm của nền tảng.
 - *Huấn luyện thật trong lượt chạy mặc định:* 32 kiểm thử khói huấn luyện thật một mô hình nhỏ và đi qua toàn bộ backend: 29 kiểm thử của PyTorch (chạy trên CPU, không cần mạng, nhưng nạp PyTorch và xuất đồ thị ONNX thật nên chậm) và 3 kiểm thử của YOLO phân loại, YOLO phát hiện và video (tải trọng số từ Internet). Chúng chỉ chạy khi đặt `PYTORCH_SMOKE`, `YOLO_SMOKE` hoặc `VIDEO_SMOKE`.
 - *Máy huấn luyện từ xa trên hai máy thật*, GPU trong container và triển khai trên máy chủ có tên miền công khai.
-- *Chạy ứng dụng Flutter đã xuất:* các devkit TypeScript, C\#, Java và ứng dụng PWA được biên dịch và chạy với mô hình nhỏ trong một lượt kiểm thử riêng (@sec:test-e2e); ứng dụng Flutter chỉ được phân tích tĩnh, chưa được chạy trên thiết bị.
+- *Chạy ứng dụng Flutter đã xuất trên điện thoại:* các devkit TypeScript, C\#, Java và ứng dụng PWA được biên dịch và chạy với mô hình nhỏ trong một lượt kiểm thử riêng (@sec:test-e2e); ứng dụng Flutter được phân tích tĩnh trong lượt đó và được chạy trên Windows, nhưng chưa được chạy trên Android hay iOS, vốn dùng thư viện ONNX Runtime gốc khác.
 - *Hiệu năng dưới tải, tính co giãn, kiểm thử xâm nhập:* ngoài phạm vi của đề tài (hệ thống thiết kế cho một máy chủ, một nhóm nhỏ).
 - *Hệ điều hành khác Windows 11:* bộ kiểm thử chỉ chạy trên Windows 11; Linux mới được dùng qua các container của bản triển khai Docker Compose.
 - *Trực quan giao diện* (bố cục, màu): xem xét thủ công khi chụp ảnh màn hình.

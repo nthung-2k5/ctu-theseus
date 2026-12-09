@@ -125,10 +125,12 @@ Trên bản triển khai Docker Compose (tên miền `*.localhost`, chứng ch�
     [TypeScript], [Phân loại ảnh, phát hiện đối tượng, năm mô hình dạng bảng của scikit-learn (phân loại, hồi quy, k-means, isolation forest, bảng có cột chữ), một mô hình văn bản TF-IDF], [Chạy `verify` bằng Bun], [8 / 8 đạt],
     [C\#], [Như TypeScript], [Biên dịch và chạy bằng `dotnet`], [8 / 8 đạt],
     [Java], [Như TypeScript], [`javac` rồi chạy], [8 / 8 đạt],
-    [Flutter], [Phân loại ảnh, phát hiện đối tượng], [Chỉ `flutter analyze`], [2 / 2 đạt],
+    [Flutter], [Phân loại ảnh, phát hiện đối tượng], [`flutter analyze`], [2 / 2 đạt],
     [PWA], [Như TypeScript], [Dựng gói, rồi tự kiểm tra trong Chromium (Playwright)], [8 / 8 đạt],
   ),
 ) <tab:test-clients>
+
+Ngoài lượt này, ứng dụng Flutter được dựng và chạy trên Windows với ba gói xuất từ mô hình huấn luyện trên nền tảng: bảng (Bank Marketing, scikit-learn), văn bản (IMDb, `text_bag`) và ảnh (một bộ ảnh tôm hai lớp, ResNet-18). Một kiểm thử tích hợp của Flutter (`flutter test integration_test -d windows`) mở ứng dụng, chờ mô hình nạp xong rồi nhấn nút tự kiểm tra. Gói bảng và gói văn bản đạt. Gói ảnh cho đúng lớp nhưng xác suất lệch 0,04: bản chụp của nó thay đổi kích thước ảnh rồi lưu lại thành JPEG, và chỉ máy khách Python lặp lại bước nén lại này (@sec:p3). Ứng dụng chưa được chạy trên Android và iOS.
 
 Kho mã cấu hình quy trình CI chạy hai nhóm kiểm thử này, dựng ba image Docker, và hằng tuần dựng bản Compose để kiểm tra khói. Các kết quả nêu ở đây là kết quả chạy trên máy kiểm thử, không phải trên máy chủ CI.
 
@@ -163,5 +165,5 @@ Kho mã cấu hình quy trình CI chạy hai nhóm kiểm thử này, dựng ba 
 - *Hệ thống đang chạy:* bộ pytest không khởi động trình duyệt, kho đối tượng thật hay GPU. Kiểm thử đầu cuối tự động của CI chỉ đi qua phân loại và phân cụm dữ liệu dạng bảng; phần còn lại do tập lệnh kiểm thử chức năng ở @sec:test-functional đảm nhận, chạy trên CPU và chưa dùng GPU.
 - *Huấn luyện thật có quy mô nhỏ:* các kiểm thử backend huấn luyện thật những mô hình cỡ nhỏ trên dữ liệu tổng hợp; huấn luyện YOLO và video nằm trong các kiểm thử khói bị bỏ qua. Chuỗi trọn vẹn (huấn luyện, xuất ONNX, dựng `preprocessing.json`, chạy ONNX, gán tên lớp) chỉ được chạy cho hai bộ dữ liệu bảng và hai backend (MH-02).
 - *Máy huấn luyện từ xa:* giao thức và vòng lặp được kiểm thử trong cùng một tiến trình, chưa trên hai máy vật lý; image Docker của máy huấn luyện từ xa mới được dựng thử, chưa chạy nhận việc.
-- *Triển khai:* chưa thử với tên miền công khai và chứng chỉ do tổ chức chứng thực cấp, GPU trong container, khôi phục trên một máy khác; ứng dụng Flutter mới được phân tích tĩnh, chưa được chạy; bộ dữ liệu theo bố cục Hugging Face chưa được tải thử bằng thư viện `datasets`.
+- *Triển khai:* chưa thử với tên miền công khai và chứng chỉ do tổ chức chứng thực cấp, GPU trong container, khôi phục trên một máy khác; ứng dụng Flutter mới chạy trên Windows, chưa chạy trên Android và iOS; bộ dữ liệu theo bố cục Hugging Face chưa được tải thử bằng thư viện `datasets`.
 - *Độ bao phủ mã* chưa được đo.
